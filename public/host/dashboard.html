@@ -391,10 +391,18 @@
                 <!-- Controls Panel -->
                 <div class="retro-card-blue rounded-lg p-6">
                     <h3 class="pixel-text text-sm text-blue-400 mb-4">GAME CONTROLS</h3>
+                    <!-- Game Timer Display -->
+                    <div id="gameTimerDisplay" class="hidden text-center mb-4 p-3 bg-slate-800 rounded-lg border border-slate-600">
+                        <div class="text-xs text-gray-400 mb-1">GAME TIME</div>
+                        <div id="gameTimer" class="text-2xl text-green-400 font-mono">00:00</div>
+                    </div>
                     <div class="space-y-3">
                         <button id="btnStartGame" class="retro-btn w-full bg-green-600 hover:bg-green-500 text-white text-lg px-4 py-3 rounded border-green-400">
                             START GAME
                         </button>
+                        <div id="startGameHint" class="text-xs text-yellow-400 text-center hidden">
+                            Waiting for players to join...
+                        </div>
                         <button id="btnPauseGame" class="retro-btn w-full bg-yellow-600 hover:bg-yellow-500 text-white text-lg px-4 py-3 rounded border-yellow-400 hidden">
                             PAUSE GAME
                         </button>
@@ -404,6 +412,9 @@
                         <button id="btnEndGame" class="retro-btn w-full bg-red-600 hover:bg-red-500 text-white text-lg px-4 py-3 rounded border-red-400 hidden">
                             END GAME
                         </button>
+                        <a id="btnViewAnalytics" href="#" class="retro-btn w-full bg-purple-600 hover:bg-purple-500 text-white text-lg px-4 py-3 rounded border-purple-400 hidden text-center block">
+                            VIEW ANALYTICS
+                        </a>
                         <hr class="border-slate-600 my-4">
                         <button id="btnNewSession" class="retro-btn w-full bg-slate-700 hover:bg-slate-600 text-white px-4 py-2 rounded border-slate-500">
                             New Session
@@ -740,6 +751,11 @@
                     total_xp: 0
                 });
 
+                // Update start button state
+                if (currentSession?.status === 'waiting') {
+                    updateStartButtonState();
+                }
+
                 refreshSessionData();
             });
 
@@ -893,6 +909,11 @@
             updateStats(data.players || []);
         }
 
+        // Game timer state
+        let gameTimerInterval = null;
+        let gameStartTime = null;
+        let gamePausedTime = 0;
+
         function updateSessionStatus(status) {
             const statusBadge = document.getElementById('sessionStatus');
             statusBadge.className = `status-badge ${STATUS_COLORS[status]} text-white px-3 py-1 rounded`;
@@ -903,32 +924,116 @@
             const btnPause = document.getElementById('btnPauseGame');
             const btnResume = document.getElementById('btnResumeGame');
             const btnEnd = document.getElementById('btnEndGame');
+            const btnViewAnalytics = document.getElementById('btnViewAnalytics');
             const liveIndicator = document.getElementById('liveIndicator');
+            const startGameHint = document.getElementById('startGameHint');
+            const gameTimerDisplay = document.getElementById('gameTimerDisplay');
 
             btnStart.classList.add('hidden');
             btnPause.classList.add('hidden');
             btnResume.classList.add('hidden');
             btnEnd.classList.add('hidden');
+            btnViewAnalytics.classList.add('hidden');
+            startGameHint?.classList.add('hidden');
+            gameTimerDisplay?.classList.add('hidden');
 
             switch (status) {
                 case 'waiting':
                     btnStart.classList.remove('hidden');
                     liveIndicator?.classList.add('hidden');
+                    // Check if there are players to enable/disable start
+                    updateStartButtonState();
                     break;
                 case 'active':
                     btnPause.classList.remove('hidden');
                     btnEnd.classList.remove('hidden');
                     liveIndicator?.classList.remove('hidden');
+                    gameTimerDisplay?.classList.remove('hidden');
+                    startGameTimer();
                     break;
                 case 'paused':
                     btnResume.classList.remove('hidden');
                     btnEnd.classList.remove('hidden');
                     liveIndicator?.classList.add('hidden');
+                    gameTimerDisplay?.classList.remove('hidden');
+                    pauseGameTimer();
                     break;
                 case 'completed':
                     liveIndicator?.classList.add('hidden');
+                    btnViewAnalytics.classList.remove('hidden');
+                    btnViewAnalytics.href = `analytics.html?session=${currentSession?.id}`;
+                    stopGameTimer();
                     break;
             }
+        }
+
+        function updateStartButtonState() {
+            const btnStart = document.getElementById('btnStartGame');
+            const startGameHint = document.getElementById('startGameHint');
+            const playerCount = playersData.size;
+
+            if (playerCount === 0) {
+                btnStart.disabled = true;
+                btnStart.classList.add('opacity-50', 'cursor-not-allowed');
+                startGameHint?.classList.remove('hidden');
+            } else {
+                btnStart.disabled = false;
+                btnStart.classList.remove('opacity-50', 'cursor-not-allowed');
+                startGameHint?.classList.add('hidden');
+            }
+        }
+
+        function startGameTimer() {
+            if (!gameStartTime) {
+                gameStartTime = Date.now() - gamePausedTime;
+            }
+
+            if (gameTimerInterval) {
+                clearInterval(gameTimerInterval);
+            }
+
+            gameTimerInterval = setInterval(() => {
+                const elapsed = Date.now() - gameStartTime;
+                updateTimerDisplay(elapsed);
+            }, 1000);
+
+            // Update immediately
+            const elapsed = Date.now() - gameStartTime;
+            updateTimerDisplay(elapsed);
+        }
+
+        function pauseGameTimer() {
+            if (gameTimerInterval) {
+                clearInterval(gameTimerInterval);
+                gameTimerInterval = null;
+            }
+            if (gameStartTime) {
+                gamePausedTime = Date.now() - gameStartTime;
+            }
+        }
+
+        function stopGameTimer() {
+            if (gameTimerInterval) {
+                clearInterval(gameTimerInterval);
+                gameTimerInterval = null;
+            }
+        }
+
+        function resetGameTimer() {
+            stopGameTimer();
+            gameStartTime = null;
+            gamePausedTime = 0;
+            updateTimerDisplay(0);
+        }
+
+        function updateTimerDisplay(ms) {
+            const timerElement = document.getElementById('gameTimer');
+            if (!timerElement) return;
+
+            const totalSeconds = Math.floor(ms / 1000);
+            const minutes = Math.floor(totalSeconds / 60);
+            const seconds = totalSeconds % 60;
+            timerElement.textContent = `${minutes.toString().padStart(2, '0')}:${seconds.toString().padStart(2, '0')}`;
         }
 
         // Quest Map Functions
@@ -1079,6 +1184,11 @@
             playersList.forEach(player => {
                 playersData.set(player.id, player);
             });
+
+            // Update start button state based on player count
+            if (currentSession?.status === 'waiting') {
+                updateStartButtonState();
+            }
 
             if (playersList.length === 0) {
                 grid.innerHTML = `
@@ -1348,6 +1458,12 @@
         async function handleStartGame() {
             if (!currentSession) return;
 
+            // Check if there are players
+            if (playersData.size === 0) {
+                showToast('Cannot start game without players!', 'error');
+                return;
+            }
+
             try {
                 const response = await fetch(`${API_BASE}/session/${currentSession.id}`, {
                     method: 'PUT',
@@ -1358,12 +1474,17 @@
                 const data = await response.json();
 
                 if (data.success) {
+                    // Reset timer for new game start
+                    resetGameTimer();
+
                     // Emit socket event to start game for all players
                     socket.emit('session:start', { sessionId: currentSession.id }, (response) => {
                         if (response.success) {
-                            showToast('Game started!', 'success');
+                            showToast(`Game started with ${playersData.size} player(s)!`, 'success');
                             updateSessionStatus('active');
                             refreshSessionData();
+                        } else {
+                            showToast(response.error || 'Failed to notify players', 'error');
                         }
                     });
                 } else {
@@ -1464,6 +1585,8 @@
 
             window.history.pushState({}, '', window.location.pathname);
             currentSession = null;
+            playersData.clear();
+            resetGameTimer();
             noSessionView.classList.remove('hidden');
             activeSessionView.classList.add('hidden');
             createSessionModal.classList.remove('hidden');
