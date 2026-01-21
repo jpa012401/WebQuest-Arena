@@ -303,10 +303,71 @@
         /* Leaderboard */
         .leaderboard-item {
             transition: all 0.3s;
+            position: relative;
         }
         .leaderboard-item.you {
             background: rgba(250, 204, 21, 0.15);
             border-left: 3px solid #facc15;
+        }
+        .leaderboard-item.rank-up {
+            animation: rank-up 0.5s ease-out;
+        }
+        .leaderboard-item.rank-down {
+            animation: rank-down 0.5s ease-out;
+        }
+        .leaderboard-item.new-entry {
+            animation: new-entry 0.4s ease-out;
+        }
+        @keyframes rank-up {
+            0% { transform: translateY(10px); background: rgba(34, 197, 94, 0.3); }
+            50% { background: rgba(34, 197, 94, 0.2); }
+            100% { transform: translateY(0); background: transparent; }
+        }
+        @keyframes rank-down {
+            0% { transform: translateY(-10px); background: rgba(239, 68, 68, 0.3); }
+            50% { background: rgba(239, 68, 68, 0.2); }
+            100% { transform: translateY(0); background: transparent; }
+        }
+        @keyframes new-entry {
+            0% { transform: scale(0.8); opacity: 0; }
+            100% { transform: scale(1); opacity: 1; }
+        }
+        .rank-change-indicator {
+            position: absolute;
+            right: -8px;
+            top: 50%;
+            transform: translateY(-50%);
+            font-size: 0.7rem;
+            opacity: 0;
+            animation: fade-indicator 2s ease-out forwards;
+        }
+        @keyframes fade-indicator {
+            0% { opacity: 1; transform: translateY(-50%) scale(1.2); }
+            70% { opacity: 1; }
+            100% { opacity: 0; }
+        }
+        .xp-update-flash {
+            animation: xp-flash 0.3s ease-out;
+        }
+        @keyframes xp-flash {
+            0% { color: #facc15; transform: scale(1.2); }
+            100% { color: #4ade80; transform: scale(1); }
+        }
+        .leaderboard-divider {
+            border-top: 1px dashed #475569;
+            margin: 0.5rem 0;
+            position: relative;
+        }
+        .leaderboard-divider::after {
+            content: '···';
+            position: absolute;
+            left: 50%;
+            top: -0.5rem;
+            transform: translateX(-50%);
+            background: rgba(30, 41, 59, 0.95);
+            padding: 0 0.5rem;
+            color: #64748b;
+            font-size: 0.8rem;
         }
 
         /* Star background */
@@ -524,6 +585,13 @@
                     <div id="leaderboard" class="space-y-2">
                         <p class="text-gray-500 text-center py-4">Loading...</p>
                     </div>
+                    <!-- Your rank (shown if not in top 5) -->
+                    <div id="yourRankSection" class="hidden mt-3 pt-3 border-t border-slate-600">
+                        <p class="text-xs text-gray-500 mb-2">YOUR POSITION</p>
+                        <div id="yourRankItem" class="leaderboard-item you flex items-center gap-2 p-2 rounded">
+                            <!-- Populated by JS -->
+                        </div>
+                    </div>
                 </div>
             </div>
 
@@ -679,6 +747,8 @@
         let realmQuestionsCorrect = 0;
         let realmQuestionsTotal = 0;
         let leaderboard = [];
+        let previousLeaderboard = []; // Track previous state for animations
+        let previousRanks = new Map(); // playerId -> previous rank
         let enabledRealms = [1, 2, 3, 4, 5, 6, 7];
         let isPaused = false;
 
@@ -1677,25 +1747,110 @@
 
         function renderLeaderboard() {
             const container = document.getElementById('leaderboard');
+            const yourRankSection = document.getElementById('yourRankSection');
+            const yourRankItem = document.getElementById('yourRankItem');
 
             if (!leaderboard || leaderboard.length === 0) {
                 container.innerHTML = '<p class="text-gray-500 text-center py-4">No players yet</p>';
+                yourRankSection.classList.add('hidden');
                 return;
             }
 
+            // Find current player's rank in full leaderboard
+            const myRank = leaderboard.findIndex(p => p.id === playerData.playerId);
+            const isInTop5 = myRank >= 0 && myRank < 5;
+
+            // Display top 5
             const top5 = leaderboard.slice(0, 5);
             container.innerHTML = top5.map((player, index) => {
                 const isYou = player.id === playerData.playerId;
-                const medal = index === 0 ? '🥇' : index === 1 ? '🥈' : index === 2 ? '🥉' : `${index + 1}.`;
+                const medal = getMedalDisplay(index);
+                const rankChange = getRankChange(player.id, index);
+                const previousXp = getPreviousXp(player.id);
+                const xpChanged = previousXp !== null && previousXp !== player.total_xp;
+
+                // Determine animation class
+                let animClass = '';
+                if (rankChange > 0) animClass = 'rank-up';
+                else if (rankChange < 0) animClass = 'rank-down';
+                else if (!previousRanks.has(player.id)) animClass = 'new-entry';
+
+                // Rank change indicator
+                let rankIndicator = '';
+                if (rankChange > 0) {
+                    rankIndicator = `<span class="rank-change-indicator text-green-400">▲${rankChange}</span>`;
+                } else if (rankChange < 0) {
+                    rankIndicator = `<span class="rank-change-indicator text-red-400">▼${Math.abs(rankChange)}</span>`;
+                }
 
                 return `
-                    <div class="leaderboard-item flex items-center gap-2 p-2 rounded ${isYou ? 'you' : ''}">
-                        <span class="text-lg w-8">${medal}</span>
-                        <span class="flex-1 truncate ${isYou ? 'text-yellow-400 font-bold' : 'text-gray-300'}">${escapeHtml(player.nickname)}</span>
-                        <span class="text-green-400 text-sm">${player.total_xp || 0}</span>
+                    <div class="leaderboard-item flex items-center gap-2 p-2 rounded ${isYou ? 'you' : ''} ${animClass}" data-player-id="${player.id}">
+                        <span class="text-lg w-8 flex-shrink-0">${medal}</span>
+                        <div class="flex-1 min-w-0">
+                            <span class="block truncate ${isYou ? 'text-yellow-400 font-bold' : 'text-gray-300'}">${escapeHtml(player.nickname)}</span>
+                            ${player.current_realm ? `<span class="text-xs text-gray-500">${REALM_DATA[player.current_realm]?.icon || ''}</span>` : ''}
+                        </div>
+                        <span class="text-green-400 text-sm font-mono ${xpChanged ? 'xp-update-flash' : ''}" data-xp="${player.total_xp}">${player.total_xp || 0}</span>
+                        ${rankIndicator}
                     </div>
                 `;
             }).join('');
+
+            // Show "Your Position" section if not in top 5
+            if (!isInTop5 && myRank >= 0) {
+                yourRankSection.classList.remove('hidden');
+                const myData = leaderboard[myRank];
+                const medal = getMedalDisplay(myRank);
+                const rankChange = getRankChange(myData.id, myRank);
+
+                let rankIndicator = '';
+                if (rankChange > 0) {
+                    rankIndicator = `<span class="rank-change-indicator text-green-400">▲${rankChange}</span>`;
+                } else if (rankChange < 0) {
+                    rankIndicator = `<span class="rank-change-indicator text-red-400">▼${Math.abs(rankChange)}</span>`;
+                }
+
+                yourRankItem.innerHTML = `
+                    <span class="text-lg w-8 flex-shrink-0">${medal}</span>
+                    <div class="flex-1 min-w-0">
+                        <span class="block truncate text-yellow-400 font-bold">${escapeHtml(myData.nickname)}</span>
+                        ${myData.current_realm ? `<span class="text-xs text-gray-500">${REALM_DATA[myData.current_realm]?.icon || ''}</span>` : ''}
+                    </div>
+                    <span class="text-green-400 text-sm font-mono">${myData.total_xp || 0}</span>
+                    ${rankIndicator}
+                `;
+            } else {
+                yourRankSection.classList.add('hidden');
+            }
+
+            // Store current state for next comparison
+            updatePreviousRanks();
+        }
+
+        function getMedalDisplay(index) {
+            if (index === 0) return '🥇';
+            if (index === 1) return '🥈';
+            if (index === 2) return '🥉';
+            return `<span class="text-gray-400 text-sm">${index + 1}.</span>`;
+        }
+
+        function getRankChange(playerId, currentRank) {
+            const previousRank = previousRanks.get(playerId);
+            if (previousRank === undefined) return 0; // New player
+            return previousRank - currentRank; // Positive = moved up, negative = moved down
+        }
+
+        function getPreviousXp(playerId) {
+            const prev = previousLeaderboard.find(p => p.id === playerId);
+            return prev ? prev.total_xp : null;
+        }
+
+        function updatePreviousRanks() {
+            previousRanks.clear();
+            leaderboard.forEach((player, index) => {
+                previousRanks.set(player.id, index);
+            });
+            previousLeaderboard = JSON.parse(JSON.stringify(leaderboard));
         }
 
         // =============================================

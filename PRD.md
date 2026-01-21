@@ -463,7 +463,7 @@ GET    /player/:id            - Individual player analytics
 2. ~~Build main game UI with RPG theme~~ DONE
 3. ~~Implement all 5 question type renderers~~ DONE
 4. ~~Add XP/streak/level animations~~ DONE
-5. Build live mini-leaderboard
+5. ~~Build live mini-leaderboard~~ DONE
 
 ### Phase 5: Real-time Integration
 1. Connect Socket.io for all live events
