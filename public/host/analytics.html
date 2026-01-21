@@ -4,10 +4,797 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Analytics - WebQuest Arena</title>
-    <!-- TODO: Implement in Phase 7 -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=VT323&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --pixel-font: 'Press Start 2P', cursive;
+            --retro-font: 'VT323', monospace;
+        }
+        body {
+            font-family: var(--retro-font);
+            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 50%, #0f3460 100%);
+            min-height: 100vh;
+        }
+        .pixel-title {
+            font-family: var(--pixel-font);
+            text-shadow: 3px 3px 0 #000;
+        }
+        .pixel-text {
+            font-family: var(--pixel-font);
+        }
+        .retro-card {
+            background: rgba(30, 41, 59, 0.9);
+            border: 3px solid #4ade80;
+            box-shadow: 0 0 20px rgba(74, 222, 128, 0.3);
+        }
+        .retro-card-blue {
+            background: rgba(30, 41, 59, 0.9);
+            border: 3px solid #60a5fa;
+            box-shadow: 0 0 20px rgba(96, 165, 250, 0.3);
+        }
+        .retro-card-yellow {
+            background: rgba(30, 41, 59, 0.9);
+            border: 3px solid #facc15;
+            box-shadow: 0 0 20px rgba(250, 204, 21, 0.3);
+        }
+        .retro-card-purple {
+            background: rgba(30, 41, 59, 0.9);
+            border: 3px solid #a78bfa;
+            box-shadow: 0 0 20px rgba(167, 139, 250, 0.3);
+        }
+        .retro-card-red {
+            background: rgba(30, 41, 59, 0.9);
+            border: 3px solid #f87171;
+            box-shadow: 0 0 20px rgba(248, 113, 113, 0.3);
+        }
+        .retro-btn {
+            font-family: var(--retro-font);
+            transition: all 0.2s;
+            border: 2px solid;
+        }
+        .retro-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 0 currentColor;
+        }
+        .retro-btn:active {
+            transform: translateY(0);
+            box-shadow: none;
+        }
+        .stat-card {
+            transition: all 0.3s;
+        }
+        .stat-card:hover {
+            transform: scale(1.02);
+        }
+        .progress-bar {
+            transition: width 0.5s ease-out;
+        }
+        .realm-bar {
+            transition: all 0.3s;
+        }
+        .realm-bar:hover {
+            transform: scaleX(1.02);
+            filter: brightness(1.2);
+        }
+        @keyframes slide-in {
+            from { transform: translateX(100%); opacity: 0; }
+            to { transform: translateX(0); opacity: 1; }
+        }
+        .slide-in {
+            animation: slide-in 0.3s ease-out;
+        }
+        @keyframes pulse-glow {
+            0%, 100% { box-shadow: 0 0 10px currentColor; }
+            50% { box-shadow: 0 0 25px currentColor; }
+        }
+        .medal-gold { color: #fbbf24; text-shadow: 0 0 10px rgba(251, 191, 36, 0.5); }
+        .medal-silver { color: #94a3b8; text-shadow: 0 0 10px rgba(148, 163, 184, 0.5); }
+        .medal-bronze { color: #d97706; text-shadow: 0 0 10px rgba(217, 119, 6, 0.5); }
+        .loading-spinner {
+            border: 4px solid #1e293b;
+            border-top: 4px solid #4ade80;
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            animation: spin 1s linear infinite;
+        }
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+        .tab-active {
+            background: rgba(74, 222, 128, 0.2);
+            border-bottom: 3px solid #4ade80;
+        }
+    </style>
 </head>
-<body>
-    <h1>Analytics</h1>
-    <p>Deep analytics view - Coming soon</p>
+<body class="text-gray-100">
+    <!-- Header -->
+    <header class="bg-slate-900/80 border-b-4 border-green-500 px-6 py-4">
+        <div class="max-w-7xl mx-auto flex items-center justify-between">
+            <h1 class="pixel-title text-xl text-green-400">SESSION ANALYTICS</h1>
+            <nav class="flex gap-4 text-lg">
+                <a href="dashboard.html" class="text-gray-400 hover:text-green-400 transition">Dashboard</a>
+                <a href="analytics.html" class="text-green-400">Analytics</a>
+                <a href="admin.html" class="text-gray-400 hover:text-green-400 transition">Questions</a>
+            </nav>
+        </div>
+    </header>
+
+    <main class="max-w-7xl mx-auto p-6">
+        <!-- Loading State -->
+        <div id="loadingState" class="text-center py-16">
+            <div class="loading-spinner mx-auto mb-4"></div>
+            <p class="text-xl text-gray-400">Loading analytics...</p>
+        </div>
+
+        <!-- No Session State -->
+        <div id="noSessionState" class="hidden text-center py-16">
+            <div class="retro-card rounded-lg p-12 max-w-2xl mx-auto">
+                <h2 class="pixel-title text-2xl text-yellow-400 mb-6">NO SESSION SELECTED</h2>
+                <p class="text-xl text-gray-300 mb-8">Please select a session from the dashboard to view analytics.</p>
+                <a href="dashboard.html" class="retro-btn bg-green-600 hover:bg-green-500 text-white text-xl px-8 py-4 rounded border-green-400 inline-block">
+                    Go to Dashboard
+                </a>
+            </div>
+        </div>
+
+        <!-- Analytics Content -->
+        <div id="analyticsContent" class="hidden">
+            <!-- Session Header -->
+            <div class="retro-card rounded-lg p-6 mb-6">
+                <div class="flex flex-wrap items-center justify-between gap-4">
+                    <div>
+                        <h2 class="pixel-title text-lg text-green-400 mb-2" id="sessionName">-</h2>
+                        <div class="flex items-center gap-4 text-gray-400">
+                            <span>Room: <span class="text-yellow-400" id="sessionCode">------</span></span>
+                            <span id="sessionStatus" class="px-2 py-1 rounded text-xs bg-purple-600">COMPLETED</span>
+                            <span id="sessionDuration" class="text-sm"></span>
+                        </div>
+                    </div>
+                    <div class="flex gap-3">
+                        <a id="backToDashboard" href="dashboard.html" class="retro-btn bg-slate-700 hover:bg-slate-600 text-white px-4 py-2 rounded border-slate-500">
+                            Back to Dashboard
+                        </a>
+                        <div class="relative">
+                            <button id="btnExport" class="retro-btn bg-blue-600 hover:bg-blue-500 text-white px-4 py-2 rounded border-blue-400">
+                                Export Data
+                            </button>
+                            <div id="exportDropdown" class="hidden absolute right-0 mt-2 bg-slate-800 border-2 border-blue-500 rounded-lg shadow-lg z-10">
+                                <button onclick="exportData('json')" class="block w-full text-left px-4 py-2 hover:bg-slate-700 text-gray-200">
+                                    Export as JSON
+                                </button>
+                                <button onclick="exportData('csv')" class="block w-full text-left px-4 py-2 hover:bg-slate-700 text-gray-200">
+                                    Export as CSV
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Summary Stats Row -->
+            <div class="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-6 gap-4 mb-6">
+                <div class="stat-card retro-card rounded-lg p-4 text-center">
+                    <div class="text-3xl font-bold text-green-400" id="statTotalPlayers">0</div>
+                    <div class="text-sm text-gray-400">Total Players</div>
+                </div>
+                <div class="stat-card retro-card rounded-lg p-4 text-center">
+                    <div class="text-3xl font-bold text-blue-400" id="statFinished">0</div>
+                    <div class="text-sm text-gray-400">Finished</div>
+                </div>
+                <div class="stat-card retro-card rounded-lg p-4 text-center">
+                    <div class="text-3xl font-bold text-yellow-400" id="statAccuracy">0%</div>
+                    <div class="text-sm text-gray-400">Accuracy</div>
+                </div>
+                <div class="stat-card retro-card rounded-lg p-4 text-center">
+                    <div class="text-3xl font-bold text-purple-400" id="statAvgXp">0</div>
+                    <div class="text-sm text-gray-400">Avg XP</div>
+                </div>
+                <div class="stat-card retro-card rounded-lg p-4 text-center">
+                    <div class="text-3xl font-bold text-cyan-400" id="statTotalAnswers">0</div>
+                    <div class="text-sm text-gray-400">Total Answers</div>
+                </div>
+                <div class="stat-card retro-card rounded-lg p-4 text-center">
+                    <div class="text-3xl font-bold text-orange-400" id="statAvgTime">0s</div>
+                    <div class="text-sm text-gray-400">Avg Time</div>
+                </div>
+            </div>
+
+            <!-- Tabs -->
+            <div class="flex border-b border-slate-700 mb-6">
+                <button class="tab-btn tab-active px-6 py-3 text-lg" data-tab="overview">Overview</button>
+                <button class="tab-btn px-6 py-3 text-lg text-gray-400 hover:text-white" data-tab="players">Players</button>
+                <button class="tab-btn px-6 py-3 text-lg text-gray-400 hover:text-white" data-tab="questions">Questions</button>
+                <button class="tab-btn px-6 py-3 text-lg text-gray-400 hover:text-white" data-tab="errors">Common Errors</button>
+            </div>
+
+            <!-- Tab Content: Overview -->
+            <div id="tab-overview" class="tab-content">
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                    <!-- Realm Performance -->
+                    <div class="retro-card-blue rounded-lg p-6">
+                        <h3 class="pixel-text text-sm text-blue-400 mb-4">REALM PERFORMANCE</h3>
+                        <div id="realmPerformance" class="space-y-4">
+                            <div class="text-gray-500 text-center py-4">Loading realm data...</div>
+                        </div>
+                    </div>
+
+                    <!-- Top Players -->
+                    <div class="retro-card-purple rounded-lg p-6">
+                        <h3 class="pixel-text text-sm text-purple-400 mb-4">TOP PERFORMERS</h3>
+                        <div id="topPlayers" class="space-y-3">
+                            <div class="text-gray-500 text-center py-4">Loading player data...</div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Accuracy by Realm Chart -->
+                <div class="retro-card rounded-lg p-6 mt-6">
+                    <h3 class="pixel-text text-sm text-green-400 mb-4">ACCURACY BY REALM</h3>
+                    <div id="accuracyChart" class="flex items-end justify-around h-48 gap-2">
+                        <!-- Chart bars will be rendered here -->
+                    </div>
+                </div>
+            </div>
+
+            <!-- Tab Content: Players -->
+            <div id="tab-players" class="tab-content hidden">
+                <div class="retro-card rounded-lg p-6">
+                    <h3 class="pixel-text text-sm text-green-400 mb-4">PLAYER RESULTS</h3>
+                    <div class="overflow-x-auto">
+                        <table class="w-full">
+                            <thead>
+                                <tr class="border-b border-slate-700">
+                                    <th class="text-left py-3 px-4 text-gray-400">Rank</th>
+                                    <th class="text-left py-3 px-4 text-gray-400">Player</th>
+                                    <th class="text-left py-3 px-4 text-gray-400">Status</th>
+                                    <th class="text-right py-3 px-4 text-gray-400">XP</th>
+                                    <th class="text-right py-3 px-4 text-gray-400">Accuracy</th>
+                                    <th class="text-right py-3 px-4 text-gray-400">Questions</th>
+                                    <th class="text-right py-3 px-4 text-gray-400">Avg Time</th>
+                                    <th class="text-left py-3 px-4 text-gray-400">Badges</th>
+                                </tr>
+                            </thead>
+                            <tbody id="playersTable">
+                                <tr><td colspan="8" class="text-center py-8 text-gray-500">Loading players...</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Tab Content: Questions -->
+            <div id="tab-questions" class="tab-content hidden">
+                <div class="retro-card rounded-lg p-6">
+                    <h3 class="pixel-text text-sm text-green-400 mb-4">QUESTION STATISTICS</h3>
+                    <p class="text-gray-400 text-sm mb-4">Questions sorted by difficulty (lowest success rate first)</p>
+                    <div class="overflow-x-auto">
+                        <table class="w-full">
+                            <thead>
+                                <tr class="border-b border-slate-700">
+                                    <th class="text-left py-3 px-4 text-gray-400">Realm</th>
+                                    <th class="text-left py-3 px-4 text-gray-400">Question</th>
+                                    <th class="text-left py-3 px-4 text-gray-400">Type</th>
+                                    <th class="text-right py-3 px-4 text-gray-400">Attempts</th>
+                                    <th class="text-right py-3 px-4 text-gray-400">Success Rate</th>
+                                    <th class="text-right py-3 px-4 text-gray-400">Avg Time</th>
+                                </tr>
+                            </thead>
+                            <tbody id="questionsTable">
+                                <tr><td colspan="6" class="text-center py-8 text-gray-500">Loading questions...</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Tab Content: Common Errors -->
+            <div id="tab-errors" class="tab-content hidden">
+                <div class="retro-card-red rounded-lg p-6">
+                    <h3 class="pixel-text text-sm text-red-400 mb-4">MOST COMMON MISTAKES</h3>
+                    <p class="text-gray-400 text-sm mb-4">Understanding where students struggle helps improve future sessions</p>
+                    <div id="commonErrors" class="space-y-4">
+                        <div class="text-gray-500 text-center py-8">Loading error data...</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <!-- Toast Notification -->
+    <div id="toast" class="hidden fixed bottom-6 right-6 px-6 py-3 rounded-lg shadow-lg text-lg z-50 transition-all border-2"></div>
+
+    <script>
+        // Configuration
+        const API_BASE = '/api/analytics';
+        const REALM_NAMES = {
+            1: 'Foundation Village',
+            2: 'Style Sanctuary',
+            3: 'Box Kingdom',
+            4: 'Wind Temple',
+            5: 'Responsive Realm',
+            6: 'Script Citadel',
+            7: 'Experience Peak'
+        };
+        const REALM_ICONS = {
+            1: '🏠', 2: '🎨', 3: '📦', 4: '🌀', 5: '📱', 6: '⚡', 7: '✨'
+        };
+        const REALM_COLORS = {
+            1: '#22c55e', // green
+            2: '#3b82f6', // blue
+            3: '#a855f7', // purple
+            4: '#eab308', // yellow
+            5: '#ef4444', // red
+            6: '#06b6d4', // cyan
+            7: '#f97316'  // orange
+        };
+        const STATUS_COLORS = {
+            waiting: 'bg-yellow-600',
+            active: 'bg-green-600',
+            paused: 'bg-blue-600',
+            completed: 'bg-purple-600',
+            finished: 'bg-purple-600',
+            playing: 'bg-green-600'
+        };
+
+        // State
+        let sessionId = null;
+        let analyticsData = null;
+
+        // DOM Elements
+        const loadingState = document.getElementById('loadingState');
+        const noSessionState = document.getElementById('noSessionState');
+        const analyticsContent = document.getElementById('analyticsContent');
+        const toast = document.getElementById('toast');
+
+        // Initialize
+        document.addEventListener('DOMContentLoaded', () => {
+            setupEventListeners();
+            checkForSession();
+        });
+
+        function setupEventListeners() {
+            // Tab switching
+            document.querySelectorAll('.tab-btn').forEach(btn => {
+                btn.addEventListener('click', () => switchTab(btn.dataset.tab));
+            });
+
+            // Export dropdown
+            document.getElementById('btnExport').addEventListener('click', (e) => {
+                e.stopPropagation();
+                document.getElementById('exportDropdown').classList.toggle('hidden');
+            });
+
+            // Close dropdown when clicking outside
+            document.addEventListener('click', () => {
+                document.getElementById('exportDropdown').classList.add('hidden');
+            });
+        }
+
+        function checkForSession() {
+            const urlParams = new URLSearchParams(window.location.search);
+            sessionId = urlParams.get('session');
+
+            if (sessionId) {
+                loadAnalytics();
+            } else {
+                showNoSession();
+            }
+        }
+
+        async function loadAnalytics() {
+            try {
+                // Load main session analytics
+                const response = await fetch(`${API_BASE}/session/${sessionId}`);
+                const data = await response.json();
+
+                if (!data.success) {
+                    showToast(data.error || 'Failed to load analytics', 'error');
+                    showNoSession();
+                    return;
+                }
+
+                analyticsData = data;
+                showAnalytics(data);
+
+                // Load additional data
+                await Promise.all([
+                    loadPlayerDetails(),
+                    loadQuestionStats(),
+                    loadCommonErrors()
+                ]);
+
+            } catch (error) {
+                console.error('Error loading analytics:', error);
+                showToast('Failed to load analytics', 'error');
+                showNoSession();
+            }
+        }
+
+        function showNoSession() {
+            loadingState.classList.add('hidden');
+            noSessionState.classList.remove('hidden');
+            analyticsContent.classList.add('hidden');
+        }
+
+        function showAnalytics(data) {
+            loadingState.classList.add('hidden');
+            noSessionState.classList.add('hidden');
+            analyticsContent.classList.remove('hidden');
+
+            // Update header
+            document.getElementById('sessionName').textContent = data.session.name;
+            document.getElementById('sessionCode').textContent = data.session.id;
+
+            const statusBadge = document.getElementById('sessionStatus');
+            statusBadge.className = `px-2 py-1 rounded text-xs ${STATUS_COLORS[data.session.status] || 'bg-gray-600'}`;
+            statusBadge.textContent = data.session.status.toUpperCase();
+
+            // Update back to dashboard link
+            document.getElementById('backToDashboard').href = `dashboard.html?session=${sessionId}`;
+
+            // Calculate duration if available
+            if (data.session.started_at && data.session.ended_at) {
+                const start = new Date(data.session.started_at);
+                const end = new Date(data.session.ended_at);
+                const durationMs = end - start;
+                const minutes = Math.floor(durationMs / 60000);
+                const seconds = Math.floor((durationMs % 60000) / 1000);
+                document.getElementById('sessionDuration').textContent = `Duration: ${minutes}m ${seconds}s`;
+            }
+
+            // Update summary stats
+            document.getElementById('statTotalPlayers').textContent = data.summary.totalPlayers;
+            document.getElementById('statFinished').textContent = data.summary.finishedPlayers;
+            document.getElementById('statAccuracy').textContent = `${data.summary.accuracy}%`;
+            document.getElementById('statAvgXp').textContent = data.summary.avgXp;
+            document.getElementById('statTotalAnswers').textContent = data.summary.totalAnswers;
+            document.getElementById('statAvgTime').textContent = `${data.summary.avgTimePerQuestion}s`;
+
+            // Render realm performance
+            renderRealmPerformance(data.realmPerformance);
+
+            // Render top players
+            renderTopPlayers(data.topPlayers);
+
+            // Render accuracy chart
+            renderAccuracyChart(data.realmPerformance);
+        }
+
+        function renderRealmPerformance(realms) {
+            const container = document.getElementById('realmPerformance');
+
+            if (!realms || realms.length === 0) {
+                container.innerHTML = '<div class="text-gray-500 text-center py-4">No realm data available</div>';
+                return;
+            }
+
+            container.innerHTML = realms.map(realm => {
+                const realmName = REALM_NAMES[realm.realm] || `Realm ${realm.realm}`;
+                const icon = REALM_ICONS[realm.realm] || '🎯';
+                const color = REALM_COLORS[realm.realm] || '#4ade80';
+                const successRate = realm.success_rate || 0;
+
+                return `
+                    <div class="realm-bar">
+                        <div class="flex justify-between items-center mb-1">
+                            <span class="text-gray-200">${icon} ${realmName}</span>
+                            <span class="text-sm" style="color: ${color}">${successRate}%</span>
+                        </div>
+                        <div class="w-full bg-slate-700 rounded-full h-3">
+                            <div class="progress-bar h-3 rounded-full" style="width: ${successRate}%; background: ${color}"></div>
+                        </div>
+                        <div class="flex justify-between text-xs text-gray-500 mt-1">
+                            <span>${realm.correct_answers || 0}/${realm.total_answers || 0} correct</span>
+                            <span>Avg ${realm.avg_time || 0}s</span>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function renderTopPlayers(players) {
+            const container = document.getElementById('topPlayers');
+
+            if (!players || players.length === 0) {
+                container.innerHTML = '<div class="text-gray-500 text-center py-4">No player data available</div>';
+                return;
+            }
+
+            const medals = ['🥇', '🥈', '🥉', '4️⃣', '5️⃣'];
+            const medalClasses = ['medal-gold', 'medal-silver', 'medal-bronze', 'text-gray-400', 'text-gray-400'];
+
+            container.innerHTML = players.map((player, i) => `
+                <div class="flex items-center justify-between bg-slate-800/50 rounded-lg px-4 py-3">
+                    <div class="flex items-center gap-3">
+                        <span class="text-2xl ${medalClasses[i]}">${medals[i]}</span>
+                        <div class="w-10 h-10 bg-gradient-to-br from-green-500 to-blue-500 rounded-full flex items-center justify-center text-lg">
+                            ${player.avatar || '🧙'}
+                        </div>
+                        <div>
+                            <div class="font-bold text-lg">${escapeHtml(player.nickname)}</div>
+                            <div class="text-sm text-gray-400">
+                                ${player.status === 'finished' ? '✅ Finished' : `Realm ${player.currentRealm}/7`}
+                            </div>
+                        </div>
+                    </div>
+                    <div class="text-right">
+                        <div class="text-xl font-bold text-green-400">${player.totalXp} XP</div>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function renderAccuracyChart(realms) {
+            const container = document.getElementById('accuracyChart');
+
+            if (!realms || realms.length === 0) {
+                container.innerHTML = '<div class="text-gray-500 text-center w-full">No data available</div>';
+                return;
+            }
+
+            const maxHeight = 160;
+
+            container.innerHTML = realms.map(realm => {
+                const successRate = realm.success_rate || 0;
+                const barHeight = (successRate / 100) * maxHeight;
+                const color = REALM_COLORS[realm.realm] || '#4ade80';
+                const icon = REALM_ICONS[realm.realm] || '🎯';
+
+                return `
+                    <div class="flex flex-col items-center gap-2">
+                        <div class="text-sm text-gray-300">${successRate}%</div>
+                        <div class="w-10 rounded-t-lg transition-all duration-500"
+                             style="height: ${barHeight}px; background: ${color}; min-height: 4px;"></div>
+                        <div class="text-lg">${icon}</div>
+                        <div class="text-xs text-gray-500 text-center max-w-16 truncate" title="${REALM_NAMES[realm.realm]}">
+                            R${realm.realm}
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        async function loadPlayerDetails() {
+            try {
+                const response = await fetch(`${API_BASE}/session/${sessionId}/players`);
+                const data = await response.json();
+
+                if (data.success) {
+                    renderPlayersTable(data.players);
+                }
+            } catch (error) {
+                console.error('Error loading player details:', error);
+            }
+        }
+
+        function renderPlayersTable(players) {
+            const tbody = document.getElementById('playersTable');
+
+            if (!players || players.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="8" class="text-center py-8 text-gray-500">No player data available</td></tr>';
+                return;
+            }
+
+            const medals = ['🥇', '🥈', '🥉'];
+
+            tbody.innerHTML = players.map((player, i) => {
+                const rank = i < 3 ? medals[i] : `#${i + 1}`;
+                const statusClass = STATUS_COLORS[player.status] || 'bg-gray-600';
+
+                return `
+                    <tr class="border-b border-slate-700/50 hover:bg-slate-800/30">
+                        <td class="py-3 px-4 text-lg">${rank}</td>
+                        <td class="py-3 px-4">
+                            <div class="flex items-center gap-2">
+                                <div class="w-8 h-8 bg-gradient-to-br from-green-500 to-blue-500 rounded-full flex items-center justify-center text-sm">
+                                    ${player.avatar || '🧙'}
+                                </div>
+                                <span>${escapeHtml(player.nickname)}</span>
+                            </div>
+                        </td>
+                        <td class="py-3 px-4">
+                            <span class="px-2 py-1 rounded text-xs ${statusClass}">${player.status.toUpperCase()}</span>
+                        </td>
+                        <td class="py-3 px-4 text-right text-green-400 font-bold">${player.totalXp}</td>
+                        <td class="py-3 px-4 text-right">
+                            <span class="${player.accuracy >= 70 ? 'text-green-400' : player.accuracy >= 50 ? 'text-yellow-400' : 'text-red-400'}">
+                                ${player.accuracy}%
+                            </span>
+                        </td>
+                        <td class="py-3 px-4 text-right text-gray-300">${player.correctAnswers}/${player.totalAnswers}</td>
+                        <td class="py-3 px-4 text-right text-gray-400">${player.avgTime}s</td>
+                        <td class="py-3 px-4">
+                            ${player.badges && player.badges.length > 0
+                                ? player.badges.map(b => `<span title="${b.name}" class="mr-1">${b.icon || '🏅'}</span>`).join('')
+                                : '<span class="text-gray-600">-</span>'}
+                        </td>
+                    </tr>
+                `;
+            }).join('');
+        }
+
+        async function loadQuestionStats() {
+            try {
+                const response = await fetch(`${API_BASE}/session/${sessionId}/questions`);
+                const data = await response.json();
+
+                if (data.success) {
+                    renderQuestionsTable(data.questions);
+                }
+            } catch (error) {
+                console.error('Error loading question stats:', error);
+            }
+        }
+
+        function renderQuestionsTable(questions) {
+            const tbody = document.getElementById('questionsTable');
+
+            if (!questions || questions.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="6" class="text-center py-8 text-gray-500">No question data available</td></tr>';
+                return;
+            }
+
+            tbody.innerHTML = questions.map(q => {
+                const realmIcon = REALM_ICONS[q.realm] || '🎯';
+                const realmColor = REALM_COLORS[q.realm] || '#4ade80';
+                const successRate = q.success_rate || 0;
+                const successClass = successRate >= 70 ? 'text-green-400' : successRate >= 50 ? 'text-yellow-400' : 'text-red-400';
+
+                // Truncate question text
+                const questionText = q.question.length > 60 ? q.question.substring(0, 60) + '...' : q.question;
+
+                return `
+                    <tr class="border-b border-slate-700/50 hover:bg-slate-800/30">
+                        <td class="py-3 px-4">
+                            <span class="mr-1">${realmIcon}</span>
+                            <span class="text-sm" style="color: ${realmColor}">R${q.realm}</span>
+                        </td>
+                        <td class="py-3 px-4 text-gray-200" title="${escapeHtml(q.question)}">${escapeHtml(questionText)}</td>
+                        <td class="py-3 px-4">
+                            <span class="px-2 py-1 bg-slate-700 rounded text-xs text-gray-300">${q.type.toUpperCase()}</span>
+                        </td>
+                        <td class="py-3 px-4 text-right text-gray-400">${q.attempts}</td>
+                        <td class="py-3 px-4 text-right">
+                            <span class="${successClass} font-bold">${successRate}%</span>
+                            <div class="text-xs text-gray-500">${q.correct_count}/${q.attempts}</div>
+                        </td>
+                        <td class="py-3 px-4 text-right text-gray-400">${q.avg_time}s</td>
+                    </tr>
+                `;
+            }).join('');
+        }
+
+        async function loadCommonErrors() {
+            try {
+                const response = await fetch(`${API_BASE}/session/${sessionId}/common-errors?limit=10`);
+                const data = await response.json();
+
+                if (data.success) {
+                    renderCommonErrors(data.commonErrors);
+                }
+            } catch (error) {
+                console.error('Error loading common errors:', error);
+            }
+        }
+
+        function renderCommonErrors(errors) {
+            const container = document.getElementById('commonErrors');
+
+            if (!errors || errors.length === 0) {
+                container.innerHTML = '<div class="text-gray-500 text-center py-8">No errors recorded - great job!</div>';
+                return;
+            }
+
+            container.innerHTML = errors.map((error, i) => {
+                const realmIcon = REALM_ICONS[error.realm] || '🎯';
+                const questionText = error.question.length > 80 ? error.question.substring(0, 80) + '...' : error.question;
+
+                return `
+                    <div class="bg-slate-800/50 rounded-lg p-4 border-l-4 border-red-500">
+                        <div class="flex items-start justify-between mb-2">
+                            <div class="flex items-center gap-2">
+                                <span class="text-red-400 font-bold">#${i + 1}</span>
+                                <span>${realmIcon}</span>
+                                <span class="text-sm text-gray-400">${error.realm_name}</span>
+                            </div>
+                            <span class="text-red-400 font-bold">${error.error_count} errors</span>
+                        </div>
+                        <p class="text-gray-200 mb-2" title="${escapeHtml(error.question)}">${escapeHtml(questionText)}</p>
+                        <div class="grid grid-cols-2 gap-4 mt-3 text-sm">
+                            <div>
+                                <span class="text-gray-500">Common Wrong Answer:</span>
+                                <div class="text-red-300 font-mono bg-red-900/20 px-2 py-1 rounded mt-1">${escapeHtml(error.given_answer)}</div>
+                            </div>
+                            <div>
+                                <span class="text-gray-500">Correct Answer:</span>
+                                <div class="text-green-300 font-mono bg-green-900/20 px-2 py-1 rounded mt-1">${escapeHtml(error.correct_answer)}</div>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function switchTab(tabName) {
+            // Update tab buttons
+            document.querySelectorAll('.tab-btn').forEach(btn => {
+                if (btn.dataset.tab === tabName) {
+                    btn.classList.add('tab-active');
+                    btn.classList.remove('text-gray-400');
+                } else {
+                    btn.classList.remove('tab-active');
+                    btn.classList.add('text-gray-400');
+                }
+            });
+
+            // Update tab content
+            document.querySelectorAll('.tab-content').forEach(content => {
+                content.classList.add('hidden');
+            });
+            document.getElementById(`tab-${tabName}`).classList.remove('hidden');
+        }
+
+        async function exportData(format) {
+            document.getElementById('exportDropdown').classList.add('hidden');
+
+            try {
+                const url = `${API_BASE}/session/${sessionId}/export?format=${format}`;
+
+                if (format === 'csv') {
+                    // Download CSV file
+                    window.location.href = url;
+                    showToast('Downloading CSV...', 'success');
+                } else {
+                    // Fetch and download JSON
+                    const response = await fetch(url);
+                    const data = await response.json();
+
+                    const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+                    const downloadUrl = URL.createObjectURL(blob);
+                    const a = document.createElement('a');
+                    a.href = downloadUrl;
+                    a.download = `session-${sessionId}-analytics.json`;
+                    document.body.appendChild(a);
+                    a.click();
+                    document.body.removeChild(a);
+                    URL.revokeObjectURL(downloadUrl);
+
+                    showToast('JSON exported successfully!', 'success');
+                }
+            } catch (error) {
+                console.error('Error exporting data:', error);
+                showToast('Failed to export data', 'error');
+            }
+        }
+
+        function showToast(message, type = 'info') {
+            const colors = {
+                success: 'bg-green-600 border-green-400',
+                error: 'bg-red-600 border-red-400',
+                info: 'bg-blue-600 border-blue-400'
+            };
+
+            toast.className = `fixed bottom-6 right-6 px-6 py-3 rounded-lg shadow-lg text-lg z-50 border-2 ${colors[type]} slide-in`;
+            toast.textContent = message;
+            toast.classList.remove('hidden');
+
+            setTimeout(() => {
+                toast.classList.add('hidden');
+            }, 3000);
+        }
+
+        function escapeHtml(text) {
+            if (!text) return '';
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+
+        // Make export function available globally
+        window.exportData = exportData;
+    </script>
 </body>
 </html>
