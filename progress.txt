@@ -110,3 +110,37 @@ Phase 3: Host Dashboard
   - Added refresh button for manual data refresh
   - CSS animations: player-flash (border glow on activity), xp-gain (scale + color pulse)
   - All socket events tested - real-time updates working as expected
+✓ Task 4: Add start/pause/end controls - Enhanced host dashboard with complete game control functionality:
+  - Start Game Control:
+    * START button disabled when no players have joined (with visual feedback)
+    * "Waiting for players to join..." hint shown when button disabled
+    * Player count validation before starting game
+    * Socket event emission to notify all connected players
+    * Toast notification showing player count on game start
+  - Pause Game Control:
+    * PAUSE button visible only when session is active
+    * State transition validation (API rejects invalid transitions)
+    * Socket event broadcast to pause all players
+    * Game timer pauses and preserves elapsed time
+  - Resume Game Control:
+    * RESUME button visible only when session is paused
+    * State validation prevents resuming non-paused sessions
+    * Timer continues from paused time
+  - End Game Control:
+    * END button visible during active or paused states
+    * Browser confirmation dialog before ending
+    * Finalizes all player scores
+    * Broadcasts game:end event with final results
+  - Game Timer Display:
+    * Real-time MM:SS timer shown during active gameplay
+    * Timer pauses when game is paused
+    * Timer preserved across pause/resume cycles
+    * Resets on new game start
+  - View Analytics Link:
+    * "VIEW ANALYTICS" button appears when session is completed
+    * Links to analytics.html with session ID parameter
+  - State Management:
+    * updateSessionStatus() handles all control visibility
+    * updateStartButtonState() manages start button enable/disable
+    * Full state machine: waiting -> active <-> paused -> completed
+  - All controls tested via API: start, pause, resume, end transitions verified
