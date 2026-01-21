@@ -3,11 +3,681 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Lobby - WebQuest Arena</title>
-    <!-- TODO: Implement in Phase 4 -->
+    <title>Quest Lobby - WebQuest Arena</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="/socket.io/socket.io.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=VT323&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --pixel-font: 'Press Start 2P', cursive;
+            --retro-font: 'VT323', monospace;
+        }
+        body {
+            font-family: var(--retro-font);
+            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 50%, #0f3460 100%);
+            min-height: 100vh;
+        }
+        .pixel-title {
+            font-family: var(--pixel-font);
+            text-shadow: 3px 3px 0 #000;
+        }
+        .pixel-text {
+            font-family: var(--pixel-font);
+        }
+        .retro-card {
+            background: rgba(30, 41, 59, 0.95);
+            border: 4px solid #4ade80;
+            box-shadow: 0 0 30px rgba(74, 222, 128, 0.3);
+        }
+        .retro-card-blue {
+            background: rgba(30, 41, 59, 0.95);
+            border: 4px solid #60a5fa;
+            box-shadow: 0 0 30px rgba(96, 165, 250, 0.3);
+        }
+        .retro-card-yellow {
+            background: rgba(30, 41, 59, 0.95);
+            border: 4px solid #facc15;
+            box-shadow: 0 0 30px rgba(250, 204, 21, 0.3);
+        }
+        @keyframes float {
+            0%, 100% { transform: translateY(0px); }
+            50% { transform: translateY(-10px); }
+        }
+        @keyframes pulse-glow {
+            0%, 100% { box-shadow: 0 0 20px rgba(74, 222, 128, 0.3); }
+            50% { box-shadow: 0 0 50px rgba(74, 222, 128, 0.7); }
+        }
+        @keyframes bounce-dots {
+            0%, 80%, 100% { transform: scale(0); }
+            40% { transform: scale(1); }
+        }
+        @keyframes twinkle {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.3; }
+        }
+        @keyframes slide-in {
+            from { transform: translateX(100%); opacity: 0; }
+            to { transform: translateX(0); opacity: 1; }
+        }
+        @keyframes pop-in {
+            0% { transform: scale(0); opacity: 0; }
+            50% { transform: scale(1.2); }
+            100% { transform: scale(1); opacity: 1; }
+        }
+        @keyframes countdown-pulse {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.2); }
+        }
+        .float-animation {
+            animation: float 3s ease-in-out infinite;
+        }
+        .pulse-glow {
+            animation: pulse-glow 2s ease-in-out infinite;
+        }
+        .slide-in {
+            animation: slide-in 0.3s ease-out;
+        }
+        .pop-in {
+            animation: pop-in 0.4s ease-out;
+        }
+        .countdown-pulse {
+            animation: countdown-pulse 1s ease-in-out infinite;
+        }
+        .star {
+            position: absolute;
+            width: 4px;
+            height: 4px;
+            background: white;
+            border-radius: 50%;
+            animation: twinkle 2s ease-in-out infinite;
+        }
+        .waiting-dots span {
+            display: inline-block;
+            width: 12px;
+            height: 12px;
+            margin: 0 4px;
+            background: #4ade80;
+            border-radius: 50%;
+            animation: bounce-dots 1.4s infinite ease-in-out both;
+        }
+        .waiting-dots span:nth-child(1) { animation-delay: -0.32s; }
+        .waiting-dots span:nth-child(2) { animation-delay: -0.16s; }
+        .waiting-dots span:nth-child(3) { animation-delay: 0s; }
+        .player-card {
+            transition: all 0.3s;
+        }
+        .player-card:hover {
+            transform: scale(1.05);
+        }
+        .player-card.self {
+            border-color: #facc15;
+            box-shadow: 0 0 20px rgba(250, 204, 21, 0.5);
+        }
+        .avatar-display {
+            width: 80px;
+            height: 80px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 3rem;
+            background: linear-gradient(135deg, #22c55e, #3b82f6);
+            border: 4px solid #facc15;
+            box-shadow: 0 0 20px rgba(250, 204, 21, 0.5);
+        }
+        .mini-avatar {
+            width: 50px;
+            height: 50px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.5rem;
+            background: linear-gradient(135deg, #374151, #1f2937);
+            border: 3px solid #475569;
+        }
+        .realm-preview-item {
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+            padding: 0.5rem 1rem;
+            background: rgba(0, 0, 0, 0.3);
+            border-radius: 0.5rem;
+            transition: all 0.3s;
+        }
+        .realm-preview-item:hover {
+            background: rgba(0, 0, 0, 0.5);
+            transform: translateX(5px);
+        }
+        .realm-icon {
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.2rem;
+            border: 2px solid;
+        }
+        .status-badge {
+            font-family: var(--pixel-font);
+            font-size: 0.6rem;
+            padding: 0.25rem 0.5rem;
+            border-radius: 0.25rem;
+        }
+        .game-starting-overlay {
+            position: fixed;
+            inset: 0;
+            background: rgba(0, 0, 0, 0.9);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            z-index: 100;
+        }
+        .countdown-number {
+            font-family: var(--pixel-font);
+            font-size: 8rem;
+            color: #4ade80;
+            text-shadow: 0 0 50px rgba(74, 222, 128, 0.8);
+        }
+        .connection-status {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            font-size: 0.9rem;
+        }
+        .connection-dot {
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            transition: background 0.3s;
+        }
+        .connection-dot.connected {
+            background: #4ade80;
+            box-shadow: 0 0 10px #4ade80;
+        }
+        .connection-dot.disconnected {
+            background: #ef4444;
+            box-shadow: 0 0 10px #ef4444;
+        }
+        .connection-dot.connecting {
+            background: #facc15;
+            animation: pulse-glow 1s infinite;
+        }
+    </style>
 </head>
-<body>
-    <h1>Lobby</h1>
-    <p>Waiting room - Coming soon</p>
+<body class="text-gray-100 relative overflow-x-hidden">
+    <!-- Animated background stars -->
+    <div id="stars" class="fixed inset-0 pointer-events-none"></div>
+
+    <!-- Game Starting Overlay -->
+    <div id="gameStartingOverlay" class="game-starting-overlay hidden">
+        <p class="pixel-text text-2xl text-yellow-400 mb-4">QUEST BEGINS IN</p>
+        <div id="countdownNumber" class="countdown-number countdown-pulse">3</div>
+        <p class="text-xl text-gray-400 mt-4">Prepare yourself, adventurer!</p>
+    </div>
+
+    <!-- Main Container -->
+    <div class="min-h-screen p-4 relative z-10">
+        <!-- Header -->
+        <header class="max-w-4xl mx-auto mb-6">
+            <div class="flex items-center justify-between">
+                <div>
+                    <h1 class="pixel-title text-xl text-green-400">QUEST LOBBY</h1>
+                    <p class="text-gray-400" id="sessionNameDisplay">-</p>
+                </div>
+                <div class="text-right">
+                    <div class="connection-status">
+                        <span id="connectionText" class="text-gray-400">Connecting...</span>
+                        <div id="connectionDot" class="connection-dot connecting"></div>
+                    </div>
+                </div>
+            </div>
+        </header>
+
+        <div class="max-w-4xl mx-auto grid grid-cols-1 lg:grid-cols-3 gap-6">
+            <!-- Left Column: Player Info -->
+            <div class="lg:col-span-1 space-y-6">
+                <!-- Your Profile Card -->
+                <div class="retro-card-yellow rounded-lg p-6 text-center">
+                    <p class="pixel-text text-xs text-yellow-400 mb-4">YOUR ADVENTURER</p>
+                    <div class="avatar-display mx-auto mb-4 float-animation">
+                        <span id="playerAvatar"></span>
+                    </div>
+                    <h2 class="text-2xl font-bold text-white mb-2" id="playerNickname">-</h2>
+                    <div class="flex justify-center gap-2">
+                        <span class="status-badge bg-green-600 text-white">READY</span>
+                    </div>
+                </div>
+
+                <!-- Session Info -->
+                <div class="retro-card rounded-lg p-4">
+                    <p class="pixel-text text-xs text-green-400 mb-3">QUEST INFO</p>
+                    <div class="space-y-2 text-sm">
+                        <div class="flex justify-between">
+                            <span class="text-gray-400">Room Code:</span>
+                            <span class="text-yellow-400 font-mono font-bold" id="roomCodeDisplay">------</span>
+                        </div>
+                        <div class="flex justify-between">
+                            <span class="text-gray-400">Questions:</span>
+                            <span class="text-green-400" id="totalQuestionsDisplay">0</span>
+                        </div>
+                        <div class="flex justify-between">
+                            <span class="text-gray-400">Realms:</span>
+                            <span class="text-blue-400" id="totalRealmsDisplay">0</span>
+                        </div>
+                        <div class="flex justify-between">
+                            <span class="text-gray-400">Status:</span>
+                            <span id="sessionStatusDisplay" class="text-yellow-400">Waiting</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Middle Column: Waiting Status & Realms Preview -->
+            <div class="lg:col-span-2 space-y-6">
+                <!-- Waiting Banner -->
+                <div class="retro-card rounded-lg p-8 text-center pulse-glow">
+                    <div id="waitingState">
+                        <h2 class="pixel-title text-xl text-green-400 mb-4">WAITING FOR HOST</h2>
+                        <div class="waiting-dots mb-4">
+                            <span></span>
+                            <span></span>
+                            <span></span>
+                        </div>
+                        <p class="text-gray-400 text-lg">The quest will begin once the host starts the game</p>
+                        <p class="text-gray-500 text-sm mt-2">Stay on this page - you'll be redirected automatically!</p>
+                    </div>
+
+                    <div id="pausedState" class="hidden">
+                        <h2 class="pixel-title text-xl text-yellow-400 mb-4">GAME PAUSED</h2>
+                        <p class="text-gray-400 text-lg">The host has paused the quest</p>
+                        <p class="text-gray-500 text-sm mt-2">Please wait for the host to resume...</p>
+                    </div>
+
+                    <div id="kickedState" class="hidden">
+                        <h2 class="pixel-title text-xl text-red-400 mb-4">REMOVED FROM GAME</h2>
+                        <p class="text-gray-400 text-lg">You have been removed from this session</p>
+                        <a href="/" class="inline-block mt-4 px-6 py-2 bg-green-600 hover:bg-green-500 text-white rounded border-2 border-green-400 transition">
+                            Join Another Quest
+                        </a>
+                    </div>
+                </div>
+
+                <!-- Realms Preview -->
+                <div class="retro-card-blue rounded-lg p-6">
+                    <p class="pixel-text text-xs text-blue-400 mb-4">REALMS TO CONQUER</p>
+                    <div id="realmsPreview" class="space-y-2">
+                        <!-- Populated by JS -->
+                    </div>
+                </div>
+
+                <!-- Other Players -->
+                <div class="retro-card rounded-lg p-6">
+                    <div class="flex items-center justify-between mb-4">
+                        <p class="pixel-text text-xs text-green-400">FELLOW ADVENTURERS</p>
+                        <span class="text-gray-400 text-sm"><span id="playerCountDisplay">0</span> in lobby</span>
+                    </div>
+                    <div id="playersGrid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3">
+                        <p class="col-span-full text-gray-500 text-center py-4">Waiting for other players...</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Leave Button -->
+        <div class="max-w-4xl mx-auto mt-6 text-center">
+            <button id="btnLeave" class="text-gray-500 hover:text-red-400 transition text-sm">
+                Leave Quest
+            </button>
+        </div>
+    </div>
+
+    <!-- Toast Notification -->
+    <div id="toast" class="hidden fixed bottom-6 right-6 px-6 py-3 rounded-lg shadow-lg text-lg z-50 transition-all border-2"></div>
+
+    <script>
+        // Constants
+        const REALM_DATA = {
+            1: { name: 'Foundation Village', icon: '🏠', color: '#22c55e', topic: 'HTML5 Basics' },
+            2: { name: 'Style Sanctuary', icon: '🎨', color: '#3b82f6', topic: 'CSS3 Fundamentals' },
+            3: { name: 'Box Kingdom', icon: '📦', color: '#a855f7', topic: 'Box Model & Layout' },
+            4: { name: 'Wind Temple', icon: '🌀', color: '#eab308', topic: 'Tailwind CSS' },
+            5: { name: 'Responsive Realm', icon: '📱', color: '#ef4444', topic: 'Responsiveness' },
+            6: { name: 'Script Citadel', icon: '⚡', color: '#06b6d4', topic: 'JavaScript + DOM' },
+            7: { name: 'Experience Peak', icon: '✨', color: '#f97316', topic: 'UX & SEO' }
+        };
+
+        // State
+        let playerData = null;
+        let socket = null;
+        let otherPlayers = [];
+
+        // Initialize
+        document.addEventListener('DOMContentLoaded', () => {
+            createStars();
+            loadPlayerData();
+            setupEventListeners();
+        });
+
+        function createStars() {
+            const starsContainer = document.getElementById('stars');
+            for (let i = 0; i < 50; i++) {
+                const star = document.createElement('div');
+                star.className = 'star';
+                star.style.left = `${Math.random() * 100}%`;
+                star.style.top = `${Math.random() * 100}%`;
+                star.style.animationDelay = `${Math.random() * 2}s`;
+                star.style.animationDuration = `${1.5 + Math.random() * 1.5}s`;
+                starsContainer.appendChild(star);
+            }
+        }
+
+        function loadPlayerData() {
+            const storedData = sessionStorage.getItem('playerData');
+
+            if (!storedData) {
+                window.location.href = '/?error=' + encodeURIComponent('Session expired. Please join again.');
+                return;
+            }
+
+            playerData = JSON.parse(storedData);
+
+            // Update UI
+            document.getElementById('playerAvatar').textContent = playerData.avatar || '🧙';
+            document.getElementById('playerNickname').textContent = playerData.nickname;
+            document.getElementById('sessionNameDisplay').textContent = playerData.sessionName;
+            document.getElementById('roomCodeDisplay').textContent = playerData.sessionId;
+            document.getElementById('totalQuestionsDisplay').textContent = playerData.totalQuestions || '?';
+
+            // Parse settings
+            const settings = typeof playerData.sessionSettings === 'string'
+                ? JSON.parse(playerData.sessionSettings)
+                : playerData.sessionSettings || {};
+
+            const enabledRealms = settings.enabledRealms || [1, 2, 3, 4, 5, 6, 7];
+            document.getElementById('totalRealmsDisplay').textContent = enabledRealms.length;
+
+            // Render realms preview
+            renderRealmsPreview(enabledRealms);
+
+            // Connect to socket
+            initializeSocket();
+        }
+
+        function renderRealmsPreview(enabledRealms) {
+            const container = document.getElementById('realmsPreview');
+            container.innerHTML = enabledRealms.map((realmId, index) => {
+                const realm = REALM_DATA[realmId];
+                return `
+                    <div class="realm-preview-item" style="animation-delay: ${index * 0.1}s">
+                        <div class="realm-icon" style="border-color: ${realm.color}; color: ${realm.color}">
+                            ${realm.icon}
+                        </div>
+                        <div class="flex-1">
+                            <div class="text-white font-bold">${realm.name}</div>
+                            <div class="text-gray-400 text-sm">${realm.topic}</div>
+                        </div>
+                        <div class="text-gray-500 text-sm">#${index + 1}</div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function initializeSocket() {
+            socket = io();
+
+            socket.on('connect', () => {
+                console.log('[Socket] Connected');
+                updateConnectionStatus('connected');
+
+                // Join the session as a player
+                socket.emit('player:join', {
+                    sessionId: playerData.sessionId,
+                    playerId: playerData.playerId,
+                    nickname: playerData.nickname,
+                    avatar: playerData.avatar
+                });
+            });
+
+            socket.on('disconnect', () => {
+                console.log('[Socket] Disconnected');
+                updateConnectionStatus('disconnected');
+            });
+
+            socket.on('connect_error', () => {
+                console.log('[Socket] Connection error');
+                updateConnectionStatus('disconnected');
+            });
+
+            // Player events
+            socket.on('player:joined', (data) => {
+                console.log('[Socket] Player joined:', data);
+                if (data.playerId !== playerData.playerId) {
+                    addPlayer(data);
+                    showToast(`${data.nickname} joined the quest!`, 'info');
+                }
+            });
+
+            socket.on('player:left', (data) => {
+                console.log('[Socket] Player left:', data);
+                removePlayer(data.playerId);
+            });
+
+            socket.on('player:kicked', (data) => {
+                console.log('[Socket] Player kicked:', data);
+                if (data.playerId === playerData.playerId) {
+                    showKickedState();
+                } else {
+                    removePlayer(data.playerId);
+                    showToast(`${data.nickname || 'A player'} was removed`, 'info');
+                }
+            });
+
+            // Game events
+            socket.on('game:start', (data) => {
+                console.log('[Socket] Game starting:', data);
+                showGameStartingOverlay(data);
+            });
+
+            socket.on('game:pause', () => {
+                console.log('[Socket] Game paused');
+                showPausedState();
+            });
+
+            socket.on('game:resume', () => {
+                console.log('[Socket] Game resumed');
+                hidePausedState();
+            });
+
+            socket.on('game:end', (data) => {
+                console.log('[Socket] Game ended:', data);
+                // Store results and redirect to review
+                sessionStorage.setItem('gameResults', JSON.stringify(data.results));
+                window.location.href = '/player/review.html';
+            });
+
+            // Lobby update - receive current player list
+            socket.on('lobby:players', (data) => {
+                console.log('[Socket] Lobby players:', data);
+                updatePlayersList(data.players);
+            });
+        }
+
+        function updateConnectionStatus(status) {
+            const dot = document.getElementById('connectionDot');
+            const text = document.getElementById('connectionText');
+
+            dot.className = 'connection-dot ' + status;
+
+            switch (status) {
+                case 'connected':
+                    text.textContent = 'Connected';
+                    text.className = 'text-green-400';
+                    break;
+                case 'disconnected':
+                    text.textContent = 'Disconnected';
+                    text.className = 'text-red-400';
+                    break;
+                case 'connecting':
+                    text.textContent = 'Connecting...';
+                    text.className = 'text-yellow-400';
+                    break;
+            }
+        }
+
+        function addPlayer(player) {
+            // Check if player already exists
+            const exists = otherPlayers.find(p => p.playerId === player.playerId);
+            if (!exists) {
+                otherPlayers.push(player);
+                renderPlayersList();
+            }
+        }
+
+        function removePlayer(playerId) {
+            otherPlayers = otherPlayers.filter(p => p.playerId !== playerId);
+            renderPlayersList();
+        }
+
+        function updatePlayersList(players) {
+            // Filter out self
+            otherPlayers = players.filter(p => p.playerId !== playerData.playerId && p.id !== playerData.playerId);
+            renderPlayersList();
+        }
+
+        function renderPlayersList() {
+            const grid = document.getElementById('playersGrid');
+            const count = document.getElementById('playerCountDisplay');
+
+            // +1 for self
+            count.textContent = otherPlayers.length + 1;
+
+            if (otherPlayers.length === 0) {
+                grid.innerHTML = '<p class="col-span-full text-gray-500 text-center py-4">Waiting for other players...</p>';
+                return;
+            }
+
+            grid.innerHTML = otherPlayers.map(player => `
+                <div class="player-card bg-slate-800/50 border-2 border-slate-600 rounded-lg p-3 text-center pop-in">
+                    <div class="mini-avatar mx-auto mb-2">
+                        ${player.avatar || '🧙'}
+                    </div>
+                    <div class="text-sm font-bold text-white truncate">${escapeHtml(player.nickname)}</div>
+                </div>
+            `).join('');
+        }
+
+        function showGameStartingOverlay(data) {
+            const overlay = document.getElementById('gameStartingOverlay');
+            const countdownEl = document.getElementById('countdownNumber');
+
+            overlay.classList.remove('hidden');
+
+            let count = 3;
+            countdownEl.textContent = count;
+
+            const interval = setInterval(() => {
+                count--;
+                if (count > 0) {
+                    countdownEl.textContent = count;
+                } else {
+                    clearInterval(interval);
+                    countdownEl.textContent = 'GO!';
+
+                    // Store questions data if provided
+                    if (data.questions) {
+                        sessionStorage.setItem('gameQuestions', JSON.stringify(data.questions));
+                    }
+                    if (data.settings) {
+                        sessionStorage.setItem('gameSettings', JSON.stringify(data.settings));
+                    }
+
+                    // Redirect to game after a short delay
+                    setTimeout(() => {
+                        window.location.href = '/player/game.html';
+                    }, 500);
+                }
+            }, 1000);
+        }
+
+        function showPausedState() {
+            document.getElementById('waitingState').classList.add('hidden');
+            document.getElementById('pausedState').classList.remove('hidden');
+        }
+
+        function hidePausedState() {
+            document.getElementById('pausedState').classList.add('hidden');
+            document.getElementById('waitingState').classList.remove('hidden');
+        }
+
+        function showKickedState() {
+            document.getElementById('waitingState').classList.add('hidden');
+            document.getElementById('pausedState').classList.add('hidden');
+            document.getElementById('kickedState').classList.remove('hidden');
+
+            // Clear player data
+            sessionStorage.removeItem('playerData');
+
+            if (socket) {
+                socket.disconnect();
+            }
+        }
+
+        function setupEventListeners() {
+            document.getElementById('btnLeave').addEventListener('click', () => {
+                if (confirm('Are you sure you want to leave the quest?')) {
+                    leaveGame();
+                }
+            });
+
+            // Handle page unload
+            window.addEventListener('beforeunload', () => {
+                if (socket) {
+                    socket.emit('player:leave', {
+                        sessionId: playerData?.sessionId,
+                        playerId: playerData?.playerId
+                    });
+                }
+            });
+        }
+
+        function leaveGame() {
+            if (socket) {
+                socket.emit('player:leave', {
+                    sessionId: playerData.sessionId,
+                    playerId: playerData.playerId
+                });
+                socket.disconnect();
+            }
+
+            sessionStorage.removeItem('playerData');
+            window.location.href = '/';
+        }
+
+        function showToast(message, type = 'info') {
+            const toast = document.getElementById('toast');
+            const colors = {
+                success: 'bg-green-600 border-green-400',
+                error: 'bg-red-600 border-red-400',
+                info: 'bg-blue-600 border-blue-400'
+            };
+
+            toast.className = `fixed bottom-6 right-6 px-6 py-3 rounded-lg shadow-lg text-lg z-50 border-2 ${colors[type]} slide-in`;
+            toast.textContent = message;
+            toast.classList.remove('hidden');
+
+            setTimeout(() => {
+                toast.classList.add('hidden');
+            }, 3000);
+        }
+
+        function escapeHtml(text) {
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+    </script>
 </body>
 </html>
