@@ -144,3 +144,25 @@ Phase 3: Host Dashboard
     * updateStartButtonState() manages start button enable/disable
     * Full state machine: waiting -> active <-> paused -> completed
   - All controls tested via API: start, pause, resume, end transitions verified
+✓ Task 5: Build basic analytics display - Implemented full analytics dashboard for session review:
+  - Backend (server/routes/analytics.js):
+    * GET /api/analytics/session/:id - Session analytics summary with stats, realm performance, top players
+    * GET /api/analytics/session/:id/questions - Per-question statistics sorted by success rate
+    * GET /api/analytics/session/:id/realms - Realm performance breakdown with names and colors
+    * GET /api/analytics/session/:id/players - Detailed player performance with accuracy, badges
+    * GET /api/analytics/session/:id/common-errors - Most missed questions with wrong vs correct answers
+    * GET /api/analytics/session/:id/export - Export data as JSON or CSV format
+    * GET /api/analytics/player/:id - Individual player analytics with realm stats
+  - Frontend (public/host/analytics.html):
+    * Pixel art retro theme consistent with dashboard (Tailwind CSS, Press Start 2P / VT323 fonts)
+    * Session header with name, room code, status badge, and duration display
+    * Summary stats row: total players, finished count, accuracy %, avg XP, total answers, avg time
+    * Tabbed interface with 4 views: Overview, Players, Questions, Common Errors
+    * Overview Tab: Realm performance bars with color coding, top 5 performers, accuracy bar chart
+    * Players Tab: Full player table with rank, avatar, status, XP, accuracy, questions, avg time, badges
+    * Questions Tab: Question stats sorted by difficulty (lowest success rate first)
+    * Common Errors Tab: Top 10 most missed questions with wrong vs correct answer comparison
+    * Export dropdown for JSON and CSV download
+    * Loading state with spinner, error handling, no-session redirect
+    * Toast notifications for export success/failure
+  - API endpoints tested successfully via curl
