@@ -488,3 +488,40 @@ Phase 6: Interactive Review
     * Handles loading state, no-player state, and error states
   - Server tested: review.html serves correctly, review API returns proper data structure
 
+✓ Task 2: Implement retry functionality - Enhanced the post-game review with comprehensive retry system:
+  - Retry Mode Core Features:
+    * Toggle button to enter/exit retry mode with visual state changes
+    * Progress tracker showing "Corrected: X / Y" during retry mode
+    * Auto-navigation to next unretried wrong answer after correct submission
+    * Skip button to move to next wrong answer without answering
+  - Retry Question Types:
+    * MCQ: Clickable option buttons with selection highlighting
+    * True/False: Large TRUE/FALSE button selection
+    * Code Completion: Text input for fill-in-the-blank answers
+    * Drag-Drop (Ordering): Full drag-and-drop support with up/down buttons for reordering
+    * Spot the Error: Clickable code lines to select error line
+  - Answer Validation:
+    * checkRetryAnswer() function with type-specific validation logic
+    * normalizeCodeAnswer() for whitespace-insensitive code comparison
+    * normalizeOrderAnswer() for case-insensitive drag-drop comparison
+    * formatCorrectAnswer() for user-friendly answer display per question type
+  - Progress Tracking:
+    * retriedQuestions Set to track successfully retried question IDs
+    * retryAttempts object to track attempt count per question
+    * Question dots update to show "retried" status (gradient green/yellow with checkmark)
+    * Result badge shows "Corrected in Retry" with attempt count for successfully retried questions
+  - Celebration & Completion:
+    * showRetryComplete() overlay when all wrong answers are corrected
+    * triggerConfetti() function creates 50 animated confetti pieces
+    * Displays total attempts taken across all questions
+  - CSS Animations Added:
+    * .question-dot.retried: Gradient styling with checkmark badge for corrected questions
+    * confetti-fall: Falling animation for celebration confetti
+    * .retry-complete-overlay: Full-screen celebration overlay
+    * .retry-drag-item: Drag styling with dragging state and hover effects
+  - Navigation Enhancements:
+    * findNextUnretriedWrong() to skip already-corrected questions
+    * Already-retried questions show "You already corrected this!" message in retry mode
+    * Badge count updates dynamically as questions are corrected
+  - Server tested: review.html serves correctly with all retry functionality
+

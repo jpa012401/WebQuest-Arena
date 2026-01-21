@@ -228,6 +228,72 @@
             border-color: #f59e0b;
             box-shadow: 0 0 10px rgba(245, 158, 11, 0.5);
         }
+
+        /* Retried questions (corrected in retry mode) */
+        .question-dot.retried {
+            background: linear-gradient(135deg, #22c55e 50%, #eab308 50%);
+            border-color: #eab308;
+            position: relative;
+        }
+        .question-dot.retried::after {
+            content: '✓';
+            position: absolute;
+            top: -4px;
+            right: -4px;
+            font-size: 10px;
+            background: #eab308;
+            border-radius: 50%;
+            width: 14px;
+            height: 14px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: #000;
+        }
+
+        /* Confetti celebration */
+        @keyframes confetti-fall {
+            0% { transform: translateY(-100vh) rotate(0deg); opacity: 1; }
+            100% { transform: translateY(100vh) rotate(720deg); opacity: 0; }
+        }
+        .confetti-piece {
+            position: fixed;
+            width: 10px;
+            height: 10px;
+            top: 0;
+            animation: confetti-fall 3s ease-out forwards;
+            z-index: 1000;
+        }
+
+        /* Retry success overlay */
+        .retry-complete-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0, 0, 0, 0.8);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 100;
+        }
+        .retry-complete-card {
+            animation: pop-in 0.5s ease-out;
+        }
+
+        /* Drag-drop retry styling */
+        .retry-drag-item {
+            cursor: move;
+            transition: all 0.2s;
+        }
+        .retry-drag-item:hover {
+            background: rgba(245, 158, 11, 0.2);
+        }
+        .retry-drag-item.dragging {
+            opacity: 0.5;
+            transform: scale(1.05);
+        }
     </style>
 </head>
 <body class="text-gray-100">
@@ -294,11 +360,20 @@
 
                     <!-- Retry Mode Toggle -->
                     <div id="retrySection" class="hidden">
-                        <button id="btnRetryMode" class="retro-btn bg-amber-600 hover:bg-amber-500 text-white px-6 py-3 rounded border-amber-400 text-lg flex items-center gap-2">
-                            <span>🔄</span>
-                            <span>Retry Wrong Answers</span>
-                            <span id="wrongCountBadge" class="bg-red-500 text-white px-2 py-0.5 rounded-full text-sm">0</span>
-                        </button>
+                        <div class="flex flex-col items-end gap-2">
+                            <button id="btnRetryMode" class="retro-btn bg-amber-600 hover:bg-amber-500 text-white px-6 py-3 rounded border-amber-400 text-lg flex items-center gap-2">
+                                <span>🔄</span>
+                                <span>Retry Wrong Answers</span>
+                                <span id="wrongCountBadge" class="bg-red-500 text-white px-2 py-0.5 rounded-full text-sm">0</span>
+                            </button>
+                            <!-- Retry Progress (shown in retry mode) -->
+                            <div id="retryProgress" class="hidden text-sm">
+                                <span class="text-gray-400">Corrected: </span>
+                                <span id="retriedCount" class="text-green-400 font-bold">0</span>
+                                <span class="text-gray-400"> / </span>
+                                <span id="totalWrongCount" class="text-red-400">0</span>
+                            </div>
+                        </div>
                     </div>
                 </div>
             </div>
@@ -469,6 +544,10 @@
         let currentRealm = null;
         let isRetryMode = false;
         let retryAnswer = null;
+
+        // Retry tracking
+        let retriedQuestions = new Set(); // Question IDs that were successfully retried
+        let retryAttempts = {}; // Track attempts per question
 
         // DOM Elements
         const loadingState = document.getElementById('loadingState');
@@ -665,14 +744,21 @@
                 const globalIndex = reviewData.answers.indexOf(answer);
                 const isActive = globalIndex === currentQuestionIndex;
                 const isCorrect = answer.is_correct;
+                const isRetried = retriedQuestions.has(answer.question_id);
+
+                let dotClass = isCorrect ? 'correct' : 'incorrect';
+                if (isRetried) dotClass = 'retried';
+
+                let title = isCorrect ? 'Correct' : 'Incorrect';
+                if (isRetried) title = 'Corrected in Retry';
 
                 return `
                     <button
                         class="question-dot w-8 h-8 rounded-full border-2 flex items-center justify-center text-xs font-bold cursor-pointer
-                               ${isCorrect ? 'correct' : 'incorrect'}
+                               ${dotClass}
                                ${isActive ? 'active' : ''}"
                         data-index="${globalIndex}"
-                        title="${isCorrect ? 'Correct' : 'Incorrect'}: ${answer.question.substring(0, 50)}..."
+                        title="${title}: ${answer.question.substring(0, 50)}..."
                     >
                         ${i + 1}
                     </button>
@@ -703,12 +789,23 @@
 
             // Result badge
             const resultContainer = document.getElementById('questionResult');
+            const isRetried = retriedQuestions.has(answer.question_id);
+
             if (answer.is_correct) {
                 resultContainer.innerHTML = `
                     <span class="px-3 py-1 bg-green-600 rounded-full text-white flex items-center gap-2">
                         <span>✓</span> Correct
                     </span>
                     <span class="text-green-400">+${answer.xp_earned} XP</span>
+                `;
+            } else if (isRetried) {
+                // Originally wrong but corrected in retry
+                const attempts = retryAttempts[answer.question_id] || 1;
+                resultContainer.innerHTML = `
+                    <span class="px-3 py-1 bg-yellow-600 rounded-full text-white flex items-center gap-2">
+                        <span>🔄</span> Corrected in Retry
+                    </span>
+                    <span class="text-yellow-400 text-sm">(${attempts} attempt${attempts > 1 ? 's' : ''})</span>
                 `;
             } else {
                 resultContainer.innerHTML = `
@@ -760,11 +857,30 @@
             });
 
             // Handle retry mode
-            if (isRetryMode && !answer.is_correct) {
+            const isRetried = retriedQuestions.has(answer.question_id);
+            if (isRetryMode && !answer.is_correct && !isRetried) {
                 document.getElementById('retryInputSection').classList.remove('hidden');
                 renderRetryInput(answer);
             } else {
                 document.getElementById('retryInputSection').classList.add('hidden');
+
+                // If in retry mode and viewing a retried question, show a message
+                if (isRetryMode && isRetried) {
+                    document.getElementById('retryInputSection').classList.remove('hidden');
+                    const attempts = retryAttempts[answer.question_id] || 1;
+                    document.getElementById('retryAnswerArea').innerHTML = `
+                        <div class="text-center py-4">
+                            <div class="text-4xl mb-2">✅</div>
+                            <p class="text-green-400">You already corrected this question!</p>
+                            <p class="text-sm text-gray-400 mt-1">Completed in ${attempts} attempt${attempts > 1 ? 's' : ''}</p>
+                        </div>
+                    `;
+                    document.getElementById('btnSubmitRetry').classList.add('hidden');
+                    document.getElementById('btnSkipRetry').textContent = 'Next Question';
+                } else if (!isRetryMode) {
+                    document.getElementById('btnSubmitRetry').classList.remove('hidden');
+                    document.getElementById('btnSkipRetry').textContent = 'Skip';
+                }
             }
 
             // Scroll to top of card
@@ -1023,6 +1139,7 @@
             isRetryMode = !isRetryMode;
             const btn = document.getElementById('btnRetryMode');
             const card = document.getElementById('questionCard');
+            const retryProgress = document.getElementById('retryProgress');
 
             if (isRetryMode) {
                 btn.innerHTML = '<span>❌</span><span>Exit Retry Mode</span>';
@@ -1031,25 +1148,70 @@
                 card.parentElement.classList.add('retry-mode');
                 document.getElementById('navHint').textContent = 'Retry wrong answers';
 
-                // Jump to first wrong answer
-                const firstWrong = reviewData.answers.findIndex(a => !a.is_correct);
+                // Show retry progress
+                retryProgress.classList.remove('hidden');
+                updateRetryProgress();
+
+                // Jump to first unretried wrong answer
+                const firstWrong = findNextUnretriedWrong(-1);
                 if (firstWrong !== -1) {
                     showQuestion(firstWrong);
+                } else {
+                    // All wrong answers have been retried
+                    showToast('You\'ve already corrected all wrong answers!', 'success');
                 }
                 showToast('Retry mode activated! Try answering wrong questions again.', 'info');
             } else {
-                btn.innerHTML = '<span>🔄</span><span>Retry Wrong Answers</span><span id="wrongCountBadge" class="bg-red-500 text-white px-2 py-0.5 rounded-full text-sm">' + reviewData.summary.incorrectAnswers + '</span>';
+                const wrongCount = reviewData.summary.incorrectAnswers - retriedQuestions.size;
+                btn.innerHTML = `<span>🔄</span><span>Retry Wrong Answers</span><span id="wrongCountBadge" class="bg-red-500 text-white px-2 py-0.5 rounded-full text-sm">${wrongCount}</span>`;
                 btn.classList.remove('bg-red-600', 'hover:bg-red-500', 'border-red-400');
                 btn.classList.add('bg-amber-600', 'hover:bg-amber-500', 'border-amber-400');
                 card.parentElement.classList.remove('retry-mode');
                 document.getElementById('navHint').textContent = 'Use arrow keys to navigate';
                 document.getElementById('retryInputSection').classList.add('hidden');
+                retryProgress.classList.add('hidden');
             }
+        }
+
+        function updateRetryProgress() {
+            const totalWrong = reviewData.summary.incorrectAnswers;
+            const corrected = retriedQuestions.size;
+            document.getElementById('retriedCount').textContent = corrected;
+            document.getElementById('totalWrongCount').textContent = totalWrong;
+
+            // Update badge count
+            const wrongBadge = document.getElementById('wrongCountBadge');
+            if (wrongBadge) {
+                wrongBadge.textContent = totalWrong - corrected;
+            }
+        }
+
+        function findNextUnretriedWrong(currentIdx) {
+            // Find next wrong answer that hasn't been successfully retried
+            for (let i = currentIdx + 1; i < reviewData.answers.length; i++) {
+                const answer = reviewData.answers[i];
+                if (!answer.is_correct && !retriedQuestions.has(answer.question_id)) {
+                    return i;
+                }
+            }
+            // Wrap around to start
+            for (let i = 0; i <= currentIdx; i++) {
+                const answer = reviewData.answers[i];
+                if (!answer.is_correct && !retriedQuestions.has(answer.question_id)) {
+                    return i;
+                }
+            }
+            return -1; // All wrong answers have been retried
         }
 
         function renderRetryInput(answer) {
             const container = document.getElementById('retryAnswerArea');
             retryAnswer = null;
+
+            // Track attempts for this question
+            if (!retryAttempts[answer.question_id]) {
+                retryAttempts[answer.question_id] = 0;
+            }
 
             switch (answer.type) {
                 case 'mcq':
@@ -1113,6 +1275,33 @@
                     });
                     break;
 
+                case 'dragdrop':
+                    // Parse correct answer to get items
+                    const items = answer.correct_answer.split(',').map(s => s.trim());
+                    // Shuffle items for retry
+                    const shuffledItems = [...items].sort(() => Math.random() - 0.5);
+                    retryAnswer = shuffledItems.join(', ');
+
+                    container.innerHTML = `
+                        <div class="text-sm text-gray-400 mb-2">Drag items to arrange them in the correct order:</div>
+                        <div id="retryDragList" class="space-y-2">
+                            ${shuffledItems.map((item, i) => `
+                                <div class="retry-drag-item bg-slate-700 border-2 border-slate-500 rounded-lg p-3 flex items-center gap-3" draggable="true" data-item="${escapeHtml(item)}">
+                                    <span class="w-6 h-6 rounded-full bg-slate-600 flex items-center justify-center text-sm drag-position">${i + 1}</span>
+                                    <span class="flex-1">${escapeHtml(item)}</span>
+                                    <div class="flex flex-col gap-1">
+                                        <button class="drag-up text-xs px-2 py-1 bg-slate-600 hover:bg-slate-500 rounded" title="Move up">▲</button>
+                                        <button class="drag-down text-xs px-2 py-1 bg-slate-600 hover:bg-slate-500 rounded" title="Move down">▼</button>
+                                    </div>
+                                </div>
+                            `).join('')}
+                        </div>
+                    `;
+
+                    // Setup drag and drop
+                    setupDragDrop();
+                    break;
+
                 case 'spoterror':
                     const lines = answer.code_snippet ? answer.code_snippet.split('\n') : [];
                     container.innerHTML = `
@@ -1149,6 +1338,76 @@
             document.getElementById('retryFeedback').classList.add('hidden');
         }
 
+        function setupDragDrop() {
+            const list = document.getElementById('retryDragList');
+            if (!list) return;
+
+            const items = list.querySelectorAll('.retry-drag-item');
+            let draggedItem = null;
+
+            items.forEach(item => {
+                // Drag events
+                item.addEventListener('dragstart', (e) => {
+                    draggedItem = item;
+                    item.classList.add('dragging');
+                    e.dataTransfer.effectAllowed = 'move';
+                });
+
+                item.addEventListener('dragend', () => {
+                    item.classList.remove('dragging');
+                    draggedItem = null;
+                    updateDragOrder();
+                });
+
+                item.addEventListener('dragover', (e) => {
+                    e.preventDefault();
+                    if (draggedItem && draggedItem !== item) {
+                        const rect = item.getBoundingClientRect();
+                        const midY = rect.top + rect.height / 2;
+                        if (e.clientY < midY) {
+                            list.insertBefore(draggedItem, item);
+                        } else {
+                            list.insertBefore(draggedItem, item.nextSibling);
+                        }
+                    }
+                });
+
+                // Up/down button events
+                item.querySelector('.drag-up').addEventListener('click', () => {
+                    const prev = item.previousElementSibling;
+                    if (prev) {
+                        list.insertBefore(item, prev);
+                        updateDragOrder();
+                    }
+                });
+
+                item.querySelector('.drag-down').addEventListener('click', () => {
+                    const next = item.nextElementSibling;
+                    if (next) {
+                        list.insertBefore(next, item);
+                        updateDragOrder();
+                    }
+                });
+            });
+
+            updateDragOrder();
+        }
+
+        function updateDragOrder() {
+            const list = document.getElementById('retryDragList');
+            if (!list) return;
+
+            const items = list.querySelectorAll('.retry-drag-item');
+            const order = [];
+
+            items.forEach((item, i) => {
+                item.querySelector('.drag-position').textContent = i + 1;
+                order.push(item.dataset.item);
+            });
+
+            retryAnswer = order.join(', ');
+        }
+
         function submitRetryAnswer() {
             if (!retryAnswer) {
                 showToast('Please select or enter an answer', 'error');
@@ -1156,51 +1415,176 @@
             }
 
             const answer = reviewData.answers[currentQuestionIndex];
-            const isCorrect = retryAnswer.toLowerCase().trim() === answer.correct_answer.toLowerCase().trim();
+            const isCorrect = checkRetryAnswer(answer, retryAnswer);
+
+            // Increment attempt count
+            retryAttempts[answer.question_id] = (retryAttempts[answer.question_id] || 0) + 1;
 
             const feedback = document.getElementById('retryFeedback');
             feedback.classList.remove('hidden');
 
             if (isCorrect) {
+                // Mark as successfully retried
+                retriedQuestions.add(answer.question_id);
+
                 feedback.className = 'mt-3 p-3 rounded-lg bg-green-900/50 border-2 border-green-500 text-green-300';
-                feedback.innerHTML = '<span class="text-lg">✓</span> Correct! Great job!';
+                const attempts = retryAttempts[answer.question_id];
+                const attemptText = attempts === 1 ? 'first try' : `${attempts} attempts`;
+                feedback.innerHTML = `<span class="text-lg">✓</span> Correct! Great job! (${attemptText})`;
                 showToast('Correct! Well done!', 'success');
 
-                // Move to next wrong answer after delay
-                setTimeout(() => {
-                    skipToNextWrong();
-                }, 1500);
+                // Update progress display
+                updateRetryProgress();
+
+                // Update question dots to show retried status
+                renderQuestionDots();
+
+                // Check if all wrong answers have been corrected
+                const totalWrong = reviewData.summary.incorrectAnswers;
+                if (retriedQuestions.size >= totalWrong) {
+                    // All corrected! Show celebration
+                    setTimeout(() => {
+                        showRetryComplete();
+                    }, 1000);
+                } else {
+                    // Move to next wrong answer after delay
+                    setTimeout(() => {
+                        skipToNextWrong();
+                    }, 1500);
+                }
             } else {
                 feedback.className = 'mt-3 p-3 rounded-lg bg-red-900/50 border-2 border-red-500 text-red-300';
-                feedback.innerHTML = `<span class="text-lg">✗</span> Not quite. The correct answer is: <strong>${escapeHtml(answer.correct_answer)}</strong>`;
+                let correctDisplay = formatCorrectAnswer(answer);
+                feedback.innerHTML = `<span class="text-lg">✗</span> Not quite. The correct answer is: <strong>${correctDisplay}</strong>`;
+
+                // For drag-drop, show a hint after 2 failed attempts
+                if (answer.type === 'dragdrop' && retryAttempts[answer.question_id] >= 2) {
+                    const correctOrder = answer.correct_answer.split(',').map(s => s.trim());
+                    feedback.innerHTML += `<div class="mt-2 text-sm text-gray-400">Hint: The first item should be "${escapeHtml(correctOrder[0])}"</div>`;
+                }
+            }
+        }
+
+        function checkRetryAnswer(answer, givenAnswer) {
+            const given = String(givenAnswer).trim().toLowerCase();
+            const correct = String(answer.correct_answer).trim().toLowerCase();
+
+            switch (answer.type) {
+                case 'mcq':
+                case 'truefalse':
+                    return given === correct;
+
+                case 'code':
+                    // Normalize whitespace and compare
+                    return normalizeCodeAnswer(given) === normalizeCodeAnswer(correct);
+
+                case 'dragdrop':
+                    // Compare order (comma-separated list)
+                    return normalizeOrderAnswer(given) === normalizeOrderAnswer(correct);
+
+                case 'spoterror':
+                    // Compare line numbers
+                    return given === correct;
+
+                default:
+                    return given === correct;
+            }
+        }
+
+        function normalizeCodeAnswer(answer) {
+            // Remove extra whitespace, normalize commas
+            return answer.replace(/\s+/g, ' ').replace(/\s*,\s*/g, ', ').trim();
+        }
+
+        function normalizeOrderAnswer(answer) {
+            // Split by comma, trim each, lowercase, rejoin
+            return answer.split(',').map(s => s.trim().toLowerCase()).join(', ');
+        }
+
+        function formatCorrectAnswer(answer) {
+            switch (answer.type) {
+                case 'dragdrop':
+                    const items = answer.correct_answer.split(',').map(s => s.trim());
+                    return items.map((item, i) => `${i + 1}. ${item}`).join(' → ');
+                case 'spoterror':
+                    return `Line ${answer.correct_answer}`;
+                default:
+                    return escapeHtml(answer.correct_answer);
+            }
+        }
+
+        function showRetryComplete() {
+            // Create celebration overlay
+            const overlay = document.createElement('div');
+            overlay.className = 'retry-complete-overlay';
+            overlay.innerHTML = `
+                <div class="retry-complete-card retro-card rounded-lg p-8 text-center max-w-md">
+                    <div class="text-6xl mb-4">🎉</div>
+                    <h2 class="pixel-title text-2xl text-green-400 mb-4">ALL CORRECTED!</h2>
+                    <p class="text-xl text-gray-300 mb-6">
+                        You've successfully corrected all ${reviewData.summary.incorrectAnswers} wrong answers!
+                    </p>
+                    <div class="text-gray-400 mb-6">
+                        <p>Total attempts: ${Object.values(retryAttempts).reduce((a, b) => a + b, 0)}</p>
+                    </div>
+                    <button id="btnCloseRetryComplete" class="retro-btn bg-green-600 hover:bg-green-500 text-white px-8 py-4 rounded border-green-400 text-xl">
+                        Continue Reviewing
+                    </button>
+                </div>
+            `;
+            document.body.appendChild(overlay);
+
+            // Trigger confetti
+            triggerConfetti();
+
+            // Close button handler
+            document.getElementById('btnCloseRetryComplete').addEventListener('click', () => {
+                overlay.remove();
+                toggleRetryMode(); // Exit retry mode
+            });
+        }
+
+        function triggerConfetti() {
+            const colors = ['#22c55e', '#eab308', '#3b82f6', '#ef4444', '#a855f7', '#f97316'];
+            const confettiCount = 50;
+
+            for (let i = 0; i < confettiCount; i++) {
+                const confetti = document.createElement('div');
+                confetti.className = 'confetti-piece';
+                confetti.style.left = Math.random() * 100 + 'vw';
+                confetti.style.backgroundColor = colors[Math.floor(Math.random() * colors.length)];
+                confetti.style.animationDelay = Math.random() * 2 + 's';
+                confetti.style.animationDuration = (2 + Math.random() * 2) + 's';
+
+                // Random shape
+                if (Math.random() > 0.5) {
+                    confetti.style.borderRadius = '50%';
+                }
+
+                document.body.appendChild(confetti);
+
+                // Remove after animation
+                setTimeout(() => {
+                    confetti.remove();
+                }, 5000);
             }
         }
 
         function skipToNextWrong() {
-            // Find next wrong answer after current index
-            let nextWrong = -1;
-            for (let i = currentQuestionIndex + 1; i < reviewData.answers.length; i++) {
-                if (!reviewData.answers[i].is_correct) {
-                    nextWrong = i;
-                    break;
-                }
-            }
-
-            // If not found, wrap around
-            if (nextWrong === -1) {
-                for (let i = 0; i < currentQuestionIndex; i++) {
-                    if (!reviewData.answers[i].is_correct) {
-                        nextWrong = i;
-                        break;
-                    }
-                }
-            }
+            // Find next unretried wrong answer
+            const nextWrong = findNextUnretriedWrong(currentQuestionIndex);
 
             if (nextWrong !== -1) {
                 showQuestion(nextWrong);
             } else {
-                showToast('No more wrong answers to retry!', 'success');
-                toggleRetryMode();
+                // Check if all wrong answers were retried
+                const totalWrong = reviewData.summary.incorrectAnswers;
+                if (retriedQuestions.size >= totalWrong) {
+                    showRetryComplete();
+                } else {
+                    showToast('No more wrong answers to retry!', 'success');
+                    toggleRetryMode();
+                }
             }
         }
 
