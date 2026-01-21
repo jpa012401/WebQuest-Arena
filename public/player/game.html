@@ -163,13 +163,56 @@
             20%, 40%, 60%, 80% { transform: translateX(5px); }
         }
         @keyframes xp-float {
-            0% { transform: translateY(0); opacity: 1; }
-            100% { transform: translateY(-50px); opacity: 0; }
+            0% { transform: translateY(0) scale(1); opacity: 1; }
+            50% { transform: translateY(-30px) scale(1.2); opacity: 1; }
+            100% { transform: translateY(-60px) scale(0.8); opacity: 0; }
         }
         @keyframes streak-fire {
             0%, 100% { text-shadow: 0 0 10px #f97316, 0 0 20px #f97316; }
             50% { text-shadow: 0 0 20px #f97316, 0 0 40px #f97316, 0 0 60px #ef4444; }
         }
+        @keyframes xp-counter {
+            0% { transform: scale(1); }
+            25% { transform: scale(1.3); color: #facc15; }
+            50% { transform: scale(1.1); }
+            100% { transform: scale(1); }
+        }
+        @keyframes xp-glow-pulse {
+            0% { box-shadow: 0 0 5px #facc15, 0 0 10px #facc15; }
+            50% { box-shadow: 0 0 20px #facc15, 0 0 40px #facc15, 0 0 60px #f59e0b; }
+            100% { box-shadow: 0 0 5px #facc15, 0 0 10px #facc15; }
+        }
+        @keyframes level-up {
+            0% { transform: scale(0) rotate(-180deg); opacity: 0; }
+            50% { transform: scale(1.5) rotate(10deg); opacity: 1; }
+            75% { transform: scale(0.9) rotate(-5deg); }
+            100% { transform: scale(1) rotate(0); opacity: 1; }
+        }
+        @keyframes level-burst {
+            0% { transform: scale(0); opacity: 1; }
+            100% { transform: scale(3); opacity: 0; }
+        }
+        @keyframes streak-escalate {
+            0% { transform: scale(1) rotate(0deg); }
+            25% { transform: scale(1.1) rotate(-3deg); }
+            50% { transform: scale(1.2) rotate(3deg); }
+            75% { transform: scale(1.1) rotate(-3deg); }
+            100% { transform: scale(1) rotate(0deg); }
+        }
+        @keyframes particle-float {
+            0% { transform: translateY(0) translateX(0) scale(1); opacity: 1; }
+            100% { transform: translateY(-80px) translateX(var(--particle-x)) scale(0); opacity: 0; }
+        }
+        @keyframes combo-flash {
+            0%, 100% { background: rgba(249, 115, 22, 0.3); }
+            50% { background: rgba(249, 115, 22, 0.6); }
+        }
+        .xp-counter-animate { animation: xp-counter 0.4s ease-out; }
+        .xp-glow { animation: xp-glow-pulse 0.6s ease-out; }
+        .level-up-animate { animation: level-up 0.8s ease-out; }
+        .level-burst { animation: level-burst 0.6s ease-out forwards; }
+        .streak-escalate { animation: streak-escalate 0.3s ease-in-out; }
+        .combo-flash { animation: combo-flash 0.3s ease-in-out 3; }
         @keyframes correct-flash {
             0% { background: rgba(34, 197, 94, 0.5); }
             100% { background: transparent; }
@@ -191,12 +234,71 @@
         .slide-up { animation: slide-up 0.3s ease-out; }
         .pop-in { animation: pop-in 0.4s ease-out; }
         .shake { animation: shake 0.5s ease-in-out; }
-        .xp-float { animation: xp-float 1s ease-out forwards; }
+        .xp-float { animation: xp-float 1.2s ease-out forwards; }
         .streak-fire { animation: streak-fire 0.5s ease-in-out infinite; }
         .correct-flash { animation: correct-flash 0.5s ease-out; }
         .wrong-flash { animation: wrong-flash 0.5s ease-out; }
         .badge-earned { animation: badge-earned 0.6s ease-out; }
         .countdown-pulse { animation: countdown-pulse 1s infinite; }
+
+        /* XP particle effect */
+        .xp-particle {
+            position: absolute;
+            width: 8px;
+            height: 8px;
+            background: #facc15;
+            border-radius: 50%;
+            animation: particle-float 0.8s ease-out forwards;
+            pointer-events: none;
+        }
+
+        /* Level progress bar */
+        .level-progress-bar {
+            background: linear-gradient(90deg, #8b5cf6, #a78bfa, #c4b5fd);
+            transition: width 0.5s ease-out;
+            position: relative;
+            overflow: hidden;
+        }
+        .level-progress-bar::after {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -100%;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(255,255,255,0.4), transparent);
+            animation: shimmer 2s infinite;
+        }
+        @keyframes shimmer {
+            0% { left: -100%; }
+            100% { left: 100%; }
+        }
+
+        /* Level badge styling */
+        .level-badge {
+            background: linear-gradient(135deg, #8b5cf6, #6366f1);
+            box-shadow: 0 0 10px rgba(139, 92, 246, 0.5);
+            transition: all 0.3s;
+        }
+        .level-badge.level-up {
+            box-shadow: 0 0 30px rgba(139, 92, 246, 0.8), 0 0 60px rgba(139, 92, 246, 0.4);
+        }
+
+        /* Streak combo display */
+        .streak-combo {
+            background: linear-gradient(135deg, #f97316, #ef4444);
+            transition: all 0.3s;
+        }
+        .streak-combo.high-streak {
+            box-shadow: 0 0 20px rgba(249, 115, 22, 0.6), 0 0 40px rgba(239, 68, 68, 0.4);
+        }
+
+        /* XP gained notification */
+        .xp-gained-notification {
+            background: linear-gradient(135deg, rgba(250, 204, 21, 0.9), rgba(245, 158, 11, 0.9));
+            border: 2px solid #fbbf24;
+            box-shadow: 0 0 20px rgba(250, 204, 21, 0.5);
+        }
 
         /* Leaderboard */
         .leaderboard-item {
@@ -321,6 +423,32 @@
     <!-- XP Float Animation Container -->
     <div id="xpFloatContainer" class="fixed inset-0 pointer-events-none z-40"></div>
 
+    <!-- Level Up Overlay -->
+    <div id="levelUpOverlay" class="fixed inset-0 bg-black/80 flex items-center justify-center z-50 hidden">
+        <div class="text-center">
+            <!-- Burst effect -->
+            <div id="levelBurstEffect" class="absolute w-32 h-32 rounded-full bg-purple-500/30 level-burst"></div>
+            <!-- Level up content -->
+            <div class="relative level-up-animate">
+                <div class="text-6xl mb-4">⬆️</div>
+                <h2 class="pixel-title text-2xl text-purple-400 mb-2">LEVEL UP!</h2>
+                <div class="level-badge px-6 py-3 rounded-lg inline-block mb-4">
+                    <span class="pixel-title text-3xl text-white" id="newLevelDisplay">Level 2</span>
+                </div>
+                <p class="text-gray-400 text-lg" id="levelUpMessage">Keep going, adventurer!</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- XP Gained Notification (shows bonus breakdown) -->
+    <div id="xpGainedNotification" class="fixed top-1/3 left-1/2 -translate-x-1/2 z-45 hidden">
+        <div class="xp-gained-notification rounded-lg p-4 text-center min-w-[200px]">
+            <p class="pixel-text text-xs text-yellow-900 mb-1">XP EARNED</p>
+            <p class="pixel-title text-2xl text-yellow-900" id="xpGainedAmount">+25</p>
+            <div id="xpBreakdown" class="text-sm text-yellow-800 mt-2 space-y-1"></div>
+        </div>
+    </div>
+
     <!-- Main Container -->
     <div class="min-h-screen p-4 relative z-10 flex flex-col">
         <!-- Top Bar -->
@@ -343,17 +471,35 @@
                 </div>
             </div>
 
-            <!-- Right: XP & Streak -->
+            <!-- Right: XP, Level & Streak -->
             <div class="flex items-center gap-4">
-                <!-- Streak -->
-                <div id="streakDisplay" class="hidden items-center gap-1 bg-orange-600/30 px-3 py-1 rounded-full border border-orange-500">
-                    <span class="text-orange-400">🔥</span>
-                    <span class="pixel-text text-sm text-orange-400" id="streakCount">x2</span>
+                <!-- Streak Combo -->
+                <div id="streakDisplay" class="hidden items-center gap-1 streak-combo px-3 py-1.5 rounded-full">
+                    <span class="text-white text-lg" id="streakFireIcon">🔥</span>
+                    <div class="text-center">
+                        <span class="pixel-text text-xs text-white block" id="streakCount">x1.5</span>
+                        <span class="text-[10px] text-orange-200" id="streakLabel">COMBO</span>
+                    </div>
                 </div>
-                <!-- XP -->
-                <div class="text-right">
-                    <p class="pixel-text text-xs text-yellow-400">XP</p>
-                    <p class="pixel-title text-xl text-yellow-400" id="totalXp">0</p>
+                <!-- Level & XP -->
+                <div class="flex items-center gap-3">
+                    <!-- Level Badge -->
+                    <div id="levelBadge" class="level-badge px-3 py-1.5 rounded-lg flex items-center gap-2">
+                        <span class="text-lg">⭐</span>
+                        <span class="pixel-text text-sm text-white" id="currentLevel">Lv.1</span>
+                    </div>
+                    <!-- XP with progress -->
+                    <div class="text-right min-w-[80px]">
+                        <div class="flex items-center justify-end gap-1">
+                            <span class="text-yellow-400 text-lg">💎</span>
+                            <p class="pixel-title text-xl text-yellow-400" id="totalXp">0</p>
+                        </div>
+                        <!-- Level progress bar -->
+                        <div class="w-full h-1.5 bg-slate-700 rounded-full overflow-hidden mt-1">
+                            <div id="levelProgressBar" class="level-progress-bar h-full rounded-full" style="width: 0%;"></div>
+                        </div>
+                        <p class="text-[10px] text-gray-500 mt-0.5"><span id="xpToNextLevel">100</span> to next</p>
+                    </div>
                 </div>
             </div>
         </header>
@@ -523,6 +669,7 @@
         let currentRealm = 1;
         let totalXp = 0;
         let streak = 0;
+        let currentLevel = 1;
         let selectedAnswer = null;
         let answered = false;
         let timerInterval = null;
@@ -534,6 +681,33 @@
         let leaderboard = [];
         let enabledRealms = [1, 2, 3, 4, 5, 6, 7];
         let isPaused = false;
+
+        // Level thresholds - XP required to reach each level
+        const LEVEL_THRESHOLDS = [
+            0,      // Level 1: 0 XP
+            100,    // Level 2: 100 XP
+            250,    // Level 3: 250 XP
+            450,    // Level 4: 450 XP
+            700,    // Level 5: 700 XP
+            1000,   // Level 6: 1000 XP
+            1400,   // Level 7: 1400 XP
+            1900,   // Level 8: 1900 XP
+            2500,   // Level 9: 2500 XP
+            3200    // Level 10: 3200 XP (max)
+        ];
+
+        const LEVEL_TITLES = [
+            'Novice',       // Level 1
+            'Apprentice',   // Level 2
+            'Coder',        // Level 3
+            'Developer',    // Level 4
+            'Engineer',     // Level 5
+            'Architect',    // Level 6
+            'Master',       // Level 7
+            'Grandmaster',  // Level 8
+            'Legend',       // Level 9
+            'Mythic'        // Level 10
+        ];
 
         // =============================================
         // INITIALIZATION
@@ -685,15 +859,17 @@
 
             socket.on('player:xp', (data) => {
                 // XP update from answer
+                const previousXp = totalXp;
                 totalXp = data.xp;
                 streak = data.streak;
-                updateXpDisplay();
+
+                updateXpDisplay(true);
                 updateStreakDisplay();
 
-                // Show badges
+                // Show badges with delay to not overlap with XP animation
                 if (data.badges && data.badges.length > 0) {
                     data.badges.forEach((badge, index) => {
-                        setTimeout(() => showBadgePopup(badge), index * 1500);
+                        setTimeout(() => showBadgePopup(badge), 2000 + (index * 1500));
                     });
                 }
             });
@@ -744,10 +920,14 @@
             realmQuestionsCorrect = 0;
             realmQuestionsTotal = countQuestionsInRealm(currentRealm);
 
+            // Initialize level from current XP
+            currentLevel = calculateLevel(totalXp);
+
             // Render UI
             renderMiniQuestMap();
             renderQuestion();
-            updateXpDisplay();
+            updateXpDisplay(false); // Don't animate on initial load
+            updateStreakDisplay();
             renderLeaderboard();
         }
 
@@ -1052,7 +1232,13 @@
 
                     if (response.isCorrect) {
                         realmQuestionsCorrect++;
-                        showXpFloat(response.xpEarned);
+                        // Show XP with breakdown
+                        const breakdown = {
+                            base: question.xp_value || 10,
+                            speed: response.speedBonus || 0,
+                            streak: response.streakMultiplier || 1
+                        };
+                        showXpFloat(response.xpEarned, breakdown);
                     }
                 }
             });
@@ -1227,39 +1413,253 @@
         // =============================================
         // UI UPDATES
         // =============================================
-        function updateXpDisplay() {
+        function updateXpDisplay(animated = true) {
             const xpEl = document.getElementById('totalXp');
-            xpEl.textContent = totalXp;
-            xpEl.classList.add('pop-in');
-            setTimeout(() => xpEl.classList.remove('pop-in'), 400);
+
+            if (animated) {
+                // Animate counting up
+                const startXp = parseInt(xpEl.textContent) || 0;
+                const diff = totalXp - startXp;
+                const duration = 400;
+                const startTime = performance.now();
+
+                function animateCount(currentTime) {
+                    const elapsed = currentTime - startTime;
+                    const progress = Math.min(elapsed / duration, 1);
+
+                    // Easing function
+                    const easeOut = 1 - Math.pow(1 - progress, 3);
+                    const currentValue = Math.round(startXp + (diff * easeOut));
+
+                    xpEl.textContent = currentValue;
+
+                    if (progress < 1) {
+                        requestAnimationFrame(animateCount);
+                    } else {
+                        xpEl.textContent = totalXp;
+                    }
+                }
+
+                requestAnimationFrame(animateCount);
+
+                // Add glow and scale animation
+                xpEl.classList.add('xp-counter-animate');
+                const levelBadge = document.getElementById('levelBadge');
+                levelBadge.classList.add('xp-glow');
+                setTimeout(() => {
+                    xpEl.classList.remove('xp-counter-animate');
+                    levelBadge.classList.remove('xp-glow');
+                }, 600);
+            } else {
+                xpEl.textContent = totalXp;
+            }
+
+            // Update level progress
+            updateLevelProgress();
         }
 
         function updateStreakDisplay() {
             const streakDisplay = document.getElementById('streakDisplay');
             const streakCount = document.getElementById('streakCount');
+            const streakFireIcon = document.getElementById('streakFireIcon');
+            const streakLabel = document.getElementById('streakLabel');
 
-            if (streak >= 3) {
+            if (streak >= 2) {
                 streakDisplay.classList.remove('hidden');
                 streakDisplay.classList.add('flex');
-                streakCount.textContent = `x${Math.min(streak * 0.5, 2.5).toFixed(1)}`;
-                streakDisplay.classList.add('streak-fire');
-                setTimeout(() => streakDisplay.classList.remove('streak-fire'), 2000);
+
+                const multiplier = Math.min(1 + (streak - 1) * 0.5, 2.5);
+                streakCount.textContent = `x${multiplier.toFixed(1)}`;
+
+                // Escalating fire effect based on streak
+                if (streak >= 5) {
+                    streakFireIcon.textContent = '🔥🔥🔥';
+                    streakDisplay.classList.add('high-streak');
+                    streakLabel.textContent = 'ON FIRE!';
+                } else if (streak >= 4) {
+                    streakFireIcon.textContent = '🔥🔥';
+                    streakDisplay.classList.remove('high-streak');
+                    streakLabel.textContent = 'HOT!';
+                } else if (streak >= 3) {
+                    streakFireIcon.textContent = '🔥';
+                    streakDisplay.classList.remove('high-streak');
+                    streakLabel.textContent = 'COMBO';
+                } else {
+                    streakFireIcon.textContent = '✨';
+                    streakDisplay.classList.remove('high-streak');
+                    streakLabel.textContent = 'STREAK';
+                }
+
+                // Add escalate animation
+                streakDisplay.classList.add('streak-escalate');
+                streakDisplay.classList.add('combo-flash');
+                setTimeout(() => {
+                    streakDisplay.classList.remove('streak-escalate');
+                    streakDisplay.classList.remove('combo-flash');
+                }, 900);
+
+                // Continuous fire animation for high streaks
+                if (streak >= 3) {
+                    streakDisplay.classList.add('streak-fire');
+                } else {
+                    streakDisplay.classList.remove('streak-fire');
+                }
             } else {
                 streakDisplay.classList.add('hidden');
-                streakDisplay.classList.remove('flex');
+                streakDisplay.classList.remove('flex', 'high-streak', 'streak-fire');
             }
         }
 
-        function showXpFloat(xp) {
+        function updateLevelProgress() {
+            const newLevel = calculateLevel(totalXp);
+            const levelBadge = document.getElementById('levelBadge');
+            const currentLevelEl = document.getElementById('currentLevel');
+            const progressBar = document.getElementById('levelProgressBar');
+            const xpToNextEl = document.getElementById('xpToNextLevel');
+
+            // Calculate progress to next level
+            const currentThreshold = LEVEL_THRESHOLDS[newLevel - 1] || 0;
+            const nextThreshold = LEVEL_THRESHOLDS[newLevel] || LEVEL_THRESHOLDS[LEVEL_THRESHOLDS.length - 1];
+            const xpInLevel = totalXp - currentThreshold;
+            const xpNeeded = nextThreshold - currentThreshold;
+            const progressPercent = Math.min((xpInLevel / xpNeeded) * 100, 100);
+
+            // Update progress bar
+            progressBar.style.width = `${progressPercent}%`;
+            xpToNextEl.textContent = Math.max(nextThreshold - totalXp, 0);
+
+            // Check for level up
+            if (newLevel > currentLevel) {
+                showLevelUpAnimation(newLevel);
+                currentLevel = newLevel;
+            }
+
+            // Update level display
+            currentLevelEl.textContent = `Lv.${newLevel}`;
+        }
+
+        function calculateLevel(xp) {
+            for (let i = LEVEL_THRESHOLDS.length - 1; i >= 0; i--) {
+                if (xp >= LEVEL_THRESHOLDS[i]) {
+                    return i + 1;
+                }
+            }
+            return 1;
+        }
+
+        function showLevelUpAnimation(newLevel) {
+            const overlay = document.getElementById('levelUpOverlay');
+            const newLevelDisplay = document.getElementById('newLevelDisplay');
+            const levelUpMessage = document.getElementById('levelUpMessage');
+            const levelBadge = document.getElementById('levelBadge');
+
+            // Set level info
+            newLevelDisplay.textContent = `Level ${newLevel}`;
+            levelUpMessage.textContent = LEVEL_TITLES[newLevel - 1] ? `You are now a ${LEVEL_TITLES[newLevel - 1]}!` : 'Keep going, adventurer!';
+
+            // Show overlay
+            overlay.classList.remove('hidden');
+
+            // Add glow to header level badge
+            levelBadge.classList.add('level-up');
+
+            // Create particle burst
+            createLevelUpParticles();
+
+            // Hide after delay
+            setTimeout(() => {
+                overlay.classList.add('hidden');
+                levelBadge.classList.remove('level-up');
+            }, 2500);
+        }
+
+        function createLevelUpParticles() {
+            const overlay = document.getElementById('levelUpOverlay');
+            const colors = ['#8b5cf6', '#a78bfa', '#c4b5fd', '#facc15', '#fbbf24'];
+
+            for (let i = 0; i < 20; i++) {
+                const particle = document.createElement('div');
+                particle.className = 'absolute w-3 h-3 rounded-full';
+                particle.style.background = colors[Math.floor(Math.random() * colors.length)];
+                particle.style.left = '50%';
+                particle.style.top = '50%';
+                particle.style.setProperty('--particle-x', `${(Math.random() - 0.5) * 200}px`);
+                particle.style.animation = `particle-float 1s ease-out forwards`;
+                particle.style.animationDelay = `${Math.random() * 0.3}s`;
+                overlay.appendChild(particle);
+
+                setTimeout(() => particle.remove(), 1300);
+            }
+        }
+
+        function showXpFloat(xp, breakdown = null) {
             const container = document.getElementById('xpFloatContainer');
+
+            // Main XP float
             const float = document.createElement('div');
-            float.className = 'xp-float fixed text-2xl font-bold text-yellow-400 pixel-text';
+            float.className = 'xp-float fixed text-3xl font-bold text-yellow-400 pixel-title';
             float.style.left = '50%';
-            float.style.top = '40%';
+            float.style.top = '35%';
+            float.style.transform = 'translateX(-50%)';
+            float.style.textShadow = '0 0 10px rgba(250, 204, 21, 0.8), 0 0 20px rgba(250, 204, 21, 0.5)';
             float.textContent = `+${xp} XP`;
             container.appendChild(float);
 
-            setTimeout(() => float.remove(), 1000);
+            // Create particle effects
+            createXpParticles(container);
+
+            setTimeout(() => float.remove(), 1200);
+
+            // Show breakdown notification if we have bonus info
+            if (breakdown) {
+                showXpBreakdown(xp, breakdown);
+            }
+        }
+
+        function createXpParticles(container) {
+            const colors = ['#facc15', '#fbbf24', '#f59e0b', '#fef3c7'];
+
+            for (let i = 0; i < 8; i++) {
+                const particle = document.createElement('div');
+                particle.className = 'xp-particle';
+                particle.style.left = `calc(50% + ${(Math.random() - 0.5) * 100}px)`;
+                particle.style.top = '38%';
+                particle.style.background = colors[Math.floor(Math.random() * colors.length)];
+                particle.style.setProperty('--particle-x', `${(Math.random() - 0.5) * 60}px`);
+                particle.style.animationDelay = `${Math.random() * 0.2}s`;
+                container.appendChild(particle);
+
+                setTimeout(() => particle.remove(), 1000);
+            }
+        }
+
+        function showXpBreakdown(total, breakdown) {
+            const notification = document.getElementById('xpGainedNotification');
+            const amountEl = document.getElementById('xpGainedAmount');
+            const breakdownEl = document.getElementById('xpBreakdown');
+
+            amountEl.textContent = `+${total}`;
+
+            // Build breakdown HTML
+            let breakdownHtml = '';
+            if (breakdown.base) {
+                breakdownHtml += `<div>Base: +${breakdown.base}</div>`;
+            }
+            if (breakdown.speed && breakdown.speed > 0) {
+                breakdownHtml += `<div class="text-green-700">⚡ Speed: +${breakdown.speed}</div>`;
+            }
+            if (breakdown.streak && breakdown.streak > 1) {
+                breakdownHtml += `<div class="text-orange-700">🔥 Streak: x${breakdown.streak.toFixed(1)}</div>`;
+            }
+            breakdownEl.innerHTML = breakdownHtml;
+
+            notification.classList.remove('hidden');
+            notification.classList.add('pop-in');
+
+            setTimeout(() => {
+                notification.classList.add('hidden');
+                notification.classList.remove('pop-in');
+            }, 1500);
         }
 
         function showBadgePopup(badge) {
