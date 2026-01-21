@@ -294,6 +294,148 @@
             opacity: 0.5;
             transform: scale(1.05);
         }
+
+        /* Enhanced explanation styles */
+        .explanation-container {
+            background: linear-gradient(135deg, rgba(30, 58, 138, 0.3) 0%, rgba(30, 41, 59, 0.95) 100%);
+            border: 2px solid #3b82f6;
+            border-radius: 12px;
+            overflow: hidden;
+            transition: all 0.3s ease;
+        }
+        .explanation-container:hover {
+            box-shadow: 0 0 20px rgba(59, 130, 246, 0.3);
+        }
+        .explanation-header {
+            background: rgba(59, 130, 246, 0.2);
+            cursor: pointer;
+            transition: background 0.2s;
+        }
+        .explanation-header:hover {
+            background: rgba(59, 130, 246, 0.3);
+        }
+        .explanation-toggle {
+            transition: transform 0.3s ease;
+        }
+        .explanation-toggle.collapsed {
+            transform: rotate(-90deg);
+        }
+        .explanation-body {
+            max-height: 1000px;
+            overflow: hidden;
+            transition: max-height 0.3s ease-out, padding 0.3s ease-out;
+        }
+        .explanation-body.collapsed {
+            max-height: 0;
+            padding-top: 0 !important;
+            padding-bottom: 0 !important;
+        }
+        .key-concept {
+            background: linear-gradient(90deg, rgba(34, 197, 94, 0.2) 0%, transparent 100%);
+            border-left: 3px solid #22c55e;
+            padding: 12px 16px;
+            margin: 8px 0;
+            border-radius: 0 8px 8px 0;
+        }
+        .common-mistake {
+            background: linear-gradient(90deg, rgba(239, 68, 68, 0.2) 0%, transparent 100%);
+            border-left: 3px solid #ef4444;
+            padding: 12px 16px;
+            margin: 8px 0;
+            border-radius: 0 8px 8px 0;
+        }
+        .pro-tip {
+            background: linear-gradient(90deg, rgba(250, 204, 21, 0.2) 0%, transparent 100%);
+            border-left: 3px solid #facc15;
+            padding: 12px 16px;
+            margin: 8px 0;
+            border-radius: 0 8px 8px 0;
+        }
+        .topic-tag {
+            display: inline-block;
+            padding: 4px 10px;
+            border-radius: 12px;
+            font-size: 12px;
+            margin: 2px;
+            background: rgba(100, 116, 139, 0.3);
+            border: 1px solid rgba(148, 163, 184, 0.3);
+            transition: all 0.2s;
+        }
+        .topic-tag:hover {
+            background: rgba(100, 116, 139, 0.5);
+        }
+        .difficulty-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            padding: 4px 10px;
+            border-radius: 12px;
+            font-size: 12px;
+        }
+        .difficulty-1 {
+            background: rgba(34, 197, 94, 0.2);
+            border: 1px solid #22c55e;
+            color: #22c55e;
+        }
+        .difficulty-2 {
+            background: rgba(250, 204, 21, 0.2);
+            border: 1px solid #facc15;
+            color: #facc15;
+        }
+        .difficulty-3 {
+            background: rgba(239, 68, 68, 0.2);
+            border: 1px solid #ef4444;
+            color: #ef4444;
+        }
+        .learn-more-link {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 8px 16px;
+            background: rgba(59, 130, 246, 0.2);
+            border: 1px solid rgba(59, 130, 246, 0.5);
+            border-radius: 8px;
+            color: #60a5fa;
+            text-decoration: none;
+            transition: all 0.2s;
+            font-size: 14px;
+        }
+        .learn-more-link:hover {
+            background: rgba(59, 130, 246, 0.3);
+            transform: translateY(-2px);
+        }
+        .explanation-code {
+            background: #0d1117;
+            border: 1px solid #30363d;
+            border-radius: 6px;
+            padding: 8px 12px;
+            font-family: 'Fira Code', 'Monaco', monospace;
+            font-size: 14px;
+            color: #e6edf3;
+            overflow-x: auto;
+        }
+        .explanation-section-title {
+            font-size: 12px;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            color: #94a3b8;
+            margin-bottom: 8px;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+        @keyframes highlight-pulse {
+            0%, 100% { background-position: 0% 50%; }
+            50% { background-position: 100% 50%; }
+        }
+        .highlight-text {
+            background: linear-gradient(90deg, #22c55e, #3b82f6, #22c55e);
+            background-size: 200% auto;
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            animation: highlight-pulse 3s ease infinite;
+        }
     </style>
 </head>
 <body class="text-gray-100">
@@ -445,12 +587,71 @@
                             <!-- Filled dynamically based on question type -->
                         </div>
 
-                        <!-- Explanation -->
-                        <div id="explanationSection" class="bg-slate-800/50 rounded-lg p-4 border-l-4 border-blue-500">
-                            <h4 class="text-blue-400 font-bold mb-2 flex items-center gap-2">
-                                <span>💡</span> Explanation
-                            </h4>
-                            <p id="explanationText" class="text-gray-300 text-lg"></p>
+                        <!-- Enhanced Explanation Section -->
+                        <div id="explanationSection" class="explanation-container">
+                            <!-- Explanation Header (Clickable) -->
+                            <div class="explanation-header p-4 flex items-center justify-between" onclick="toggleExplanation()">
+                                <div class="flex items-center gap-3">
+                                    <span class="text-2xl">💡</span>
+                                    <h4 class="text-blue-400 font-bold text-lg">Detailed Explanation</h4>
+                                </div>
+                                <div class="flex items-center gap-3">
+                                    <span id="difficultyBadge" class="difficulty-badge difficulty-1">
+                                        <span>⭐</span> Easy
+                                    </span>
+                                    <span id="explanationToggle" class="explanation-toggle text-blue-400 text-xl">▼</span>
+                                </div>
+                            </div>
+
+                            <!-- Explanation Body -->
+                            <div id="explanationBody" class="explanation-body p-4 pt-0 space-y-4">
+                                <!-- Topic Tags -->
+                                <div id="topicTags" class="flex flex-wrap gap-1 mb-3">
+                                    <!-- Dynamic topic tags -->
+                                </div>
+
+                                <!-- Main Explanation -->
+                                <div class="key-concept">
+                                    <div class="explanation-section-title">
+                                        <span>📚</span> Key Concept
+                                    </div>
+                                    <p id="explanationText" class="text-gray-200 text-lg leading-relaxed"></p>
+                                </div>
+
+                                <!-- Code Example (if applicable) -->
+                                <div id="codeExampleSection" class="hidden">
+                                    <div class="explanation-section-title">
+                                        <span>💻</span> Correct Code Example
+                                    </div>
+                                    <div id="codeExample" class="explanation-code"></div>
+                                </div>
+
+                                <!-- Common Mistake (shown for wrong answers) -->
+                                <div id="commonMistakeSection" class="hidden common-mistake">
+                                    <div class="explanation-section-title">
+                                        <span>⚠️</span> Common Mistake
+                                    </div>
+                                    <p id="commonMistakeText" class="text-gray-200"></p>
+                                </div>
+
+                                <!-- Pro Tip -->
+                                <div id="proTipSection" class="hidden pro-tip">
+                                    <div class="explanation-section-title">
+                                        <span>💎</span> Pro Tip
+                                    </div>
+                                    <p id="proTipText" class="text-gray-200"></p>
+                                </div>
+
+                                <!-- Learning Resources -->
+                                <div id="learningResources" class="mt-4 pt-4 border-t border-slate-700">
+                                    <div class="explanation-section-title mb-3">
+                                        <span>🔗</span> Learn More
+                                    </div>
+                                    <div id="resourceLinks" class="flex flex-wrap gap-2">
+                                        <!-- Dynamic resource links -->
+                                    </div>
+                                </div>
+                            </div>
                         </div>
 
                         <!-- Retry Section (visible in retry mode) -->
@@ -844,8 +1045,8 @@
             // Answer section
             renderAnswerSection(answer);
 
-            // Explanation
-            document.getElementById('explanationText').textContent = answer.explanation || 'No explanation available.';
+            // Enhanced Explanation
+            renderEnhancedExplanation(answer);
 
             // Update navigation buttons
             document.getElementById('btnPrev').disabled = index === 0;
@@ -856,8 +1057,7 @@
                 dot.classList.toggle('active', parseInt(dot.dataset.index) === index);
             });
 
-            // Handle retry mode
-            const isRetried = retriedQuestions.has(answer.question_id);
+            // Handle retry mode (isRetried already defined above)
             if (isRetryMode && !answer.is_correct && !isRetried) {
                 document.getElementById('retryInputSection').classList.remove('hidden');
                 renderRetryInput(answer);
@@ -1609,6 +1809,316 @@
             const div = document.createElement('div');
             div.textContent = text;
             return div.innerHTML;
+        }
+
+        // ========================================
+        // Enhanced Explanation Display Functions
+        // ========================================
+
+        let explanationExpanded = true;
+
+        function toggleExplanation() {
+            explanationExpanded = !explanationExpanded;
+            const body = document.getElementById('explanationBody');
+            const toggle = document.getElementById('explanationToggle');
+
+            if (explanationExpanded) {
+                body.classList.remove('collapsed');
+                toggle.classList.remove('collapsed');
+            } else {
+                body.classList.add('collapsed');
+                toggle.classList.add('collapsed');
+            }
+        }
+
+        function renderEnhancedExplanation(answer) {
+            // Update difficulty badge
+            const difficultyBadge = document.getElementById('difficultyBadge');
+            const difficultyLabels = { 1: 'Easy', 2: 'Medium', 3: 'Hard' };
+            const difficultyStars = { 1: '⭐', 2: '⭐⭐', 3: '⭐⭐⭐' };
+            const difficulty = answer.difficulty || 1;
+
+            difficultyBadge.className = `difficulty-badge difficulty-${difficulty}`;
+            difficultyBadge.innerHTML = `<span>${difficultyStars[difficulty]}</span> ${difficultyLabels[difficulty]}`;
+
+            // Render topic tags
+            const topicTags = document.getElementById('topicTags');
+            const tags = getTopicTags(answer);
+            topicTags.innerHTML = tags.map(tag =>
+                `<span class="topic-tag">${escapeHtml(tag)}</span>`
+            ).join('');
+
+            // Main explanation
+            document.getElementById('explanationText').textContent = answer.explanation || 'No explanation available for this question.';
+
+            // Code example section (for code questions or when showing correct answer)
+            const codeExampleSection = document.getElementById('codeExampleSection');
+            const codeExample = document.getElementById('codeExample');
+
+            if (answer.type === 'code' && answer.code_snippet) {
+                codeExampleSection.classList.remove('hidden');
+                // Show the code with the correct answer filled in
+                const filledCode = fillCodeSnippet(answer.code_snippet, answer.correct_answer);
+                codeExample.innerHTML = escapeHtml(filledCode);
+            } else if (answer.type === 'spoterror' && answer.code_snippet) {
+                codeExampleSection.classList.remove('hidden');
+                const lines = answer.code_snippet.split('\n');
+                const errorLine = parseInt(answer.correct_answer);
+                // Show corrected code suggestion
+                const correctedHint = getCorrectedCodeHint(answer);
+                if (correctedHint) {
+                    codeExample.innerHTML = `<span class="text-green-400">// Corrected version:</span>\n${escapeHtml(correctedHint)}`;
+                } else {
+                    codeExample.innerHTML = `<span class="text-yellow-400">// Error on line ${errorLine}:</span>\n${escapeHtml(lines[errorLine - 1] || '')}`;
+                }
+            } else {
+                codeExampleSection.classList.add('hidden');
+            }
+
+            // Common mistake section (show for wrong answers)
+            const commonMistakeSection = document.getElementById('commonMistakeSection');
+            const commonMistakeText = document.getElementById('commonMistakeText');
+
+            if (!answer.is_correct && !retriedQuestions.has(answer.question_id)) {
+                const mistakeInfo = getCommonMistakeInfo(answer);
+                if (mistakeInfo) {
+                    commonMistakeSection.classList.remove('hidden');
+                    commonMistakeText.textContent = mistakeInfo;
+                } else {
+                    commonMistakeSection.classList.add('hidden');
+                }
+            } else {
+                commonMistakeSection.classList.add('hidden');
+            }
+
+            // Pro tip section
+            const proTipSection = document.getElementById('proTipSection');
+            const proTipText = document.getElementById('proTipText');
+            const proTip = getProTip(answer);
+
+            if (proTip) {
+                proTipSection.classList.remove('hidden');
+                proTipText.textContent = proTip;
+            } else {
+                proTipSection.classList.add('hidden');
+            }
+
+            // Learning resources
+            const resourceLinks = document.getElementById('resourceLinks');
+            const resources = getLearningResources(answer);
+            resourceLinks.innerHTML = resources.map(resource =>
+                `<a href="${resource.url}" target="_blank" rel="noopener noreferrer" class="learn-more-link">
+                    <span>${resource.icon}</span>
+                    <span>${escapeHtml(resource.title)}</span>
+                    <span>↗</span>
+                </a>`
+            ).join('');
+
+            // Expand explanation by default
+            if (!explanationExpanded) {
+                toggleExplanation();
+            }
+        }
+
+        function getTopicTags(answer) {
+            const tags = [REALM_TOPICS[answer.realm] || 'Web Development'];
+
+            // Add type-specific tags
+            const typeTags = {
+                mcq: 'Concept Check',
+                truefalse: 'Quick Knowledge',
+                code: 'Code Practice',
+                dragdrop: 'Sequencing',
+                spoterror: 'Debugging'
+            };
+            if (typeTags[answer.type]) {
+                tags.push(typeTags[answer.type]);
+            }
+
+            // Add realm-specific sub-tags
+            const realmSubTags = {
+                1: ['Semantic HTML', 'Document Structure', 'Accessibility'],
+                2: ['Selectors', 'Properties', 'Cascade'],
+                3: ['Margin', 'Padding', 'Display'],
+                4: ['Utility Classes', 'Responsive Prefixes'],
+                5: ['Media Queries', 'Mobile First', 'Viewport'],
+                6: ['DOM Methods', 'Events', 'Selectors'],
+                7: ['User Experience', 'SEO', 'Best Practices']
+            };
+
+            // Add a random relevant sub-tag based on question content
+            const subTags = realmSubTags[answer.realm] || [];
+            if (subTags.length > 0) {
+                const questionLower = answer.question.toLowerCase();
+                for (const tag of subTags) {
+                    if (questionLower.includes(tag.toLowerCase().split(' ')[0])) {
+                        tags.push(tag);
+                        break;
+                    }
+                }
+            }
+
+            return tags.slice(0, 4); // Limit to 4 tags
+        }
+
+        function fillCodeSnippet(codeSnippet, correctAnswer) {
+            // Replace blanks (______) with the correct answer
+            const answers = correctAnswer.split(',').map(a => a.trim());
+            let filled = codeSnippet;
+            let answerIndex = 0;
+
+            filled = filled.replace(/______/g, () => {
+                const answer = answers[answerIndex] || answers[0];
+                answerIndex++;
+                return answer;
+            });
+
+            return filled;
+        }
+
+        function getCorrectedCodeHint(answer) {
+            // Generate a hint for corrected code based on the explanation
+            if (!answer.explanation) return null;
+
+            // Extract code from explanation if present
+            const codeMatch = answer.explanation.match(/Correct:?\s*(.+?)(?:\.|$)/i);
+            if (codeMatch) {
+                return codeMatch[1].trim();
+            }
+            return null;
+        }
+
+        function getCommonMistakeInfo(answer) {
+            // Generate common mistake info based on question type and answer
+            const givenAnswer = answer.given_answer || '';
+            const correctAnswer = answer.correct_answer || '';
+
+            if (answer.type === 'mcq' || answer.type === 'truefalse') {
+                if (givenAnswer !== correctAnswer) {
+                    return `You selected "${givenAnswer}" but the correct answer was "${correctAnswer}". This is a common point of confusion. Review the explanation above to understand why.`;
+                }
+            }
+
+            if (answer.type === 'code') {
+                return `Code completion questions test your knowledge of specific syntax and method names. Make sure to review the exact spelling and format required.`;
+            }
+
+            if (answer.type === 'spoterror') {
+                return `When spotting errors, carefully read each line looking for syntax issues, missing attributes, or incorrect values. The error was on line ${correctAnswer}.`;
+            }
+
+            if (answer.type === 'dragdrop') {
+                return `For ordering questions, think about the logical sequence or dependency chain. Each step typically builds on the previous one.`;
+            }
+
+            return null;
+        }
+
+        function getProTip(answer) {
+            // Provide realm-specific pro tips
+            const proTips = {
+                1: [
+                    'Use semantic HTML elements like <header>, <nav>, <main>, and <footer> to improve accessibility and SEO.',
+                    'Always include the alt attribute on images for accessibility.',
+                    'Use <article> for self-contained content that could stand alone.',
+                    'The <section> element should always have a heading.',
+                    'Form labels with the "for" attribute improve usability and accessibility.'
+                ],
+                2: [
+                    'Remember: ID selectors (#) have higher specificity than class selectors (.).',
+                    'Use CSS custom properties (variables) for consistent theming.',
+                    'The "inherit" keyword can be useful to force child elements to match their parent.',
+                    'Combine multiple selectors with commas to apply the same styles to different elements.',
+                    'Use shorthand properties like "margin: 10px 20px" to write cleaner CSS.'
+                ],
+                3: [
+                    'Remember: margin is outside the border, padding is inside.',
+                    'Use box-sizing: border-box to make width calculations more intuitive.',
+                    'Margin collapse only happens vertically, not horizontally.',
+                    'Use "display: flex" or "display: grid" for modern layouts instead of floats.',
+                    'Auto margins can center block elements horizontally.'
+                ],
+                4: [
+                    'Tailwind uses mobile-first responsive design - base classes apply to all sizes.',
+                    'Use the "hover:" prefix for hover states without writing custom CSS.',
+                    'The "space-y-4" utility adds vertical spacing between child elements.',
+                    'Combine utilities like "px-4 py-2" for quick padding.',
+                    'Use "flex items-center justify-between" for common header layouts.'
+                ],
+                5: [
+                    'Design mobile-first, then add larger breakpoints.',
+                    'Use relative units (em, rem, %) instead of fixed pixels for better responsiveness.',
+                    'The viewport meta tag is essential for mobile responsiveness.',
+                    'Test your layouts at common breakpoints: 320px, 768px, 1024px, 1440px.',
+                    'Use CSS Grid for two-dimensional layouts, Flexbox for one-dimensional.'
+                ],
+                6: [
+                    'Use addEventListener instead of inline event handlers for better separation of concerns.',
+                    'querySelector returns the first match, querySelectorAll returns all matches.',
+                    'Always check if an element exists before manipulating it to avoid errors.',
+                    'Use const for variables that won\'t be reassigned, let for those that will.',
+                    'Event delegation can improve performance when handling events on many elements.'
+                ],
+                7: [
+                    'Aim for a page load time under 3 seconds for better user experience.',
+                    'Use descriptive, keyword-rich meta titles and descriptions.',
+                    'Ensure sufficient color contrast for accessibility (WCAG AA minimum).',
+                    'Structure content with proper heading hierarchy (h1 > h2 > h3).',
+                    'Use lazy loading for images below the fold to improve initial load time.'
+                ]
+            };
+
+            const tips = proTips[answer.realm] || [];
+            if (tips.length === 0) return null;
+
+            // Select a tip based on question ID for consistency
+            const tipIndex = (answer.question_id || 0) % tips.length;
+            return tips[tipIndex];
+        }
+
+        function getLearningResources(answer) {
+            // Provide learning resources based on realm
+            const resourcesByRealm = {
+                1: [
+                    { title: 'MDN HTML Guide', url: 'https://developer.mozilla.org/en-US/docs/Learn/HTML', icon: '📖' },
+                    { title: 'HTML5 Reference', url: 'https://developer.mozilla.org/en-US/docs/Web/HTML/Element', icon: '🔍' },
+                    { title: 'W3Schools HTML', url: 'https://www.w3schools.com/html/', icon: '🎓' }
+                ],
+                2: [
+                    { title: 'MDN CSS Guide', url: 'https://developer.mozilla.org/en-US/docs/Learn/CSS', icon: '📖' },
+                    { title: 'CSS Tricks', url: 'https://css-tricks.com/', icon: '💡' },
+                    { title: 'W3Schools CSS', url: 'https://www.w3schools.com/css/', icon: '🎓' }
+                ],
+                3: [
+                    { title: 'Box Model Guide', url: 'https://developer.mozilla.org/en-US/docs/Learn/CSS/Building_blocks/The_box_model', icon: '📦' },
+                    { title: 'CSS Layout', url: 'https://developer.mozilla.org/en-US/docs/Learn/CSS/CSS_layout', icon: '📐' },
+                    { title: 'Flexbox Guide', url: 'https://css-tricks.com/snippets/css/a-guide-to-flexbox/', icon: '🧩' }
+                ],
+                4: [
+                    { title: 'Tailwind Docs', url: 'https://tailwindcss.com/docs', icon: '🌀' },
+                    { title: 'Tailwind Cheatsheet', url: 'https://nerdcave.com/tailwind-cheat-sheet', icon: '📋' },
+                    { title: 'Tailwind Play', url: 'https://play.tailwindcss.com/', icon: '🎮' }
+                ],
+                5: [
+                    { title: 'Responsive Design', url: 'https://developer.mozilla.org/en-US/docs/Learn/CSS/CSS_layout/Responsive_Design', icon: '📱' },
+                    { title: 'Media Queries', url: 'https://developer.mozilla.org/en-US/docs/Web/CSS/CSS_media_queries', icon: '🔍' },
+                    { title: 'Mobile First', url: 'https://www.freecodecamp.org/news/what-is-mobile-first-design/', icon: '📲' }
+                ],
+                6: [
+                    { title: 'MDN JavaScript', url: 'https://developer.mozilla.org/en-US/docs/Learn/JavaScript', icon: '📖' },
+                    { title: 'DOM Manipulation', url: 'https://developer.mozilla.org/en-US/docs/Learn/JavaScript/Client-side_web_APIs/Manipulating_documents', icon: '🔧' },
+                    { title: 'JavaScript.info', url: 'https://javascript.info/', icon: '💡' }
+                ],
+                7: [
+                    { title: 'UX Best Practices', url: 'https://www.nngroup.com/articles/', icon: '👤' },
+                    { title: 'SEO Guide', url: 'https://developers.google.com/search/docs/fundamentals/seo-starter-guide', icon: '🔍' },
+                    { title: 'Web Accessibility', url: 'https://www.w3.org/WAI/fundamentals/accessibility-intro/', icon: '♿' }
+                ]
+            };
+
+            return resourcesByRealm[answer.realm] || [
+                { title: 'MDN Web Docs', url: 'https://developer.mozilla.org/', icon: '📖' }
+            ];
         }
     </script>
 </body>

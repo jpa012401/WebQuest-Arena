@@ -329,11 +329,13 @@ const answers = {
         q.id as question_id,
         q.realm,
         q.type,
+        q.difficulty,
         q.question,
         q.options,
         q.correct_answer,
         q.explanation,
-        q.code_snippet
+        q.code_snippet,
+        q.xp_value
       FROM answers a
       JOIN questions q ON a.question_id = q.id
       WHERE a.player_id = ?
