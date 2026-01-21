@@ -352,6 +352,7 @@ function validateDragDrop(question, errors, warnings, isUpdate) {
  */
 function validateSpotError(question, errors, warnings, isUpdate) {
   // Spot-error requires a code_snippet
+  let lineCount = 0;
   if (question.code_snippet !== undefined) {
     if (typeof question.code_snippet !== 'string') {
       errors.push('Code snippet must be a string');
@@ -362,11 +363,9 @@ function validateSpotError(question, errors, warnings, isUpdate) {
       errors.push('Spot-error questions require a non-empty code snippet');
     }
 
-    // Check that code has multiple lines (typical for spot-error)
+    // Count the lines for correct_answer validation
     const lines = question.code_snippet.split('\n');
-    if (lines.length < 2) {
-      warnings.push('Spot-error questions typically have multi-line code snippets');
-    }
+    lineCount = lines.length;
   } else if (!isUpdate) {
     errors.push('Spot-error questions require a code_snippet');
   }
@@ -376,10 +375,15 @@ function validateSpotError(question, errors, warnings, isUpdate) {
     warnings.push('Spot-error questions typically do not need options');
   }
 
-  // Check that correct_answer is provided (describes the error or location)
+  // Correct answer should be a valid line number
   if (question.correct_answer !== undefined) {
-    if (question.correct_answer.trim().length < 2) {
-      warnings.push('Spot-error correct answer should describe the error or its location');
+    const lineNum = parseInt(question.correct_answer, 10);
+    if (isNaN(lineNum)) {
+      errors.push('Spot-error correct answer must be a line number (integer)');
+    } else if (lineNum < 1) {
+      errors.push('Spot-error line number must be at least 1');
+    } else if (lineCount > 0 && lineNum > lineCount) {
+      errors.push(`Spot-error line number (${lineNum}) exceeds code snippet line count (${lineCount})`);
     }
   }
 }

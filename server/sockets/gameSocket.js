@@ -710,7 +710,12 @@ function checkAnswer(question, givenAnswer) {
     return correctAnswer === playerAnswer;
   }
 
-  // Standard comparison
+  // For spot-error, compare line numbers (both should be numeric strings)
+  if (question.type === 'spoterror') {
+    return correctAnswer === playerAnswer;
+  }
+
+  // Standard comparison (MCQ, true/false)
   return correctAnswer === playerAnswer;
 }
 
