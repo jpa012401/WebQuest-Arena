@@ -240,6 +240,10 @@ function initializeGameSocket(io) {
         // Notify others
         io.to(sessionId).emit('player:left', { playerId });
 
+        // Broadcast updated leaderboard when player is kicked
+        const leaderboard = players.getLeaderboard(sessionId, 10);
+        io.to(sessionId).emit('leaderboard:update', { rankings: leaderboard });
+
         console.log(`[Socket] Player kicked: ${playerId} from session ${sessionId}`);
         callback?.({ success: true });
       } catch (error) {
@@ -314,6 +318,10 @@ function initializeGameSocket(io) {
           }))
         });
 
+        // Broadcast updated leaderboard to all (including host) when player joins
+        const leaderboard = players.getLeaderboard(sessionId, 10);
+        io.to(sessionId).emit('leaderboard:update', { rankings: leaderboard });
+
         console.log(`[Socket] Player joined: ${nickname} (${playerId}) to session ${sessionId}`);
         callback?.({ success: true, players: allPlayers });
       } catch (error) {
@@ -359,6 +367,10 @@ function initializeGameSocket(io) {
             status: p.status
           }))
         });
+
+        // Broadcast updated leaderboard when player leaves
+        const leaderboard = players.getLeaderboard(sessionId, 10);
+        io.to(sessionId).emit('leaderboard:update', { rankings: leaderboard });
 
         console.log(`[Socket] Player left: ${playerId} from session ${sessionId}`);
         callback?.({ success: true });
