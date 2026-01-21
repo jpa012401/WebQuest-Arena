@@ -4,10 +4,992 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Host Dashboard - WebQuest Arena</title>
-    <!-- TODO: Implement in Phase 3 -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="/socket.io/socket.io.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=VT323&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --pixel-font: 'Press Start 2P', cursive;
+            --retro-font: 'VT323', monospace;
+        }
+        body {
+            font-family: var(--retro-font);
+            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 50%, #0f3460 100%);
+            min-height: 100vh;
+        }
+        .pixel-title {
+            font-family: var(--pixel-font);
+            text-shadow: 3px 3px 0 #000;
+        }
+        .pixel-text {
+            font-family: var(--pixel-font);
+        }
+        .retro-card {
+            background: rgba(30, 41, 59, 0.9);
+            border: 3px solid #4ade80;
+            box-shadow: 0 0 20px rgba(74, 222, 128, 0.3);
+        }
+        .retro-card-blue {
+            background: rgba(30, 41, 59, 0.9);
+            border: 3px solid #60a5fa;
+            box-shadow: 0 0 20px rgba(96, 165, 250, 0.3);
+        }
+        .retro-card-yellow {
+            background: rgba(30, 41, 59, 0.9);
+            border: 3px solid #facc15;
+            box-shadow: 0 0 20px rgba(250, 204, 21, 0.3);
+        }
+        .retro-card-purple {
+            background: rgba(30, 41, 59, 0.9);
+            border: 3px solid #a78bfa;
+            box-shadow: 0 0 20px rgba(167, 139, 250, 0.3);
+        }
+        .retro-btn {
+            font-family: var(--retro-font);
+            transition: all 0.2s;
+            border: 2px solid;
+        }
+        .retro-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 0 currentColor;
+        }
+        .retro-btn:active {
+            transform: translateY(0);
+            box-shadow: none;
+        }
+        .retro-btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+            transform: none;
+            box-shadow: none;
+        }
+        .retro-input {
+            font-family: var(--retro-font);
+            background: #1e293b;
+            border: 2px solid #475569;
+        }
+        .retro-input:focus {
+            border-color: #4ade80;
+            outline: none;
+            box-shadow: 0 0 10px rgba(74, 222, 128, 0.3);
+        }
+        .retro-select {
+            font-family: var(--retro-font);
+            background: #1e293b;
+            border: 2px solid #475569;
+        }
+        .retro-select:focus {
+            border-color: #4ade80;
+            outline: none;
+        }
+        .room-code {
+            font-family: var(--pixel-font);
+            letter-spacing: 0.3em;
+            font-size: 2rem;
+        }
+        .player-card {
+            transition: all 0.3s;
+        }
+        .player-card:hover {
+            transform: scale(1.02);
+        }
+        .status-badge {
+            font-family: var(--pixel-font);
+            font-size: 0.6rem;
+        }
+        .realm-progress {
+            transition: width 0.5s ease-out;
+        }
+        @keyframes pulse-green {
+            0%, 100% { box-shadow: 0 0 10px rgba(74, 222, 128, 0.5); }
+            50% { box-shadow: 0 0 25px rgba(74, 222, 128, 0.8); }
+        }
+        .pulse-active {
+            animation: pulse-green 2s infinite;
+        }
+        @keyframes slide-in {
+            from { transform: translateX(100%); opacity: 0; }
+            to { transform: translateX(0); opacity: 1; }
+        }
+        .slide-in {
+            animation: slide-in 0.3s ease-out;
+        }
+        .modal-overlay {
+            background: rgba(0, 0, 0, 0.8);
+        }
+        .realm-icon {
+            width: 32px;
+            height: 32px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.2rem;
+        }
+    </style>
 </head>
-<body>
-    <h1>Host Dashboard</h1>
-    <p>Host control center - Coming soon</p>
+<body class="text-gray-100">
+    <!-- Header -->
+    <header class="bg-slate-900/80 border-b-4 border-green-500 px-6 py-4">
+        <div class="max-w-7xl mx-auto flex items-center justify-between">
+            <h1 class="pixel-title text-xl text-green-400">HOST DASHBOARD</h1>
+            <nav class="flex gap-4 text-lg">
+                <a href="dashboard.html" class="text-green-400">Dashboard</a>
+                <a href="analytics.html" class="text-gray-400 hover:text-green-400 transition">Analytics</a>
+                <a href="admin.html" class="text-gray-400 hover:text-green-400 transition">Questions</a>
+            </nav>
+        </div>
+    </header>
+
+    <main class="max-w-7xl mx-auto p-6">
+        <!-- No Session View -->
+        <div id="noSessionView" class="text-center py-16">
+            <div class="retro-card rounded-lg p-12 max-w-2xl mx-auto">
+                <h2 class="pixel-title text-2xl text-green-400 mb-6">WEBQUEST ARENA</h2>
+                <p class="text-xl text-gray-300 mb-8">Create a new game session to start assessing your students!</p>
+
+                <button id="btnCreateSession" class="retro-btn bg-green-600 hover:bg-green-500 text-white text-xl px-8 py-4 rounded border-green-400">
+                    + Create New Session
+                </button>
+
+                <div class="mt-8 text-gray-500">
+                    <p>Or manage existing sessions:</p>
+                    <button id="btnShowSessions" class="text-blue-400 hover:text-blue-300 underline mt-2">View All Sessions</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Active Session View -->
+        <div id="activeSessionView" class="hidden">
+            <!-- Session Header -->
+            <div class="retro-card rounded-lg p-6 mb-6">
+                <div class="flex flex-wrap items-center justify-between gap-4">
+                    <div>
+                        <h2 class="pixel-title text-lg text-green-400 mb-2" id="sessionName">-</h2>
+                        <div class="flex items-center gap-4">
+                            <span class="text-gray-400">Room Code:</span>
+                            <span class="room-code text-yellow-400" id="roomCode">------</span>
+                            <button id="btnCopyCode" class="retro-btn bg-slate-700 hover:bg-slate-600 text-white px-3 py-1 rounded border-slate-500 text-sm">
+                                Copy
+                            </button>
+                        </div>
+                    </div>
+                    <div class="flex items-center gap-3">
+                        <span id="sessionStatus" class="status-badge bg-yellow-600 text-white px-3 py-1 rounded">WAITING</span>
+                        <span id="playerCount" class="text-xl text-gray-300">0 Players</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Game Controls -->
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-6 mb-6">
+                <!-- Controls Panel -->
+                <div class="retro-card-blue rounded-lg p-6">
+                    <h3 class="pixel-text text-sm text-blue-400 mb-4">GAME CONTROLS</h3>
+                    <div class="space-y-3">
+                        <button id="btnStartGame" class="retro-btn w-full bg-green-600 hover:bg-green-500 text-white text-lg px-4 py-3 rounded border-green-400">
+                            START GAME
+                        </button>
+                        <button id="btnPauseGame" class="retro-btn w-full bg-yellow-600 hover:bg-yellow-500 text-white text-lg px-4 py-3 rounded border-yellow-400 hidden">
+                            PAUSE GAME
+                        </button>
+                        <button id="btnResumeGame" class="retro-btn w-full bg-blue-600 hover:bg-blue-500 text-white text-lg px-4 py-3 rounded border-blue-400 hidden">
+                            RESUME GAME
+                        </button>
+                        <button id="btnEndGame" class="retro-btn w-full bg-red-600 hover:bg-red-500 text-white text-lg px-4 py-3 rounded border-red-400 hidden">
+                            END GAME
+                        </button>
+                        <hr class="border-slate-600 my-4">
+                        <button id="btnNewSession" class="retro-btn w-full bg-slate-700 hover:bg-slate-600 text-white px-4 py-2 rounded border-slate-500">
+                            New Session
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Quick Stats -->
+                <div class="retro-card-yellow rounded-lg p-6">
+                    <h3 class="pixel-text text-sm text-yellow-400 mb-4">QUICK STATS</h3>
+                    <div class="grid grid-cols-2 gap-4">
+                        <div class="text-center">
+                            <div class="text-3xl font-bold text-green-400" id="statPlaying">0</div>
+                            <div class="text-gray-400 text-sm">Playing</div>
+                        </div>
+                        <div class="text-center">
+                            <div class="text-3xl font-bold text-blue-400" id="statFinished">0</div>
+                            <div class="text-gray-400 text-sm">Finished</div>
+                        </div>
+                        <div class="text-center">
+                            <div class="text-3xl font-bold text-yellow-400" id="statAvgXP">0</div>
+                            <div class="text-gray-400 text-sm">Avg XP</div>
+                        </div>
+                        <div class="text-center">
+                            <div class="text-3xl font-bold text-purple-400" id="statQuestions">0</div>
+                            <div class="text-gray-400 text-sm">Questions</div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Top 3 Leaderboard -->
+                <div class="retro-card-purple rounded-lg p-6">
+                    <h3 class="pixel-text text-sm text-purple-400 mb-4">TOP PLAYERS</h3>
+                    <div id="topPlayers" class="space-y-2">
+                        <div class="text-gray-500 text-center py-4">Waiting for players...</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Players Grid -->
+            <div class="retro-card rounded-lg p-6">
+                <div class="flex items-center justify-between mb-4">
+                    <h3 class="pixel-text text-sm text-green-400">PLAYERS</h3>
+                    <span class="text-gray-400" id="playerListCount">0 players in session</span>
+                </div>
+                <div id="playersGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
+                    <div class="text-gray-500 text-center py-8 col-span-full">
+                        Waiting for players to join...
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <!-- Create Session Modal -->
+    <div id="createSessionModal" class="hidden fixed inset-0 modal-overlay z-50 flex items-center justify-center p-4">
+        <div class="retro-card rounded-lg w-full max-w-lg">
+            <div class="flex items-center justify-between px-6 py-4 border-b border-slate-700">
+                <h2 class="pixel-title text-lg text-green-400">CREATE SESSION</h2>
+                <button id="btnCloseCreateModal" class="text-gray-400 hover:text-white text-2xl">&times;</button>
+            </div>
+
+            <form id="createSessionForm" class="p-6 space-y-4">
+                <div>
+                    <label class="block text-gray-400 text-sm mb-1">Session Name *</label>
+                    <input type="text" id="inputSessionName" class="retro-input w-full text-gray-100 px-3 py-2 rounded text-lg"
+                           placeholder="e.g., Web Dev Bootcamp - Week 1" required maxlength="50">
+                </div>
+
+                <div>
+                    <label class="block text-gray-400 text-sm mb-2">Enabled Realms</label>
+                    <div class="grid grid-cols-2 gap-2">
+                        <label class="flex items-center gap-2 text-gray-300 cursor-pointer">
+                            <input type="checkbox" class="realm-checkbox" value="1" checked>
+                            <span>1. Foundation Village (HTML)</span>
+                        </label>
+                        <label class="flex items-center gap-2 text-gray-300 cursor-pointer">
+                            <input type="checkbox" class="realm-checkbox" value="2" checked>
+                            <span>2. Style Sanctuary (CSS)</span>
+                        </label>
+                        <label class="flex items-center gap-2 text-gray-300 cursor-pointer">
+                            <input type="checkbox" class="realm-checkbox" value="3" checked>
+                            <span>3. Box Kingdom (Box Model)</span>
+                        </label>
+                        <label class="flex items-center gap-2 text-gray-300 cursor-pointer">
+                            <input type="checkbox" class="realm-checkbox" value="4" checked>
+                            <span>4. Wind Temple (Tailwind)</span>
+                        </label>
+                        <label class="flex items-center gap-2 text-gray-300 cursor-pointer">
+                            <input type="checkbox" class="realm-checkbox" value="5" checked>
+                            <span>5. Responsive Realm</span>
+                        </label>
+                        <label class="flex items-center gap-2 text-gray-300 cursor-pointer">
+                            <input type="checkbox" class="realm-checkbox" value="6" checked>
+                            <span>6. Script Citadel (JS)</span>
+                        </label>
+                        <label class="flex items-center gap-2 text-gray-300 cursor-pointer">
+                            <input type="checkbox" class="realm-checkbox" value="7" checked>
+                            <span>7. Experience Peak (UX/SEO)</span>
+                        </label>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-gray-400 text-sm mb-1">Question Time Limit</label>
+                        <select id="inputQuestionTime" class="retro-select w-full text-gray-100 px-3 py-2 rounded">
+                            <option value="15">15 seconds</option>
+                            <option value="30" selected>30 seconds</option>
+                            <option value="45">45 seconds</option>
+                            <option value="60">60 seconds</option>
+                            <option value="0">No limit</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-gray-400 text-sm mb-1">Options</label>
+                        <label class="flex items-center gap-2 text-gray-300 cursor-pointer mt-2">
+                            <input type="checkbox" id="inputShowLeaderboard" checked>
+                            <span>Show Leaderboard</span>
+                        </label>
+                    </div>
+                </div>
+
+                <div class="flex justify-end gap-3 pt-4 border-t border-slate-700">
+                    <button type="button" id="btnCancelCreate" class="retro-btn bg-slate-700 hover:bg-slate-600 text-white px-6 py-2 rounded border-slate-500">
+                        Cancel
+                    </button>
+                    <button type="submit" class="retro-btn bg-green-600 hover:bg-green-500 text-white px-6 py-2 rounded border-green-400">
+                        Create Session
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Sessions List Modal -->
+    <div id="sessionsListModal" class="hidden fixed inset-0 modal-overlay z-50 flex items-center justify-center p-4">
+        <div class="retro-card rounded-lg w-full max-w-2xl max-h-[80vh] overflow-hidden">
+            <div class="flex items-center justify-between px-6 py-4 border-b border-slate-700">
+                <h2 class="pixel-title text-lg text-green-400">ALL SESSIONS</h2>
+                <button id="btnCloseSessionsList" class="text-gray-400 hover:text-white text-2xl">&times;</button>
+            </div>
+
+            <div class="p-6 overflow-y-auto max-h-[60vh]">
+                <div id="sessionsList" class="space-y-3">
+                    <div class="text-gray-500 text-center py-4">Loading sessions...</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Kick Player Modal -->
+    <div id="kickPlayerModal" class="hidden fixed inset-0 modal-overlay z-50 flex items-center justify-center p-4">
+        <div class="retro-card rounded-lg w-full max-w-md">
+            <div class="px-6 py-4 border-b border-slate-700">
+                <h2 class="pixel-title text-lg text-red-400">KICK PLAYER</h2>
+            </div>
+            <div class="p-6">
+                <p class="text-gray-300 mb-6">Are you sure you want to remove <span id="kickPlayerName" class="text-yellow-400 font-bold">-</span> from the session?</p>
+                <div class="flex justify-end gap-3">
+                    <button id="btnCancelKick" class="retro-btn bg-slate-700 hover:bg-slate-600 text-white px-6 py-2 rounded border-slate-500">
+                        Cancel
+                    </button>
+                    <button id="btnConfirmKick" class="retro-btn bg-red-600 hover:bg-red-500 text-white px-6 py-2 rounded border-red-400">
+                        Kick Player
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Toast Notification -->
+    <div id="toast" class="hidden fixed bottom-6 right-6 px-6 py-3 rounded-lg shadow-lg text-lg z-50 transition-all border-2"></div>
+
+    <script>
+        // Configuration
+        const API_BASE = '/api/host';
+        const REALM_NAMES = {
+            1: 'Foundation Village',
+            2: 'Style Sanctuary',
+            3: 'Box Kingdom',
+            4: 'Wind Temple',
+            5: 'Responsive Realm',
+            6: 'Script Citadel',
+            7: 'Experience Peak'
+        };
+        const REALM_ICONS = {
+            1: '🏠', 2: '🎨', 3: '📦', 4: '🌀', 5: '📱', 6: '⚡', 7: '✨'
+        };
+        const STATUS_COLORS = {
+            waiting: 'bg-yellow-600',
+            active: 'bg-green-600',
+            paused: 'bg-blue-600',
+            completed: 'bg-purple-600'
+        };
+
+        // State
+        let currentSession = null;
+        let socket = null;
+        let kickTargetPlayer = null;
+
+        // DOM Elements
+        const noSessionView = document.getElementById('noSessionView');
+        const activeSessionView = document.getElementById('activeSessionView');
+        const createSessionModal = document.getElementById('createSessionModal');
+        const sessionsListModal = document.getElementById('sessionsListModal');
+        const kickPlayerModal = document.getElementById('kickPlayerModal');
+        const toast = document.getElementById('toast');
+
+        // Initialize
+        document.addEventListener('DOMContentLoaded', () => {
+            setupEventListeners();
+            checkExistingSession();
+        });
+
+        function setupEventListeners() {
+            // Create session
+            document.getElementById('btnCreateSession').addEventListener('click', () => createSessionModal.classList.remove('hidden'));
+            document.getElementById('btnCloseCreateModal').addEventListener('click', () => createSessionModal.classList.add('hidden'));
+            document.getElementById('btnCancelCreate').addEventListener('click', () => createSessionModal.classList.add('hidden'));
+            document.getElementById('createSessionForm').addEventListener('submit', handleCreateSession);
+
+            // Sessions list
+            document.getElementById('btnShowSessions').addEventListener('click', showSessionsList);
+            document.getElementById('btnCloseSessionsList').addEventListener('click', () => sessionsListModal.classList.add('hidden'));
+
+            // Game controls
+            document.getElementById('btnStartGame').addEventListener('click', handleStartGame);
+            document.getElementById('btnPauseGame').addEventListener('click', handlePauseGame);
+            document.getElementById('btnResumeGame').addEventListener('click', handleResumeGame);
+            document.getElementById('btnEndGame').addEventListener('click', handleEndGame);
+            document.getElementById('btnNewSession').addEventListener('click', handleNewSession);
+
+            // Kick player
+            document.getElementById('btnCancelKick').addEventListener('click', () => kickPlayerModal.classList.add('hidden'));
+            document.getElementById('btnConfirmKick').addEventListener('click', handleKickPlayer);
+
+            // Copy room code
+            document.getElementById('btnCopyCode').addEventListener('click', copyRoomCode);
+        }
+
+        function initializeSocket() {
+            if (socket) {
+                socket.disconnect();
+            }
+
+            socket = io();
+
+            socket.on('connect', () => {
+                console.log('[Socket] Connected');
+                if (currentSession) {
+                    // Join as host
+                    socket.emit('session:create', {
+                        sessionId: currentSession.id,
+                        settings: currentSession.settings ? JSON.parse(currentSession.settings) : {}
+                    });
+                }
+            });
+
+            socket.on('player:joined', (data) => {
+                console.log('[Socket] Player joined:', data);
+                showToast(`${data.nickname} joined the game!`, 'success');
+                refreshSessionData();
+            });
+
+            socket.on('player:progress', (data) => {
+                console.log('[Socket] Player progress:', data);
+                updatePlayerCard(data);
+                updateStats();
+            });
+
+            socket.on('player:finished', (data) => {
+                console.log('[Socket] Player finished:', data);
+                showToast(`${data.nickname} finished with ${data.finalScore} XP!`, 'success');
+                refreshSessionData();
+            });
+
+            socket.on('player:disconnected', (data) => {
+                console.log('[Socket] Player disconnected:', data);
+                refreshSessionData();
+            });
+
+            socket.on('player:reconnected', (data) => {
+                console.log('[Socket] Player reconnected:', data);
+                showToast(`${data.nickname} reconnected`, 'info');
+            });
+
+            socket.on('leaderboard:update', (data) => {
+                updateTopPlayers(data.rankings);
+            });
+        }
+
+        async function checkExistingSession() {
+            // Check URL for session ID
+            const urlParams = new URLSearchParams(window.location.search);
+            const sessionId = urlParams.get('session');
+
+            if (sessionId) {
+                await loadSession(sessionId);
+            }
+        }
+
+        async function loadSession(sessionId) {
+            try {
+                const response = await fetch(`${API_BASE}/session/${sessionId}`);
+                const data = await response.json();
+
+                if (data.success) {
+                    currentSession = data.session;
+                    showActiveSession(data);
+                    initializeSocket();
+                } else {
+                    showToast('Session not found', 'error');
+                }
+            } catch (error) {
+                console.error('Failed to load session:', error);
+                showToast('Failed to load session', 'error');
+            }
+        }
+
+        async function handleCreateSession(e) {
+            e.preventDefault();
+
+            const name = document.getElementById('inputSessionName').value.trim();
+            const enabledRealms = Array.from(document.querySelectorAll('.realm-checkbox:checked'))
+                .map(cb => parseInt(cb.value));
+            const questionTimeLimit = parseInt(document.getElementById('inputQuestionTime').value);
+            const showLeaderboard = document.getElementById('inputShowLeaderboard').checked;
+
+            if (enabledRealms.length === 0) {
+                showToast('Please select at least one realm', 'error');
+                return;
+            }
+
+            try {
+                const response = await fetch(`${API_BASE}/session`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        name,
+                        settings: {
+                            enabledRealms,
+                            questionTimeLimit: questionTimeLimit || null,
+                            showLeaderboard
+                        }
+                    })
+                });
+
+                const data = await response.json();
+
+                if (data.success) {
+                    currentSession = data.session;
+                    createSessionModal.classList.add('hidden');
+
+                    // Update URL
+                    window.history.pushState({}, '', `?session=${data.session.id}`);
+
+                    showToast('Session created!', 'success');
+                    await loadSession(data.session.id);
+                } else {
+                    showToast(data.error || 'Failed to create session', 'error');
+                }
+            } catch (error) {
+                console.error('Error creating session:', error);
+                showToast('Failed to create session', 'error');
+            }
+        }
+
+        function showActiveSession(data) {
+            noSessionView.classList.add('hidden');
+            activeSessionView.classList.remove('hidden');
+
+            document.getElementById('sessionName').textContent = data.session.name;
+            document.getElementById('roomCode').textContent = data.session.id;
+            updateSessionStatus(data.session.status);
+
+            // Update question count
+            let totalQuestions = 0;
+            if (data.questionCounts) {
+                const settings = data.session.settings ? JSON.parse(data.session.settings) : {};
+                const enabledRealms = settings.enabledRealms || [1, 2, 3, 4, 5, 6, 7];
+                for (const count of data.questionCounts) {
+                    if (enabledRealms.includes(count.realm)) {
+                        totalQuestions += count.count;
+                    }
+                }
+            }
+            document.getElementById('statQuestions').textContent = totalQuestions;
+
+            renderPlayers(data.players || []);
+            updateStats(data.players || []);
+        }
+
+        function updateSessionStatus(status) {
+            const statusBadge = document.getElementById('sessionStatus');
+            statusBadge.className = `status-badge ${STATUS_COLORS[status]} text-white px-3 py-1 rounded`;
+            statusBadge.textContent = status.toUpperCase();
+
+            // Update control buttons based on status
+            const btnStart = document.getElementById('btnStartGame');
+            const btnPause = document.getElementById('btnPauseGame');
+            const btnResume = document.getElementById('btnResumeGame');
+            const btnEnd = document.getElementById('btnEndGame');
+
+            btnStart.classList.add('hidden');
+            btnPause.classList.add('hidden');
+            btnResume.classList.add('hidden');
+            btnEnd.classList.add('hidden');
+
+            switch (status) {
+                case 'waiting':
+                    btnStart.classList.remove('hidden');
+                    break;
+                case 'active':
+                    btnPause.classList.remove('hidden');
+                    btnEnd.classList.remove('hidden');
+                    break;
+                case 'paused':
+                    btnResume.classList.remove('hidden');
+                    btnEnd.classList.remove('hidden');
+                    break;
+                case 'completed':
+                    // No controls for completed
+                    break;
+            }
+        }
+
+        function renderPlayers(playersList) {
+            const grid = document.getElementById('playersGrid');
+            document.getElementById('playerCount').textContent = `${playersList.length} Players`;
+            document.getElementById('playerListCount').textContent = `${playersList.length} players in session`;
+
+            if (playersList.length === 0) {
+                grid.innerHTML = `
+                    <div class="text-gray-500 text-center py-8 col-span-full">
+                        Waiting for players to join...<br>
+                        <span class="text-green-400">Share the room code above!</span>
+                    </div>
+                `;
+                return;
+            }
+
+            grid.innerHTML = playersList.map(player => `
+                <div class="player-card bg-slate-800/80 border-2 border-slate-600 rounded-lg p-4" data-player-id="${player.id}">
+                    <div class="flex items-start justify-between mb-3">
+                        <div class="flex items-center gap-3">
+                            <div class="w-10 h-10 bg-gradient-to-br from-green-500 to-blue-500 rounded-full flex items-center justify-center text-xl">
+                                ${player.avatar || '🧙'}
+                            </div>
+                            <div>
+                                <div class="font-bold text-lg">${escapeHtml(player.nickname)}</div>
+                                <div class="text-xs text-gray-400">${getPlayerStatusText(player.status)}</div>
+                            </div>
+                        </div>
+                        <button onclick="confirmKickPlayer('${player.id}', '${escapeHtml(player.nickname)}')"
+                                class="text-gray-500 hover:text-red-400 transition" title="Kick player">
+                            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
+                            </svg>
+                        </button>
+                    </div>
+                    <div class="space-y-2">
+                        <div class="flex items-center justify-between text-sm">
+                            <span class="text-gray-400">XP:</span>
+                            <span class="text-green-400 font-bold">${player.total_xp || 0}</span>
+                        </div>
+                        <div class="flex items-center justify-between text-sm">
+                            <span class="text-gray-400">Realm:</span>
+                            <span class="text-blue-400">${REALM_ICONS[player.current_realm] || ''} ${player.current_realm}/7</span>
+                        </div>
+                        <div class="w-full bg-slate-700 rounded-full h-2 mt-2">
+                            <div class="realm-progress bg-gradient-to-r from-green-500 to-blue-500 h-2 rounded-full"
+                                 style="width: ${((player.current_realm - 1) / 7) * 100}%"></div>
+                        </div>
+                    </div>
+                </div>
+            `).join('');
+
+            updateTopPlayers(playersList.sort((a, b) => (b.total_xp || 0) - (a.total_xp || 0)).slice(0, 3));
+        }
+
+        function updatePlayerCard(data) {
+            const card = document.querySelector(`[data-player-id="${data.playerId}"]`);
+            if (!card) {
+                refreshSessionData();
+                return;
+            }
+            // Update XP and realm display would go here
+        }
+
+        function updateTopPlayers(topList) {
+            const container = document.getElementById('topPlayers');
+
+            if (!topList || topList.length === 0) {
+                container.innerHTML = '<div class="text-gray-500 text-center py-4">Waiting for players...</div>';
+                return;
+            }
+
+            const medals = ['🥇', '🥈', '🥉'];
+            container.innerHTML = topList.slice(0, 3).map((player, i) => `
+                <div class="flex items-center justify-between bg-slate-800/50 rounded px-3 py-2">
+                    <div class="flex items-center gap-2">
+                        <span class="text-xl">${medals[i]}</span>
+                        <span class="text-gray-200">${escapeHtml(player.nickname)}</span>
+                    </div>
+                    <span class="text-green-400 font-bold">${player.total_xp || 0} XP</span>
+                </div>
+            `).join('');
+        }
+
+        function updateStats(playersList) {
+            if (!playersList) {
+                playersList = [];
+            }
+
+            const playing = playersList.filter(p => p.status === 'playing').length;
+            const finished = playersList.filter(p => p.status === 'finished').length;
+            const totalXp = playersList.reduce((sum, p) => sum + (p.total_xp || 0), 0);
+            const avgXp = playersList.length > 0 ? Math.round(totalXp / playersList.length) : 0;
+
+            document.getElementById('statPlaying').textContent = playing;
+            document.getElementById('statFinished').textContent = finished;
+            document.getElementById('statAvgXP').textContent = avgXp;
+        }
+
+        function getPlayerStatusText(status) {
+            const statusTexts = {
+                waiting: 'In Lobby',
+                playing: 'Playing',
+                finished: 'Finished'
+            };
+            return statusTexts[status] || status;
+        }
+
+        async function refreshSessionData() {
+            if (!currentSession) return;
+
+            try {
+                const response = await fetch(`${API_BASE}/session/${currentSession.id}`);
+                const data = await response.json();
+
+                if (data.success) {
+                    currentSession = data.session;
+                    showActiveSession(data);
+                }
+            } catch (error) {
+                console.error('Failed to refresh session:', error);
+            }
+        }
+
+        async function handleStartGame() {
+            if (!currentSession) return;
+
+            try {
+                const response = await fetch(`${API_BASE}/session/${currentSession.id}`, {
+                    method: 'PUT',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ action: 'start' })
+                });
+
+                const data = await response.json();
+
+                if (data.success) {
+                    // Emit socket event to start game for all players
+                    socket.emit('session:start', { sessionId: currentSession.id }, (response) => {
+                        if (response.success) {
+                            showToast('Game started!', 'success');
+                            updateSessionStatus('active');
+                            refreshSessionData();
+                        }
+                    });
+                } else {
+                    showToast(data.error || 'Failed to start game', 'error');
+                }
+            } catch (error) {
+                console.error('Error starting game:', error);
+                showToast('Failed to start game', 'error');
+            }
+        }
+
+        async function handlePauseGame() {
+            if (!currentSession) return;
+
+            try {
+                const response = await fetch(`${API_BASE}/session/${currentSession.id}`, {
+                    method: 'PUT',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ action: 'pause' })
+                });
+
+                const data = await response.json();
+
+                if (data.success) {
+                    socket.emit('session:pause', { sessionId: currentSession.id });
+                    showToast('Game paused', 'info');
+                    updateSessionStatus('paused');
+                } else {
+                    showToast(data.error || 'Failed to pause game', 'error');
+                }
+            } catch (error) {
+                console.error('Error pausing game:', error);
+                showToast('Failed to pause game', 'error');
+            }
+        }
+
+        async function handleResumeGame() {
+            if (!currentSession) return;
+
+            try {
+                const response = await fetch(`${API_BASE}/session/${currentSession.id}`, {
+                    method: 'PUT',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ action: 'resume' })
+                });
+
+                const data = await response.json();
+
+                if (data.success) {
+                    socket.emit('session:resume', { sessionId: currentSession.id });
+                    showToast('Game resumed', 'success');
+                    updateSessionStatus('active');
+                } else {
+                    showToast(data.error || 'Failed to resume game', 'error');
+                }
+            } catch (error) {
+                console.error('Error resuming game:', error);
+                showToast('Failed to resume game', 'error');
+            }
+        }
+
+        async function handleEndGame() {
+            if (!currentSession) return;
+
+            if (!confirm('Are you sure you want to end the game? This will finalize all scores.')) {
+                return;
+            }
+
+            try {
+                const response = await fetch(`${API_BASE}/session/${currentSession.id}`, {
+                    method: 'PUT',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ action: 'end' })
+                });
+
+                const data = await response.json();
+
+                if (data.success) {
+                    socket.emit('session:end', { sessionId: currentSession.id });
+                    showToast('Game ended', 'info');
+                    updateSessionStatus('completed');
+                    refreshSessionData();
+                } else {
+                    showToast(data.error || 'Failed to end game', 'error');
+                }
+            } catch (error) {
+                console.error('Error ending game:', error);
+                showToast('Failed to end game', 'error');
+            }
+        }
+
+        function handleNewSession() {
+            if (currentSession && currentSession.status === 'active') {
+                if (!confirm('There is an active game. Are you sure you want to create a new session?')) {
+                    return;
+                }
+            }
+
+            window.history.pushState({}, '', window.location.pathname);
+            currentSession = null;
+            noSessionView.classList.remove('hidden');
+            activeSessionView.classList.add('hidden');
+            createSessionModal.classList.remove('hidden');
+        }
+
+        async function showSessionsList() {
+            sessionsListModal.classList.remove('hidden');
+
+            try {
+                const response = await fetch(`${API_BASE}/sessions`);
+                const data = await response.json();
+
+                const listContainer = document.getElementById('sessionsList');
+
+                if (!data.success || !data.sessions || data.sessions.length === 0) {
+                    listContainer.innerHTML = '<div class="text-gray-500 text-center py-4">No sessions found</div>';
+                    return;
+                }
+
+                listContainer.innerHTML = data.sessions.map(session => `
+                    <div class="bg-slate-800/80 border-2 border-slate-600 rounded-lg p-4 hover:border-green-500 cursor-pointer transition"
+                         onclick="selectSession('${session.id}')">
+                        <div class="flex items-center justify-between">
+                            <div>
+                                <div class="font-bold text-lg">${escapeHtml(session.name)}</div>
+                                <div class="text-sm text-gray-400">Code: <span class="text-yellow-400">${session.id}</span></div>
+                            </div>
+                            <div class="text-right">
+                                <span class="status-badge ${STATUS_COLORS[session.status]} text-white px-2 py-1 rounded text-xs">
+                                    ${session.status.toUpperCase()}
+                                </span>
+                                <div class="text-xs text-gray-500 mt-1">${formatDate(session.created_at)}</div>
+                            </div>
+                        </div>
+                    </div>
+                `).join('');
+            } catch (error) {
+                console.error('Error loading sessions:', error);
+                document.getElementById('sessionsList').innerHTML =
+                    '<div class="text-red-400 text-center py-4">Failed to load sessions</div>';
+            }
+        }
+
+        function selectSession(sessionId) {
+            sessionsListModal.classList.add('hidden');
+            window.history.pushState({}, '', `?session=${sessionId}`);
+            loadSession(sessionId);
+        }
+
+        function confirmKickPlayer(playerId, nickname) {
+            kickTargetPlayer = { id: playerId, nickname };
+            document.getElementById('kickPlayerName').textContent = nickname;
+            kickPlayerModal.classList.remove('hidden');
+        }
+
+        async function handleKickPlayer() {
+            if (!kickTargetPlayer || !currentSession) return;
+
+            try {
+                const response = await fetch(`${API_BASE}/session/${currentSession.id}/player/${kickTargetPlayer.id}`, {
+                    method: 'DELETE'
+                });
+
+                const data = await response.json();
+
+                if (data.success) {
+                    socket.emit('player:kick', {
+                        playerId: kickTargetPlayer.id,
+                        sessionId: currentSession.id
+                    });
+                    showToast(`${kickTargetPlayer.nickname} has been removed`, 'info');
+                    kickPlayerModal.classList.add('hidden');
+                    refreshSessionData();
+                } else {
+                    showToast(data.error || 'Failed to kick player', 'error');
+                }
+            } catch (error) {
+                console.error('Error kicking player:', error);
+                showToast('Failed to kick player', 'error');
+            }
+
+            kickTargetPlayer = null;
+        }
+
+        function copyRoomCode() {
+            const code = document.getElementById('roomCode').textContent;
+            navigator.clipboard.writeText(code).then(() => {
+                showToast('Room code copied!', 'success');
+            }).catch(() => {
+                showToast('Failed to copy code', 'error');
+            });
+        }
+
+        function showToast(message, type = 'info') {
+            const colors = {
+                success: 'bg-green-600 border-green-400',
+                error: 'bg-red-600 border-red-400',
+                info: 'bg-blue-600 border-blue-400'
+            };
+
+            toast.className = `fixed bottom-6 right-6 px-6 py-3 rounded-lg shadow-lg text-lg z-50 border-2 ${colors[type]} slide-in`;
+            toast.textContent = message;
+            toast.classList.remove('hidden');
+
+            setTimeout(() => {
+                toast.classList.add('hidden');
+            }, 3000);
+        }
+
+        function escapeHtml(text) {
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+
+        function formatDate(dateString) {
+            const date = new Date(dateString);
+            return date.toLocaleDateString() + ' ' + date.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+        }
+
+        // Make functions available globally for onclick handlers
+        window.confirmKickPlayer = confirmKickPlayer;
+        window.selectSession = selectSession;
+    </script>
 </body>
 </html>
