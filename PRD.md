@@ -441,7 +441,7 @@ GET    /player/:id            - Individual player analytics
 ### Phase 1: Core Backend Setup
 1. Initialize Express.js project with dependencies
 2. ~~Set up SQLite database with schema~~ DONE
-3. Create database initialization and seed scripts
+3. ~~Create database initialization and seed scripts~~ DONE
 4. Implement basic CRUD routes for sessions/players/questions
 5. Set up Socket.io server
 
