@@ -442,7 +442,7 @@ GET    /player/:id            - Individual player analytics
 1. Initialize Express.js project with dependencies
 2. ~~Set up SQLite database with schema~~ DONE
 3. ~~Create database initialization and seed scripts~~ DONE
-4. Implement basic CRUD routes for sessions/players/questions
+4. ~~Implement basic CRUD routes for sessions/players/questions~~ DONE
 5. Set up Socket.io server
 
 ### Phase 2: Question Bank

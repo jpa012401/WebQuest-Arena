@@ -5,3 +5,11 @@ Phase 0: Project Setup
 Phase 1: Core Backend Setup
 ✓ Task 2: Set up SQLite database with schema - Implemented server/database/init.js with full schema per PRD specification. Created 6 tables (sessions, players, questions, answers, badges, player_badges) with appropriate constraints, foreign keys with CASCADE delete, and indexes for query performance. Seeded 13 preset achievement badges. Database initializes via `npm run db:init` and creates webquest.db in server/database/.
 ✓ Task 3: Create database initialization and seed scripts - Created server/database/seed.js and populated server/data/questions.json with 64 preset questions across all 7 realms. Question distribution: Realm 1 (HTML5) - 10, Realm 2 (CSS3) - 10, Realm 3 (Box Model) - 8, Realm 4 (Tailwind) - 8, Realm 5 (Responsive) - 8, Realm 6 (JavaScript) - 12, Realm 7 (UX/SEO) - 8. Question types: MCQ 47%, True/False 16%, Code 16%, Drag-Drop 11%, Spot-Error 11%. Added npm scripts: `db:seed` to seed questions, `db:reset` to reinitialize and seed. Seed script is idempotent (clears and re-inserts preset questions).
+✓ Task 4: Implement basic CRUD routes for sessions/players/questions - Implemented complete REST API with Express.js:
+  - server/database/queries.js: Database query helpers for all 6 tables (sessions, players, questions, answers, badges, player_badges) with analytics functions
+  - server/routes/host.js: Session management endpoints (create, get, update status, delete, kick players, leaderboard)
+  - server/routes/player.js: Player endpoints (join session, submit answer, get progress, review data, get questions)
+  - server/routes/questions.js: Question CRUD operations (list all, by realm, create, update, delete, bulk import, stats)
+  - server/routes/analytics.js: Placeholder for Phase 7 deep analytics
+  - server/index.js: Main Express server with Socket.io initialization, CORS, static file serving, error handling, graceful shutdown
+  API tested successfully: health check, questions stats (64 questions), session creation, player join all working. Server runs on port 3000.
