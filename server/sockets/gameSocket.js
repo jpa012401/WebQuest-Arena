@@ -444,7 +444,7 @@ function initializeGameSocket(io) {
         // Get updated player data
         const updatedPlayer = players.getById(playerId);
 
-        // Emit progress to host
+        // Emit progress to host (detailed info including answer data)
         io.to(`host:${sessionId}`).emit('player:progress', {
           playerId,
           nickname: player.nickname,
@@ -457,6 +457,18 @@ function initializeGameSocket(io) {
             timeTaken,
             xpEarned
           }
+        });
+
+        // Broadcast race position update to all players in session
+        // This allows players to see where competitors are in the race
+        io.to(sessionId).emit('race:position:update', {
+          playerId,
+          nickname: player.nickname,
+          avatar: player.avatar,
+          currentRealm: updatedPlayer.current_realm,
+          currentQuestion: updatedPlayer.current_question,
+          totalXp: updatedPlayer.total_xp,
+          status: updatedPlayer.status
         });
 
         // Emit XP update to player
@@ -525,7 +537,7 @@ function initializeGameSocket(io) {
         };
         const newBadges = checkAndAwardBadges(playerId, player, null, timeTaken, realmStats);
 
-        // Notify host
+        // Notify host (detailed info)
         io.to(`host:${sessionId}`).emit('player:realm:complete', {
           playerId,
           nickname: player.nickname,
@@ -546,13 +558,36 @@ function initializeGameSocket(io) {
           badges: newBadges
         });
 
+        // Broadcast realm completion to all players for race position sync
+        // This alerts other players that someone advanced to a new realm
+        const updatedPlayerData = players.getById(playerId);
+        io.to(sessionId).emit('race:realm:complete', {
+          playerId,
+          nickname: player.nickname,
+          avatar: player.avatar,
+          completedRealm: realm,
+          completedRealmName: REALM_NAMES[realm],
+          newRealm: isFinished ? null : nextRealm,
+          newRealmName: isFinished ? null : REALM_NAMES[nextRealm],
+          totalXp: updatedPlayerData.total_xp,
+          isFinished
+        });
+
         if (isFinished) {
           // Player finished all realms
-          const updatedPlayer = players.getById(playerId);
           io.to(`host:${sessionId}`).emit('player:finished', {
             playerId,
             nickname: player.nickname,
-            finalScore: updatedPlayer.total_xp
+            finalScore: updatedPlayerData.total_xp
+          });
+
+          // Broadcast finish to all players
+          io.to(sessionId).emit('race:player:finished', {
+            playerId,
+            nickname: player.nickname,
+            avatar: player.avatar,
+            finalScore: updatedPlayerData.total_xp,
+            finishedAt: Date.now()
           });
         }
 
@@ -601,6 +636,47 @@ function initializeGameSocket(io) {
         callback?.({ success: true, finalScore: updatedPlayer.total_xp, badges: newBadges });
       } catch (error) {
         console.error('[Socket] player:finish error:', error);
+        callback?.({ error: error.message });
+      }
+    });
+
+    // =============================================
+    // RACE POSITION SYNC EVENTS
+    // =============================================
+
+    /**
+     * Request current race positions for all players
+     * Used for syncing race state on-demand (e.g., after reconnect or initial load)
+     */
+    socket.on('race:positions:request', (data, callback) => {
+      try {
+        const { sessionId } = data;
+
+        const session = sessions.getById(sessionId);
+        if (!session) {
+          return callback?.({ error: 'Session not found' });
+        }
+
+        // Get all players' current positions
+        const allPlayers = players.getBySessionId(sessionId);
+        const racePositions = allPlayers.map(p => ({
+          playerId: p.id,
+          nickname: p.nickname,
+          avatar: p.avatar,
+          currentRealm: p.current_realm,
+          currentQuestion: p.current_question,
+          totalXp: p.total_xp,
+          status: p.status
+        }));
+
+        console.log(`[Socket] Race positions requested for session ${sessionId}: ${racePositions.length} players`);
+        callback?.({
+          success: true,
+          positions: racePositions,
+          sessionStatus: session.status
+        });
+      } catch (error) {
+        console.error('[Socket] race:positions:request error:', error);
         callback?.({ error: error.message });
       }
     });
@@ -679,6 +755,18 @@ function initializeGameSocket(io) {
         const sessionQuestions = questions.getForSession(enabledRealms);
         const leaderboard = players.getLeaderboard(sessionId, 10);
 
+        // Get all players' current positions for race sync
+        const allPlayers = players.getBySessionId(sessionId);
+        const racePositions = allPlayers.map(p => ({
+          playerId: p.id,
+          nickname: p.nickname,
+          avatar: p.avatar,
+          currentRealm: p.current_realm,
+          currentQuestion: p.current_question,
+          totalXp: p.total_xp,
+          status: p.status
+        }));
+
         console.log(`[Socket] Player reconnected: ${player.nickname} (${playerId})`);
         callback?.({
           success: true,
@@ -686,6 +774,7 @@ function initializeGameSocket(io) {
           session,
           questions: sessionQuestions,
           leaderboard,
+          racePositions, // Include all players' positions for race sync
           gameStatus: session.status
         });
       } catch (error) {

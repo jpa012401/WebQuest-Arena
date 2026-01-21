@@ -952,6 +952,63 @@
             socket.on('realm:complete', (data) => {
                 showRealmComplete(data);
             });
+
+            // Race position sync events - update local tracking of other players
+            socket.on('race:position:update', (data) => {
+                // Update the local tracking of other players' positions
+                updateRacePosition(data);
+            });
+
+            socket.on('race:realm:complete', (data) => {
+                // Show notification when another player completes a realm
+                if (data.playerId !== playerData.playerId) {
+                    const realmName = data.completedRealmName || `Realm ${data.completedRealm}`;
+                    if (data.isFinished) {
+                        showToast(`${data.nickname} completed the quest!`, 'info');
+                    } else {
+                        showToast(`${data.nickname} completed ${realmName}!`, 'info');
+                    }
+                }
+                // Update their position in race tracking
+                updateRacePosition({
+                    playerId: data.playerId,
+                    nickname: data.nickname,
+                    avatar: data.avatar,
+                    currentRealm: data.newRealm || 7,
+                    totalXp: data.totalXp,
+                    status: data.isFinished ? 'finished' : 'playing'
+                });
+            });
+
+            socket.on('race:player:finished', (data) => {
+                // Show notification when another player finishes
+                if (data.playerId !== playerData.playerId) {
+                    showToast(`${data.nickname} finished with ${data.finalScore} XP!`, 'info');
+                }
+            });
+        }
+
+        // =============================================
+        // RACE POSITION TRACKING
+        // =============================================
+        // Track other players' positions for race synchronization
+        const racePositions = new Map();
+
+        function updateRacePosition(data) {
+            // Store/update position data for this player
+            racePositions.set(data.playerId, {
+                playerId: data.playerId,
+                nickname: data.nickname,
+                avatar: data.avatar,
+                currentRealm: data.currentRealm,
+                currentQuestion: data.currentQuestion,
+                totalXp: data.totalXp,
+                status: data.status,
+                lastUpdated: Date.now()
+            });
+
+            // Note: The leaderboard already shows current_realm from the server
+            // This data could be used for additional race visualizations if needed
         }
 
         function findQuestionIndex(realm, questionInRealm) {
