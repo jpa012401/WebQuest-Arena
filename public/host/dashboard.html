@@ -376,6 +376,55 @@
             0% { color: #facc15; transform: scale(1.2); }
             100% { color: #4ade80; transform: scale(1); }
         }
+        /* Disconnected player styling */
+        .player-card.disconnected {
+            opacity: 0.6;
+            border-color: #ef4444 !important;
+        }
+        .player-card.disconnected .player-name {
+            color: #9ca3af;
+        }
+        .disconnected-indicator {
+            display: flex;
+            align-items: center;
+            gap: 0.25rem;
+            font-size: 0.7rem;
+            color: #ef4444;
+            background: rgba(239, 68, 68, 0.2);
+            padding: 0.125rem 0.5rem;
+            border-radius: 0.25rem;
+        }
+        .disconnected-indicator .dot {
+            width: 6px;
+            height: 6px;
+            background: #ef4444;
+            border-radius: 50%;
+            animation: blink-slow 1.5s infinite;
+        }
+        @keyframes blink-slow {
+            0%, 50%, 100% { opacity: 1; }
+            25%, 75% { opacity: 0.3; }
+        }
+        .grace-period-bar {
+            height: 3px;
+            background: linear-gradient(90deg, #ef4444, #f97316);
+            border-radius: 2px;
+            transition: width 0.1s linear;
+        }
+        .connection-status-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            display: inline-block;
+        }
+        .connection-status-dot.connected {
+            background: #22c55e;
+            box-shadow: 0 0 8px rgba(34, 197, 94, 0.6);
+        }
+        .connection-status-dot.disconnected {
+            background: #ef4444;
+            animation: blink-slow 1.5s infinite;
+        }
     </style>
 </head>
 <body class="text-gray-100">
@@ -730,6 +779,7 @@
         let lastActivityMap = new Map(); // Track last activity per player
         let previousLeaderboard = []; // Track previous leaderboard state for animations
         let previousRanks = new Map(); // playerId -> previous rank
+        let gracePeriodIntervals = new Map(); // Track grace period countdown intervals
 
         // DOM Elements
         const noSessionView = document.getElementById('noSessionView');
@@ -841,15 +891,61 @@
             socket.on('player:disconnected', (data) => {
                 console.log('[Socket] Player disconnected:', data);
                 const playerInfo = playersData.get(data.playerId);
+                const nickname = data.nickname || (playerInfo ? playerInfo.nickname : 'A player');
+
+                // Update local tracking
                 if (playerInfo) {
-                    showToast(`${playerInfo.nickname} disconnected`, 'info');
+                    playerInfo.isConnected = false;
+                    playerInfo.disconnectedAt = Date.now();
+                    playerInfo.gracePeriod = data.gracePeriod || 0;
+                    playersData.set(data.playerId, playerInfo);
                 }
-                refreshSessionData();
+
+                // Show toast with grace period info if game is active
+                if (data.gracePeriod > 0) {
+                    showToast(`${nickname} disconnected - ${Math.round(data.gracePeriod / 1000)}s to reconnect`, 'info');
+                    // Start grace period countdown for this player
+                    startGracePeriodCountdown(data.playerId, data.gracePeriod);
+                } else {
+                    showToast(`${nickname} disconnected`, 'info');
+                }
+
+                // Update player card to show disconnected state
+                updatePlayerConnectionState(data.playerId, false, data.gracePeriod);
             });
 
             socket.on('player:reconnected', (data) => {
                 console.log('[Socket] Player reconnected:', data);
-                showToast(`${data.nickname} reconnected`, 'info');
+                const playerInfo = playersData.get(data.playerId);
+
+                // Update local tracking
+                if (playerInfo) {
+                    playerInfo.isConnected = true;
+                    playerInfo.disconnectedAt = null;
+                    playerInfo.gracePeriod = 0;
+                    playersData.set(data.playerId, playerInfo);
+                }
+
+                // Clear grace period countdown
+                clearGracePeriodCountdown(data.playerId);
+
+                // Update player card
+                updatePlayerConnectionState(data.playerId, true);
+
+                showToast(`${data.nickname} reconnected`, 'success');
+            });
+
+            socket.on('player:timeout', (data) => {
+                console.log('[Socket] Player timeout (grace period expired):', data);
+                const playerInfo = playersData.get(data.playerId);
+                const nickname = data.nickname || (playerInfo ? playerInfo.nickname : 'A player');
+
+                // Remove from local tracking
+                playersData.delete(data.playerId);
+                clearGracePeriodCountdown(data.playerId);
+
+                showToast(`${nickname} timed out and was removed`, 'error');
+                refreshSessionData();
             });
 
             socket.on('leaderboard:update', (data) => {
@@ -1259,24 +1355,31 @@
                 const lastActivity = lastActivityMap.get(player.id);
                 const timeSinceActivity = lastActivity ? Math.floor((Date.now() - lastActivity.time) / 1000) : null;
 
+                // Check connection status from local tracking
+                const localPlayerData = playersData.get(player.id);
+                const isConnected = localPlayerData ? localPlayerData.isConnected !== false : true;
+                const disconnectedClass = !isConnected ? 'disconnected' : '';
+
                 return `
-                <div class="player-card bg-slate-800/80 border-2 ${statusClass} rounded-lg p-4 transition-all duration-300" data-player-id="${player.id}">
+                <div class="player-card bg-slate-800/80 border-2 ${statusClass} ${disconnectedClass} rounded-lg p-4 transition-all duration-300" data-player-id="${player.id}">
                     <div class="flex items-start justify-between mb-3">
                         <div class="flex items-center gap-3">
                             <div class="relative">
                                 <div class="w-10 h-10 bg-gradient-to-br from-green-500 to-blue-500 rounded-full flex items-center justify-center text-xl">
                                     ${player.avatar || '🧙'}
                                 </div>
-                                ${isActive ? '<span class="absolute -top-1 -right-1 w-3 h-3 bg-green-500 rounded-full animate-pulse border-2 border-slate-800"></span>' : ''}
+                                ${isActive && isConnected ? '<span class="absolute -top-1 -right-1 w-3 h-3 bg-green-500 rounded-full animate-pulse border-2 border-slate-800"></span>' : ''}
+                                ${!isConnected ? '<span class="absolute -top-1 -right-1 w-3 h-3 bg-red-500 rounded-full animate-pulse border-2 border-slate-800" title="Disconnected"></span>' : ''}
                             </div>
                             <div>
-                                <div class="font-bold text-lg flex items-center gap-2">
+                                <div class="font-bold text-lg flex items-center gap-2 player-name">
                                     ${escapeHtml(player.nickname)}
-                                    ${isActive ? '<span class="live-dot"></span>' : ''}
+                                    ${isActive && isConnected ? '<span class="live-dot"></span>' : ''}
+                                    <span class="connection-status-dot ${isConnected ? 'connected' : 'disconnected'}" title="${isConnected ? 'Connected' : 'Disconnected'}"></span>
                                 </div>
                                 <div class="text-xs text-gray-400 flex items-center gap-2">
-                                    <span>${getPlayerStatusText(player.status)}</span>
-                                    ${player.status === 'playing' ? `<span class="player-question-value text-blue-400">Q${player.current_question || 0}</span>` : ''}
+                                    <span>${!isConnected ? 'Disconnected' : getPlayerStatusText(player.status)}</span>
+                                    ${player.status === 'playing' && isConnected ? `<span class="player-question-value text-blue-400">Q${player.current_question || 0}</span>` : ''}
                                 </div>
                             </div>
                         </div>
@@ -1801,6 +1904,91 @@
             setTimeout(() => {
                 toast.classList.add('hidden');
             }, 3000);
+        }
+
+        // Grace period tracking functions
+        function startGracePeriodCountdown(playerId, gracePeriodMs) {
+            // Clear any existing countdown
+            clearGracePeriodCountdown(playerId);
+
+            const startTime = Date.now();
+            const endTime = startTime + gracePeriodMs;
+
+            const intervalId = setInterval(() => {
+                const remaining = Math.max(0, endTime - Date.now());
+                updateGracePeriodDisplay(playerId, remaining, gracePeriodMs);
+
+                if (remaining <= 0) {
+                    clearGracePeriodCountdown(playerId);
+                }
+            }, 100);
+
+            gracePeriodIntervals.set(playerId, intervalId);
+        }
+
+        function clearGracePeriodCountdown(playerId) {
+            const intervalId = gracePeriodIntervals.get(playerId);
+            if (intervalId) {
+                clearInterval(intervalId);
+                gracePeriodIntervals.delete(playerId);
+            }
+        }
+
+        function updateGracePeriodDisplay(playerId, remainingMs, totalMs) {
+            const card = document.querySelector(`[data-player-id="${playerId}"]`);
+            if (!card) return;
+
+            const graceBar = card.querySelector('.grace-period-bar');
+            if (graceBar) {
+                const percentage = (remainingMs / totalMs) * 100;
+                graceBar.style.width = `${percentage}%`;
+            }
+
+            const graceText = card.querySelector('.grace-period-text');
+            if (graceText) {
+                graceText.textContent = `${Math.ceil(remainingMs / 1000)}s`;
+            }
+        }
+
+        function updatePlayerConnectionState(playerId, isConnected, gracePeriod = 0) {
+            const card = document.querySelector(`[data-player-id="${playerId}"]`);
+            if (!card) return;
+
+            if (isConnected) {
+                card.classList.remove('disconnected');
+                // Remove disconnected indicator if present
+                const indicator = card.querySelector('.disconnected-indicator');
+                if (indicator) indicator.remove();
+                // Remove grace period bar if present
+                const graceBar = card.querySelector('.grace-period-container');
+                if (graceBar) graceBar.remove();
+            } else {
+                card.classList.add('disconnected');
+
+                // Add disconnected indicator if not present
+                let indicator = card.querySelector('.disconnected-indicator');
+                if (!indicator) {
+                    indicator = document.createElement('div');
+                    indicator.className = 'disconnected-indicator mt-2';
+                    indicator.innerHTML = `
+                        <span class="dot"></span>
+                        <span>Disconnected</span>
+                        ${gracePeriod > 0 ? `<span class="grace-period-text ml-1">${Math.round(gracePeriod / 1000)}s</span>` : ''}
+                    `;
+                    card.querySelector('.space-y-2')?.appendChild(indicator);
+                }
+
+                // Add grace period bar if gracePeriod > 0
+                if (gracePeriod > 0) {
+                    let graceContainer = card.querySelector('.grace-period-container');
+                    if (!graceContainer) {
+                        graceContainer = document.createElement('div');
+                        graceContainer.className = 'grace-period-container mt-1';
+                        graceContainer.innerHTML = '<div class="grace-period-bar" style="width: 100%"></div>';
+                        indicator.after(graceContainer);
+                    }
+                }
+            }
         }
 
         function escapeHtml(text) {

@@ -53,6 +53,10 @@ const BADGE_CONDITIONS = {
 const activeSessions = new Map(); // sessionId -> { players: Map, startTime, realmStartTimes }
 const playerSockets = new Map(); // socketId -> { playerId, sessionId }
 const playerStreaks = new Map(); // playerId -> streak count
+const disconnectedPlayers = new Map(); // playerId -> { sessionId, disconnectedAt, reconnectTimeout }
+
+// Grace period for reconnection (30 seconds)
+const RECONNECT_GRACE_PERIOD = 30000;
 
 /**
  * Initialize Socket.io game events
@@ -653,6 +657,58 @@ function initializeGameSocket(io) {
     });
 
     // =============================================
+    // HOST CONNECTION STATUS EVENTS
+    // =============================================
+
+    /**
+     * Request connection status of all players in a session (for host)
+     */
+    socket.on('players:connection:status', (data, callback) => {
+      try {
+        const { sessionId } = data;
+
+        const session = sessions.getById(sessionId);
+        if (!session) {
+          return callback?.({ error: 'Session not found' });
+        }
+
+        const sessionData = activeSessions.get(sessionId);
+        const allPlayers = players.getBySessionId(sessionId);
+
+        const playerStatuses = allPlayers.map(p => {
+          const sessionPlayer = sessionData?.players.get(p.id);
+          const isConnected = sessionPlayer ? sessionPlayer.isConnected !== false : false;
+          const disconnectedAt = sessionPlayer?.disconnectedAt || null;
+
+          // Check if in grace period
+          const isInGracePeriod = disconnectedPlayers.has(p.id);
+          const gracePeriodRemaining = isInGracePeriod
+            ? Math.max(0, RECONNECT_GRACE_PERIOD - (Date.now() - disconnectedPlayers.get(p.id).disconnectedAt))
+            : 0;
+
+          return {
+            playerId: p.id,
+            nickname: p.nickname,
+            avatar: p.avatar,
+            status: p.status,
+            isConnected,
+            disconnectedAt,
+            isInGracePeriod,
+            gracePeriodRemaining
+          };
+        });
+
+        callback?.({
+          success: true,
+          players: playerStatuses
+        });
+      } catch (error) {
+        console.error('[Socket] players:connection:status error:', error);
+        callback?.({ error: error.message });
+      }
+    });
+
+    // =============================================
     // RACE POSITION SYNC EVENTS
     // =============================================
 
@@ -698,29 +754,109 @@ function initializeGameSocket(io) {
     // =============================================
 
     /**
-     * Handle disconnection
+     * Handle disconnection with grace period
+     * Players can reconnect within RECONNECT_GRACE_PERIOD without losing progress
      */
     socket.on('disconnect', () => {
-      const playerData = playerSockets.get(socket.id);
+      const playerSocketData = playerSockets.get(socket.id);
 
-      if (playerData) {
-        const { playerId, sessionId } = playerData;
+      if (playerSocketData) {
+        const { playerId, sessionId } = playerSocketData;
 
-        // Notify others about disconnection
-        io.to(sessionId).emit('player:disconnected', {
-          playerId,
-          socketId: socket.id
-        });
+        // Get player info for notification
+        const player = players.getById(playerId);
+        const playerNickname = player?.nickname || 'Unknown';
 
-        // Remove from tracking
+        // Check if the session is active (game in progress)
+        const session = sessions.getById(sessionId);
+        const isGameActive = session && (session.status === 'active' || session.status === 'paused');
+
+        // Remove socket mapping
         playerSockets.delete(socket.id);
 
+        // Update session tracking - mark as disconnected but don't remove
         const sessionData = activeSessions.get(sessionId);
-        if (sessionData) {
-          sessionData.players.delete(playerId);
+        if (sessionData && sessionData.players.has(playerId)) {
+          const playerInfo = sessionData.players.get(playerId);
+          playerInfo.socketId = null;
+          playerInfo.isConnected = false;
+          playerInfo.disconnectedAt = Date.now();
         }
 
-        console.log(`[Socket] Player disconnected: ${playerId} from session ${sessionId}`);
+        // Notify host and others about disconnection
+        io.to(sessionId).emit('player:disconnected', {
+          playerId,
+          nickname: playerNickname,
+          socketId: socket.id,
+          gracePeriod: isGameActive ? RECONNECT_GRACE_PERIOD : 0
+        });
+
+        console.log(`[Socket] Player disconnected: ${playerNickname} (${playerId}) from session ${sessionId}`);
+
+        // If game is active, set up grace period timer
+        if (isGameActive) {
+          // Clear any existing reconnect timeout for this player
+          const existingTimeout = disconnectedPlayers.get(playerId);
+          if (existingTimeout && existingTimeout.reconnectTimeout) {
+            clearTimeout(existingTimeout.reconnectTimeout);
+          }
+
+          // Set up grace period timeout
+          const reconnectTimeout = setTimeout(() => {
+            // Check if player has reconnected
+            const stillDisconnected = disconnectedPlayers.get(playerId);
+            if (stillDisconnected) {
+              console.log(`[Socket] Grace period expired for player ${playerId}, removing from session`);
+
+              // Remove from disconnected tracking
+              disconnectedPlayers.delete(playerId);
+
+              // Remove from session tracking
+              const sessionData = activeSessions.get(sessionId);
+              if (sessionData) {
+                sessionData.players.delete(playerId);
+              }
+
+              // Notify about permanent disconnection
+              io.to(sessionId).emit('player:timeout', {
+                playerId,
+                nickname: playerNickname
+              });
+
+              // Update leaderboard
+              const leaderboard = players.getLeaderboard(sessionId, 10);
+              io.to(sessionId).emit('leaderboard:update', { rankings: leaderboard });
+            }
+          }, RECONNECT_GRACE_PERIOD);
+
+          // Track the disconnected player with timeout
+          disconnectedPlayers.set(playerId, {
+            sessionId,
+            disconnectedAt: Date.now(),
+            reconnectTimeout,
+            nickname: playerNickname
+          });
+        } else {
+          // If game not active (in lobby), remove from session immediately
+          if (sessionData) {
+            sessionData.players.delete(playerId);
+          }
+
+          // Update lobby players list
+          const allPlayers = players.getBySessionId(sessionId);
+          io.to(sessionId).emit('lobby:players', {
+            players: allPlayers.map(p => ({
+              playerId: p.id,
+              nickname: p.nickname,
+              avatar: p.avatar,
+              status: p.status
+            }))
+          });
+
+          // Update leaderboard
+          const leaderboard = players.getLeaderboard(sessionId, 10);
+          io.to(sessionId).emit('leaderboard:update', { rankings: leaderboard });
+        }
       } else {
         console.log(`[Socket] Client disconnected: ${socket.id}`);
       }
@@ -728,6 +864,7 @@ function initializeGameSocket(io) {
 
     /**
      * Handle reconnection attempt
+     * Clears grace period timeout and restores player to active state
      */
     socket.on('player:reconnect', (data, callback) => {
       try {
@@ -740,30 +877,52 @@ function initializeGameSocket(io) {
           return callback?.({ error: 'Invalid reconnection data' });
         }
 
+        // Clear any pending disconnect timeout (grace period)
+        const disconnectedData = disconnectedPlayers.get(playerId);
+        if (disconnectedData) {
+          if (disconnectedData.reconnectTimeout) {
+            clearTimeout(disconnectedData.reconnectTimeout);
+          }
+          disconnectedPlayers.delete(playerId);
+          console.log(`[Socket] Player reconnected within grace period: ${player.nickname} (${playerId})`);
+        }
+
         // Re-join socket room
         socket.join(sessionId);
         playerSockets.set(socket.id, { playerId, sessionId });
 
-        // Update session tracking
-        const sessionData = activeSessions.get(sessionId);
-        if (sessionData) {
-          sessionData.players.set(playerId, {
-            socketId: socket.id,
-            nickname: player.nickname,
-            avatar: player.avatar,
-            currentRealm: player.current_realm,
-            currentQuestion: player.current_question
+        // Initialize session data if not exists
+        if (!activeSessions.has(sessionId)) {
+          activeSessions.set(sessionId, {
+            players: new Map(),
+            startTime: null,
+            realmStartTimes: new Map(),
+            settings: session.settings ? JSON.parse(session.settings) : {}
           });
         }
 
-        // Notify host
-        io.to(`host:${sessionId}`).emit('player:reconnected', {
+        // Update session tracking - mark as connected
+        const sessionData = activeSessions.get(sessionId);
+        sessionData.players.set(playerId, {
+          socketId: socket.id,
+          nickname: player.nickname,
+          avatar: player.avatar,
+          currentRealm: player.current_realm,
+          currentQuestion: player.current_question,
+          isConnected: true,
+          disconnectedAt: null
+        });
+
+        // Notify host and other players
+        io.to(sessionId).emit('player:reconnected', {
           playerId,
-          nickname: player.nickname
+          nickname: player.nickname,
+          avatar: player.avatar
         });
 
         // Send current game state to player
-        const enabledRealms = sessionData?.settings?.enabledRealms || [1, 2, 3, 4, 5, 6, 7];
+        const settings = sessionData?.settings || {};
+        const enabledRealms = settings.enabledRealms || [1, 2, 3, 4, 5, 6, 7];
         const sessionQuestions = questions.getForSession(enabledRealms);
         const leaderboard = players.getLeaderboard(sessionId, 10);
 
@@ -776,18 +935,26 @@ function initializeGameSocket(io) {
           currentRealm: p.current_realm,
           currentQuestion: p.current_question,
           totalXp: p.total_xp,
-          status: p.status
+          status: p.status,
+          isConnected: sessionData.players.has(p.id) ? sessionData.players.get(p.id).isConnected !== false : true
         }));
+
+        // Get player's current streak if any
+        const currentStreak = playerStreaks.get(playerId) || 0;
 
         console.log(`[Socket] Player reconnected: ${player.nickname} (${playerId})`);
         callback?.({
           success: true,
-          player,
+          player: {
+            ...player,
+            currentStreak
+          },
           session,
           questions: sessionQuestions,
           leaderboard,
-          racePositions, // Include all players' positions for race sync
-          gameStatus: session.status
+          racePositions,
+          gameStatus: session.status,
+          settings
         });
       } catch (error) {
         console.error('[Socket] player:reconnect error:', error);
