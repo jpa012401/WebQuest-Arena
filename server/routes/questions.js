@@ -1,24 +1,17 @@
 // Question bank API
 // Phase 1: Core Backend Setup - Question management routes
+// Phase 2: Added comprehensive question format validation
 
 const express = require('express');
 const { questions } = require('../database/queries');
+const {
+  validateQuestion,
+  validateQuestionBatch,
+  VALID_TYPES,
+  REALM_NAMES
+} = require('../validation/questionValidator');
 
 const router = express.Router();
-
-// Realm names for reference
-const REALM_NAMES = {
-  1: 'Foundation Village (HTML5)',
-  2: 'Style Sanctuary (CSS3)',
-  3: 'Box Kingdom (Box Model)',
-  4: 'Wind Temple (Tailwind)',
-  5: 'Responsive Realm',
-  6: 'Script Citadel (JavaScript)',
-  7: 'Experience Peak (UX/SEO)'
-};
-
-// Valid question types
-const VALID_TYPES = ['mcq', 'truefalse', 'code', 'dragdrop', 'spoterror'];
 
 // GET /api/questions - Get all questions (admin)
 router.get('/', (req, res) => {
@@ -196,28 +189,15 @@ router.post('/', (req, res) => {
       time_limit
     } = req.body;
 
-    // Validation
-    if (!realm || realm < 1 || realm > 7) {
-      return res.status(400).json({ error: 'Realm must be between 1 and 7' });
-    }
+    // Comprehensive validation using validator module
+    const validation = validateQuestion(req.body, { isUpdate: false });
 
-    if (!type || !VALID_TYPES.includes(type)) {
+    if (!validation.valid) {
       return res.status(400).json({
-        error: `Type must be one of: ${VALID_TYPES.join(', ')}`
+        error: 'Validation failed',
+        errors: validation.errors,
+        warnings: validation.warnings
       });
-    }
-
-    if (!question || typeof question !== 'string' || question.trim().length === 0) {
-      return res.status(400).json({ error: 'Question text is required' });
-    }
-
-    if (!correct_answer) {
-      return res.status(400).json({ error: 'Correct answer is required' });
-    }
-
-    // MCQ and dragdrop require options
-    if (['mcq', 'dragdrop'].includes(type) && (!options || !Array.isArray(options) || options.length < 2)) {
-      return res.status(400).json({ error: 'MCQ and dragdrop questions require at least 2 options' });
     }
 
     // Create the question
@@ -235,13 +215,20 @@ router.post('/', (req, res) => {
       is_preset: false
     });
 
-    res.status(201).json({
+    const response = {
       success: true,
       question: {
         ...newQuestion,
         realmName: REALM_NAMES[newQuestion.realm]
       }
-    });
+    };
+
+    // Include warnings if any
+    if (validation.warnings.length > 0) {
+      response.warnings = validation.warnings;
+    }
+
+    res.status(201).json(response);
   } catch (error) {
     console.error('Error creating question:', error);
     res.status(500).json({ error: 'Failed to create question' });
@@ -275,19 +262,30 @@ router.put('/:id', (req, res) => {
       time_limit
     } = req.body;
 
-    // Validation for provided fields
-    if (realm !== undefined && (realm < 1 || realm > 7)) {
-      return res.status(400).json({ error: 'Realm must be between 1 and 7' });
-    }
+    // For updates, merge with existing question to validate the final state
+    const mergedQuestion = {
+      ...existingQuestion,
+      ...(realm !== undefined && { realm }),
+      ...(type !== undefined && { type }),
+      ...(difficulty !== undefined && { difficulty }),
+      ...(question !== undefined && { question }),
+      ...(options !== undefined && { options }),
+      ...(correct_answer !== undefined && { correct_answer }),
+      ...(explanation !== undefined && { explanation }),
+      ...(code_snippet !== undefined && { code_snippet }),
+      ...(xp_value !== undefined && { xp_value }),
+      ...(time_limit !== undefined && { time_limit })
+    };
 
-    if (type !== undefined && !VALID_TYPES.includes(type)) {
+    // Validate the merged question (full validation since we have complete data)
+    const validation = validateQuestion(mergedQuestion, { isUpdate: false });
+
+    if (!validation.valid) {
       return res.status(400).json({
-        error: `Type must be one of: ${VALID_TYPES.join(', ')}`
+        error: 'Validation failed',
+        errors: validation.errors,
+        warnings: validation.warnings
       });
-    }
-
-    if (question !== undefined && (typeof question !== 'string' || question.trim().length === 0)) {
-      return res.status(400).json({ error: 'Question text cannot be empty' });
     }
 
     const updatedQuestion = questions.update(questionId, {
@@ -303,13 +301,20 @@ router.put('/:id', (req, res) => {
       time_limit
     });
 
-    res.json({
+    const response = {
       success: true,
       question: {
         ...updatedQuestion,
         realmName: REALM_NAMES[updatedQuestion.realm]
       }
-    });
+    };
+
+    // Include warnings if any
+    if (validation.warnings.length > 0) {
+      response.warnings = validation.warnings;
+    }
+
+    res.json(response);
   } catch (error) {
     console.error('Error updating question:', error);
     res.status(500).json({ error: 'Failed to update question' });
@@ -345,33 +350,52 @@ router.delete('/:id', (req, res) => {
 // POST /api/questions/import - Bulk import questions
 router.post('/import', (req, res) => {
   try {
-    const { questions: importQuestions } = req.body;
+    const { questions: importQuestions, skipInvalid = false } = req.body;
 
     if (!Array.isArray(importQuestions) || importQuestions.length === 0) {
       return res.status(400).json({ error: 'Questions array is required' });
     }
 
+    // Batch validation first
+    const batchValidation = validateQuestionBatch(importQuestions);
+
+    // If not skipping invalid and there are errors, return validation results
+    if (!skipInvalid && !batchValidation.valid) {
+      return res.status(400).json({
+        error: 'Validation failed',
+        validCount: batchValidation.validCount,
+        invalidCount: batchValidation.invalidCount,
+        totalErrors: batchValidation.totalErrors,
+        totalWarnings: batchValidation.totalWarnings,
+        results: batchValidation.results.filter(r => !r.valid).slice(0, 20) // Show first 20 invalid
+      });
+    }
+
     const results = {
-      success: 0,
-      failed: 0,
-      errors: []
+      imported: 0,
+      skipped: 0,
+      errors: [],
+      warnings: []
     };
 
     for (let i = 0; i < importQuestions.length; i++) {
       const q = importQuestions[i];
+      const validationResult = batchValidation.results[i];
+
+      // Skip invalid questions if skipInvalid is true
+      if (!validationResult.valid) {
+        if (skipInvalid) {
+          results.skipped++;
+          results.errors.push({
+            index: i,
+            question: q.question?.substring(0, 50) || 'Unknown',
+            errors: validationResult.errors
+          });
+          continue;
+        }
+      }
 
       try {
-        // Basic validation
-        if (!q.realm || q.realm < 1 || q.realm > 7) {
-          throw new Error('Invalid realm');
-        }
-        if (!q.type || !VALID_TYPES.includes(q.type)) {
-          throw new Error('Invalid type');
-        }
-        if (!q.question || !q.correct_answer) {
-          throw new Error('Missing question or correct_answer');
-        }
-
         questions.create({
           realm: q.realm,
           type: q.type,
@@ -386,22 +410,35 @@ router.post('/import', (req, res) => {
           is_preset: false
         });
 
-        results.success++;
+        results.imported++;
+
+        // Collect warnings
+        if (validationResult.warnings.length > 0) {
+          results.warnings.push({
+            index: i,
+            question: q.question?.substring(0, 50),
+            warnings: validationResult.warnings
+          });
+        }
       } catch (err) {
-        results.failed++;
+        results.skipped++;
         results.errors.push({
           index: i,
           question: q.question?.substring(0, 50) || 'Unknown',
-          error: err.message
+          errors: [err.message]
         });
       }
     }
 
-    res.status(results.failed > 0 ? 207 : 201).json({
+    const statusCode = results.skipped > 0 ? 207 : 201;
+
+    res.status(statusCode).json({
       success: true,
-      imported: results.success,
-      failed: results.failed,
-      errors: results.errors.slice(0, 10) // Limit errors in response
+      imported: results.imported,
+      skipped: results.skipped,
+      total: importQuestions.length,
+      errors: results.errors.slice(0, 20), // Limit errors in response
+      warnings: results.warnings.slice(0, 20) // Limit warnings in response
     });
   } catch (error) {
     console.error('Error importing questions:', error);
@@ -444,6 +481,45 @@ router.get('/stats/summary', (req, res) => {
   } catch (error) {
     console.error('Error getting question stats:', error);
     res.status(500).json({ error: 'Failed to get question stats' });
+  }
+});
+
+// POST /api/questions/validate - Validate question(s) without saving
+router.post('/validate', (req, res) => {
+  try {
+    const { question, questions: questionsBatch } = req.body;
+
+    // Single question validation
+    if (question) {
+      const validation = validateQuestion(question, { isUpdate: false });
+      return res.json({
+        success: true,
+        valid: validation.valid,
+        errors: validation.errors,
+        warnings: validation.warnings
+      });
+    }
+
+    // Batch validation
+    if (questionsBatch) {
+      const batchValidation = validateQuestionBatch(questionsBatch);
+      return res.json({
+        success: true,
+        valid: batchValidation.valid,
+        validCount: batchValidation.validCount,
+        invalidCount: batchValidation.invalidCount,
+        totalErrors: batchValidation.totalErrors,
+        totalWarnings: batchValidation.totalWarnings,
+        results: batchValidation.results
+      });
+    }
+
+    return res.status(400).json({
+      error: 'Provide either "question" for single validation or "questions" array for batch validation'
+    });
+  } catch (error) {
+    console.error('Error validating questions:', error);
+    res.status(500).json({ error: 'Failed to validate questions' });
   }
 });
 

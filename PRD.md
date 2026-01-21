@@ -449,7 +449,7 @@ GET    /player/:id            - Individual player analytics
 1. ~~Design 50-64 preset questions across all 7 realms~~ DONE
 2. ~~Create question import/export functionality~~ DONE
 3. ~~Build admin interface for question management~~ DONE
-4. Add validation for question formats
+4. ~~Add validation for question formats~~ DONE
 
 ### Phase 3: Host Dashboard
 1. Build session creation and management UI

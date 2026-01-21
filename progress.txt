@@ -40,3 +40,16 @@ Phase 2: Question Bank
   - Toast notifications for user feedback
   - Full CRUD operations via REST API integration
   - Tested all endpoints successfully: listing, filtering, export JSON/CSV working
+✓ Task 4: Add validation for question formats - Implemented comprehensive question format validation:
+  - Created server/validation/questionValidator.js module with type-specific validation rules
+  - MCQ validation: requires options array (2-6 items), correct_answer must be in options, no duplicate options
+  - True/False validation: exactly 2 options (True/False), correct_answer must be True or False
+  - Code validation: requires code_snippet, warns if no blank placeholders (______), validates multi-blank answers
+  - Drag-drop validation: requires options (2-10 items), correct_answer should contain all options for ordering
+  - Spot-error validation: requires code_snippet, typically multi-line
+  - General validation: realm (1-7), type, difficulty (1-3), xp_value (1-100), time_limit (5-300s), length limits
+  - Returns both errors (blocking) and warnings (advisory) for flexible validation feedback
+  - Added POST /api/questions/validate endpoint for pre-save validation (single and batch)
+  - Integrated validation into POST/PUT routes - returns detailed errors and warnings
+  - Updated import endpoint with batch validation and skipInvalid option
+  - All validation tested via curl: MCQ answer-in-options, TF answer format, code snippet requirements working
