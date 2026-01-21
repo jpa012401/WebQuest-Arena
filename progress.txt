@@ -1,3 +1,6 @@
 Phase 0: Project Setup
 ✓ Task 2: Initialize npm project with package.json - Created package.json with all required dependencies (express, socket.io, better-sqlite3, uuid, cors) and dev dependencies (nodemon). Installed all packages successfully (154 packages, 0 vulnerabilities).
 ✓ Task 3: Set up project folder structure - Created full directory structure per PRD architecture: server/ (index.js, database/, routes/, sockets/, data/), public/ (index.html, host/, player/, css/, js/, assets/). All placeholder files created with TODO comments referencing implementation phases.
+
+Phase 1: Core Backend Setup
+✓ Task 2: Set up SQLite database with schema - Implemented server/database/init.js with full schema per PRD specification. Created 6 tables (sessions, players, questions, answers, badges, player_badges) with appropriate constraints, foreign keys with CASCADE delete, and indexes for query performance. Seeded 13 preset achievement badges. Database initializes via `npm run db:init` and creates webquest.db in server/database/.
