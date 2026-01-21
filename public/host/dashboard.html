@@ -125,6 +125,165 @@
             justify-content: center;
             font-size: 1.2rem;
         }
+        /* Quest Map Styles */
+        .quest-map {
+            position: relative;
+            padding: 2rem 0;
+            overflow-x: auto;
+        }
+        .realm-path {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            min-width: 900px;
+            position: relative;
+            padding: 3rem 1rem;
+        }
+        .realm-path::before {
+            content: '';
+            position: absolute;
+            top: 50%;
+            left: 2rem;
+            right: 2rem;
+            height: 8px;
+            background: linear-gradient(90deg, #22c55e, #3b82f6, #a855f7, #eab308, #ef4444, #06b6d4, #f97316);
+            transform: translateY(-50%);
+            border-radius: 4px;
+            z-index: 0;
+        }
+        .realm-node {
+            position: relative;
+            z-index: 1;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            cursor: pointer;
+            transition: transform 0.3s;
+        }
+        .realm-node:hover {
+            transform: scale(1.1);
+        }
+        .realm-node-icon {
+            width: 60px;
+            height: 60px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.8rem;
+            border: 4px solid;
+            background: #1e293b;
+            box-shadow: 0 0 15px rgba(0, 0, 0, 0.5);
+            position: relative;
+        }
+        .realm-node-icon.active {
+            animation: pulse-realm 1.5s infinite;
+        }
+        @keyframes pulse-realm {
+            0%, 100% { box-shadow: 0 0 10px currentColor; }
+            50% { box-shadow: 0 0 25px currentColor, 0 0 35px currentColor; }
+        }
+        .realm-node-label {
+            margin-top: 0.5rem;
+            font-family: var(--pixel-font);
+            font-size: 0.5rem;
+            text-align: center;
+            max-width: 80px;
+            color: #9ca3af;
+        }
+        .realm-player-count {
+            position: absolute;
+            top: -8px;
+            right: -8px;
+            background: #ef4444;
+            color: white;
+            font-size: 0.7rem;
+            font-weight: bold;
+            width: 22px;
+            height: 22px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border: 2px solid #1e293b;
+            font-family: var(--retro-font);
+        }
+        .player-avatar-map {
+            position: absolute;
+            bottom: 100%;
+            left: 50%;
+            transform: translateX(-50%);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 4px;
+            margin-bottom: 8px;
+        }
+        .player-marker {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            animation: bounce-in 0.3s ease-out;
+        }
+        @keyframes bounce-in {
+            0% { transform: scale(0) translateY(20px); opacity: 0; }
+            50% { transform: scale(1.2) translateY(-5px); }
+            100% { transform: scale(1) translateY(0); opacity: 1; }
+        }
+        .player-marker-avatar {
+            width: 32px;
+            height: 32px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1rem;
+            border: 2px solid white;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3);
+        }
+        .player-marker-name {
+            font-size: 0.65rem;
+            color: white;
+            background: rgba(0, 0, 0, 0.8);
+            padding: 2px 6px;
+            border-radius: 4px;
+            white-space: nowrap;
+            max-width: 60px;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+        .realm-tooltip {
+            display: none;
+            position: absolute;
+            bottom: 100%;
+            left: 50%;
+            transform: translateX(-50%);
+            background: #1e293b;
+            border: 2px solid #4ade80;
+            border-radius: 8px;
+            padding: 0.75rem;
+            min-width: 150px;
+            z-index: 20;
+            margin-bottom: 0.5rem;
+        }
+        .realm-node:hover .realm-tooltip {
+            display: block;
+        }
+        .finish-flag {
+            position: relative;
+            z-index: 1;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+        .finish-flag-icon {
+            width: 50px;
+            height: 50px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 2rem;
+        }
     </style>
 </head>
 <body class="text-gray-100">
@@ -234,6 +393,35 @@
                     <div id="topPlayers" class="space-y-2">
                         <div class="text-gray-500 text-center py-4">Waiting for players...</div>
                     </div>
+                </div>
+            </div>
+
+            <!-- Quest Map Visualization -->
+            <div class="retro-card rounded-lg p-6 mb-6">
+                <div class="flex items-center justify-between mb-4">
+                    <h3 class="pixel-text text-sm text-green-400">QUEST MAP - LIVE RACE</h3>
+                    <div class="flex items-center gap-4 text-sm">
+                        <span class="flex items-center gap-2">
+                            <span class="w-3 h-3 bg-green-500 rounded-full animate-pulse"></span>
+                            <span class="text-gray-400">Playing</span>
+                        </span>
+                        <span class="flex items-center gap-2">
+                            <span class="w-3 h-3 bg-blue-500 rounded-full"></span>
+                            <span class="text-gray-400">Waiting</span>
+                        </span>
+                        <span class="flex items-center gap-2">
+                            <span class="w-3 h-3 bg-purple-500 rounded-full"></span>
+                            <span class="text-gray-400">Finished</span>
+                        </span>
+                    </div>
+                </div>
+                <div class="quest-map">
+                    <div class="realm-path" id="questMapPath">
+                        <!-- Realm nodes will be rendered by JS -->
+                    </div>
+                </div>
+                <div id="questMapEmpty" class="text-gray-500 text-center py-8 hidden">
+                    Start the game to see players racing through the realms!
                 </div>
             </div>
 
@@ -387,6 +575,23 @@
         const REALM_ICONS = {
             1: '🏠', 2: '🎨', 3: '📦', 4: '🌀', 5: '📱', 6: '⚡', 7: '✨'
         };
+        const REALM_COLORS = {
+            1: '#22c55e', // green
+            2: '#3b82f6', // blue
+            3: '#a855f7', // purple
+            4: '#eab308', // yellow
+            5: '#ef4444', // red
+            6: '#06b6d4', // cyan
+            7: '#f97316'  // orange
+        };
+        const AVATAR_COLORS = [
+            'bg-gradient-to-br from-green-500 to-blue-500',
+            'bg-gradient-to-br from-purple-500 to-pink-500',
+            'bg-gradient-to-br from-yellow-500 to-orange-500',
+            'bg-gradient-to-br from-cyan-500 to-blue-500',
+            'bg-gradient-to-br from-red-500 to-pink-500',
+            'bg-gradient-to-br from-indigo-500 to-purple-500'
+        ];
         const STATUS_COLORS = {
             waiting: 'bg-yellow-600',
             active: 'bg-green-600',
@@ -574,11 +779,13 @@
             document.getElementById('roomCode').textContent = data.session.id;
             updateSessionStatus(data.session.status);
 
+            // Get enabled realms from settings
+            const settings = data.session.settings ? JSON.parse(data.session.settings) : {};
+            const enabledRealms = settings.enabledRealms || [1, 2, 3, 4, 5, 6, 7];
+
             // Update question count
             let totalQuestions = 0;
             if (data.questionCounts) {
-                const settings = data.session.settings ? JSON.parse(data.session.settings) : {};
-                const enabledRealms = settings.enabledRealms || [1, 2, 3, 4, 5, 6, 7];
                 for (const count of data.questionCounts) {
                     if (enabledRealms.includes(count.realm)) {
                         totalQuestions += count.count;
@@ -587,6 +794,8 @@
             }
             document.getElementById('statQuestions').textContent = totalQuestions;
 
+            // Render quest map with players
+            renderQuestMap(data.players || [], enabledRealms);
             renderPlayers(data.players || []);
             updateStats(data.players || []);
         }
@@ -622,6 +831,145 @@
                 case 'completed':
                     // No controls for completed
                     break;
+            }
+        }
+
+        // Quest Map Functions
+        function renderQuestMap(playersList, enabledRealms) {
+            const mapPath = document.getElementById('questMapPath');
+            const mapEmpty = document.getElementById('questMapEmpty');
+
+            // Default to all realms if not specified
+            if (!enabledRealms || enabledRealms.length === 0) {
+                enabledRealms = [1, 2, 3, 4, 5, 6, 7];
+            }
+
+            // Group players by realm
+            const playersByRealm = {};
+            const finishedPlayers = [];
+
+            for (const player of playersList) {
+                if (player.status === 'finished') {
+                    finishedPlayers.push(player);
+                } else {
+                    const realm = player.current_realm || 1;
+                    if (!playersByRealm[realm]) {
+                        playersByRealm[realm] = [];
+                    }
+                    playersByRealm[realm].push(player);
+                }
+            }
+
+            // Render realm nodes
+            let html = '';
+
+            for (const realmId of enabledRealms) {
+                const playersInRealm = playersByRealm[realmId] || [];
+                const playerCount = playersInRealm.length;
+                const hasActivePlayers = playersInRealm.some(p => p.status === 'playing');
+
+                html += `
+                    <div class="realm-node" data-realm="${realmId}">
+                        <div class="realm-node-icon ${hasActivePlayers ? 'active' : ''}"
+                             style="border-color: ${REALM_COLORS[realmId]}; color: ${REALM_COLORS[realmId]};">
+                            ${REALM_ICONS[realmId]}
+                            ${playerCount > 0 ? `<span class="realm-player-count">${playerCount}</span>` : ''}
+                        </div>
+                        <div class="realm-node-label">${REALM_NAMES[realmId]}</div>
+                        ${renderPlayersOnRealm(playersInRealm)}
+                        ${renderRealmTooltip(realmId, playersInRealm)}
+                    </div>
+                `;
+            }
+
+            // Add finish flag
+            html += `
+                <div class="finish-flag">
+                    <div class="finish-flag-icon">🏁</div>
+                    <div class="realm-node-label text-purple-400">FINISH</div>
+                    ${finishedPlayers.length > 0 ? `
+                        <div class="player-avatar-map">
+                            ${finishedPlayers.slice(0, 5).map((player, i) => `
+                                <div class="player-marker">
+                                    <div class="player-marker-avatar ${AVATAR_COLORS[i % AVATAR_COLORS.length]}">
+                                        ${player.avatar || '🧙'}
+                                    </div>
+                                    <div class="player-marker-name">${escapeHtml(player.nickname)}</div>
+                                </div>
+                            `).join('')}
+                            ${finishedPlayers.length > 5 ? `
+                                <div class="text-xs text-gray-400">+${finishedPlayers.length - 5} more</div>
+                            ` : ''}
+                        </div>
+                    ` : ''}
+                </div>
+            `;
+
+            mapPath.innerHTML = html;
+
+            // Show/hide empty message
+            if (playersList.length === 0) {
+                mapEmpty.classList.remove('hidden');
+            } else {
+                mapEmpty.classList.add('hidden');
+            }
+        }
+
+        function renderPlayersOnRealm(players) {
+            if (players.length === 0) return '';
+
+            // Show max 3 players directly on the map, others in tooltip
+            const visiblePlayers = players.slice(0, 3);
+
+            return `
+                <div class="player-avatar-map">
+                    ${visiblePlayers.map((player, i) => {
+                        const statusColor = player.status === 'playing' ? 'ring-2 ring-green-500' :
+                                           player.status === 'waiting' ? 'ring-2 ring-blue-500' : '';
+                        return `
+                            <div class="player-marker">
+                                <div class="player-marker-avatar ${AVATAR_COLORS[i % AVATAR_COLORS.length]} ${statusColor}">
+                                    ${player.avatar || '🧙'}
+                                </div>
+                                <div class="player-marker-name">${escapeHtml(player.nickname)}</div>
+                            </div>
+                        `;
+                    }).join('')}
+                    ${players.length > 3 ? `
+                        <div class="text-xs text-gray-400 bg-black/50 px-1 rounded">+${players.length - 3}</div>
+                    ` : ''}
+                </div>
+            `;
+        }
+
+        function renderRealmTooltip(realmId, players) {
+            return `
+                <div class="realm-tooltip">
+                    <div class="text-sm font-bold text-white mb-2">${REALM_ICONS[realmId]} ${REALM_NAMES[realmId]}</div>
+                    <div class="text-xs text-gray-400 mb-2">Realm ${realmId} of 7</div>
+                    ${players.length > 0 ? `
+                        <div class="text-xs text-gray-300 border-t border-slate-600 pt-2 mt-2">
+                            <div class="font-bold mb-1">${players.length} Player${players.length !== 1 ? 's' : ''}:</div>
+                            ${players.map(p => `
+                                <div class="flex items-center gap-1 py-0.5">
+                                    <span>${p.avatar || '🧙'}</span>
+                                    <span>${escapeHtml(p.nickname)}</span>
+                                    <span class="text-green-400 ml-auto">${p.total_xp || 0} XP</span>
+                                </div>
+                            `).join('')}
+                        </div>
+                    ` : `
+                        <div class="text-xs text-gray-500 italic">No players here</div>
+                    `}
+                </div>
+            `;
+        }
+
+        function updateQuestMapPlayer(playerId, realmId, status) {
+            // This can be called to animate player movement
+            // For now, just refresh the whole map
+            if (currentSession) {
+                refreshSessionData();
             }
         }
 
