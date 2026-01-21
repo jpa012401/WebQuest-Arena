@@ -37,6 +37,7 @@ const SocketEvents = {
     PLAYER_FINISHED: 'player:finished',
     PLAYER_DISCONNECTED: 'player:disconnected',
     PLAYER_RECONNECTED: 'player:reconnected',
+    PLAYER_TIMEOUT: 'player:timeout',
     PLAYER_KICKED: 'player:kicked',
     PLAYER_LEFT: 'player:left',
     LOBBY_PLAYERS: 'lobby:players',

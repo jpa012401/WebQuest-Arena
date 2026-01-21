@@ -443,6 +443,29 @@
         </div>
     </div>
 
+    <!-- Reconnecting Overlay -->
+    <div id="reconnectingOverlay" class="overlay hidden">
+        <div class="text-center">
+            <h2 class="pixel-title text-3xl text-red-400 mb-4">CONNECTION LOST</h2>
+            <p class="text-xl text-gray-400 mb-2">Attempting to reconnect...</p>
+            <p class="text-gray-500" id="reconnectAttemptText">Attempt 1</p>
+            <div class="mt-6 flex gap-2 justify-center">
+                <span class="w-3 h-3 bg-red-400 rounded-full animate-bounce" style="animation-delay: 0s;"></span>
+                <span class="w-3 h-3 bg-red-400 rounded-full animate-bounce" style="animation-delay: 0.1s;"></span>
+                <span class="w-3 h-3 bg-red-400 rounded-full animate-bounce" style="animation-delay: 0.2s;"></span>
+            </div>
+            <p class="text-gray-600 text-sm mt-4">Don't close this page - your progress is saved!</p>
+        </div>
+    </div>
+
+    <!-- Reconnected Notification -->
+    <div id="reconnectedNotification" class="fixed top-4 left-1/2 -translate-x-1/2 z-50 hidden">
+        <div class="bg-green-600 border-2 border-green-400 px-6 py-3 rounded-lg shadow-lg text-white text-center pop-in">
+            <span class="text-2xl mr-2">✓</span>
+            <span class="text-lg">Reconnected successfully!</span>
+        </div>
+    </div>
+
     <!-- Realm Complete Overlay -->
     <div id="realmCompleteOverlay" class="overlay hidden">
         <div class="text-center pop-in">
@@ -751,6 +774,9 @@
         let previousRanks = new Map(); // playerId -> previous rank
         let enabledRealms = [1, 2, 3, 4, 5, 6, 7];
         let isPaused = false;
+        let isReconnecting = false;
+        let reconnectAttempts = 0;
+        let maxReconnectAttempts = 10;
 
         // Level thresholds - XP required to reach each level
         const LEVEL_THRESHOLDS = [
@@ -865,10 +891,17 @@
         // SOCKET CONNECTION
         // =============================================
         function initializeSocket() {
-            socket = io();
+            socket = io({
+                reconnection: true,
+                reconnectionAttempts: maxReconnectAttempts,
+                reconnectionDelay: 1000,
+                reconnectionDelayMax: 5000
+            });
 
             socket.on('connect', () => {
                 console.log('[Socket] Connected');
+
+                const wasReconnecting = isReconnecting;
 
                 // Reconnect to game session
                 socket.emit('player:reconnect', {
@@ -878,9 +911,28 @@
                     if (response.success) {
                         console.log('[Socket] Reconnected to game');
 
+                        // Hide reconnecting overlay and show success notification
+                        hideReconnectingOverlay();
+
+                        if (wasReconnecting) {
+                            showReconnectedNotification();
+                        }
+
+                        // Reset reconnect tracking
+                        isReconnecting = false;
+                        reconnectAttempts = 0;
+
                         // If we don't have questions, use the ones from reconnect
                         if (!questions || questions.length === 0) {
                             questions = response.questions || [];
+                            sessionStorage.setItem('gameQuestions', JSON.stringify(questions));
+                        }
+
+                        // Update settings
+                        if (response.settings) {
+                            gameSettings = response.settings;
+                            enabledRealms = gameSettings.enabledRealms || [1, 2, 3, 4, 5, 6, 7];
+                            sessionStorage.setItem('gameSettings', JSON.stringify(gameSettings));
                         }
 
                         // Update player progress
@@ -888,6 +940,7 @@
                             currentRealm = response.player.current_realm || 1;
                             currentQuestionIndex = findQuestionIndex(currentRealm, response.player.current_question || 0);
                             totalXp = response.player.total_xp || 0;
+                            streak = response.player.currentStreak || 0;
                         }
 
                         // Update leaderboard
@@ -896,15 +949,55 @@
                             renderLeaderboard();
                         }
 
-                        // Start the game
+                        // Update race positions
+                        if (response.racePositions) {
+                            response.racePositions.forEach(pos => updateRacePosition(pos));
+                        }
+
+                        // Check game status
+                        if (response.gameStatus === 'paused') {
+                            isPaused = true;
+                            document.getElementById('pausedOverlay').classList.remove('hidden');
+                        } else if (response.gameStatus === 'completed') {
+                            window.location.href = '/player/review.html';
+                            return;
+                        }
+
+                        // Start/resume the game
                         startGame();
+
+                        // Save current state
+                        saveGameState();
+                    } else {
+                        console.error('[Socket] Reconnection failed:', response.error);
+                        showToast('Failed to reconnect: ' + (response.error || 'Unknown error'), 'error');
                     }
                 });
             });
 
-            socket.on('disconnect', () => {
-                console.log('[Socket] Disconnected');
-                showToast('Connection lost. Reconnecting...', 'error');
+            socket.on('disconnect', (reason) => {
+                console.log('[Socket] Disconnected:', reason);
+
+                // Pause the timer while disconnected
+                pauseTimer();
+
+                // Show reconnecting overlay
+                isReconnecting = true;
+                showReconnectingOverlay();
+
+                // Save current state
+                saveGameState();
+            });
+
+            socket.io.on('reconnect_attempt', (attemptNumber) => {
+                console.log('[Socket] Reconnect attempt', attemptNumber);
+                reconnectAttempts = attemptNumber;
+                updateReconnectAttemptText(attemptNumber);
+            });
+
+            socket.io.on('reconnect_failed', () => {
+                console.log('[Socket] Reconnection failed after max attempts');
+                showToast('Unable to reconnect. Please refresh the page.', 'error');
             });
 
             socket.on('game:pause', () => {
@@ -1908,6 +2001,70 @@
                 previousRanks.set(player.id, index);
             });
             previousLeaderboard = JSON.parse(JSON.stringify(leaderboard));
+        }
+
+        // =============================================
+        // RECONNECTION UI
+        // =============================================
+        function showReconnectingOverlay() {
+            document.getElementById('reconnectingOverlay').classList.remove('hidden');
+        }
+
+        function hideReconnectingOverlay() {
+            document.getElementById('reconnectingOverlay').classList.add('hidden');
+        }
+
+        function updateReconnectAttemptText(attempt) {
+            document.getElementById('reconnectAttemptText').textContent = `Attempt ${attempt} of ${maxReconnectAttempts}`;
+        }
+
+        function showReconnectedNotification() {
+            const notification = document.getElementById('reconnectedNotification');
+            notification.classList.remove('hidden');
+            setTimeout(() => {
+                notification.classList.add('hidden');
+            }, 3000);
+        }
+
+        // =============================================
+        // STATE PERSISTENCE
+        // =============================================
+        function saveGameState() {
+            const gameState = {
+                currentQuestionIndex,
+                currentRealm,
+                totalXp,
+                streak,
+                currentLevel,
+                realmQuestionsCorrect,
+                realmQuestionsTotal,
+                questionStartTime,
+                realmStartTime,
+                answered,
+                selectedAnswer,
+                lastSaved: Date.now()
+            };
+            sessionStorage.setItem('gameState', JSON.stringify(gameState));
+        }
+
+        function loadGameState() {
+            const stored = sessionStorage.getItem('gameState');
+            if (stored) {
+                try {
+                    const state = JSON.parse(stored);
+                    // Only use saved state if it's recent (within 5 minutes)
+                    if (Date.now() - state.lastSaved < 5 * 60 * 1000) {
+                        return state;
+                    }
+                } catch (e) {
+                    console.error('Failed to load game state:', e);
+                }
+            }
+            return null;
+        }
+
+        function clearGameState() {
+            sessionStorage.removeItem('gameState');
         }
 
         // =============================================
