@@ -331,6 +331,51 @@
             background: rgba(0, 0, 0, 0.3);
             transition: opacity 0.3s;
         }
+        /* Leaderboard real-time animations */
+        .leaderboard-item {
+            transition: all 0.3s;
+            position: relative;
+        }
+        .leaderboard-item.rank-up {
+            animation: leaderboard-rank-up 0.5s ease-out;
+        }
+        .leaderboard-item.rank-down {
+            animation: leaderboard-rank-down 0.5s ease-out;
+        }
+        .leaderboard-item.new-entry {
+            animation: leaderboard-new-entry 0.4s ease-out;
+        }
+        @keyframes leaderboard-rank-up {
+            0% { transform: translateY(10px); background: rgba(34, 197, 94, 0.3); }
+            50% { background: rgba(34, 197, 94, 0.2); }
+            100% { transform: translateY(0); background: transparent; }
+        }
+        @keyframes leaderboard-rank-down {
+            0% { transform: translateY(-10px); background: rgba(239, 68, 68, 0.3); }
+            50% { background: rgba(239, 68, 68, 0.2); }
+            100% { transform: translateY(0); background: transparent; }
+        }
+        @keyframes leaderboard-new-entry {
+            0% { transform: scale(0.8); opacity: 0; }
+            100% { transform: scale(1); opacity: 1; }
+        }
+        .rank-change-indicator {
+            font-size: 0.65rem;
+            opacity: 0;
+            animation: fade-rank-indicator 2s ease-out forwards;
+        }
+        @keyframes fade-rank-indicator {
+            0% { opacity: 1; transform: scale(1.2); }
+            70% { opacity: 1; }
+            100% { opacity: 0; }
+        }
+        .xp-update-flash {
+            animation: leaderboard-xp-flash 0.3s ease-out;
+        }
+        @keyframes leaderboard-xp-flash {
+            0% { color: #facc15; transform: scale(1.2); }
+            100% { color: #4ade80; transform: scale(1); }
+        }
     </style>
 </head>
 <body class="text-gray-100">
@@ -447,7 +492,13 @@
 
                 <!-- Top 3 Leaderboard -->
                 <div class="retro-card-purple rounded-lg p-6">
-                    <h3 class="pixel-text text-sm text-purple-400 mb-4">TOP PLAYERS</h3>
+                    <h3 class="pixel-text text-sm text-purple-400 mb-4 flex items-center justify-between">
+                        TOP PLAYERS
+                        <span id="leaderboardLive" class="hidden live-indicator text-xs font-normal">
+                            <span class="live-dot"></span>
+                            <span class="text-red-400">LIVE</span>
+                        </span>
+                    </h3>
                     <div id="topPlayers" class="space-y-2">
                         <div class="text-gray-500 text-center py-4">Waiting for players...</div>
                     </div>
@@ -677,6 +728,8 @@
         let playersData = new Map(); // Real-time player tracking
         let playerTimers = new Map(); // Track player session times
         let lastActivityMap = new Map(); // Track last activity per player
+        let previousLeaderboard = []; // Track previous leaderboard state for animations
+        let previousRanks = new Map(); // playerId -> previous rank
 
         // DOM Elements
         const noSessionView = document.getElementById('noSessionView');
@@ -1382,22 +1435,76 @@
 
         function updateTopPlayers(topList) {
             const container = document.getElementById('topPlayers');
+            const leaderboardLive = document.getElementById('leaderboardLive');
 
             if (!topList || topList.length === 0) {
                 container.innerHTML = '<div class="text-gray-500 text-center py-4">Waiting for players...</div>';
+                leaderboardLive?.classList.add('hidden');
                 return;
             }
 
+            // Show live indicator when game is active
+            if (currentSession?.status === 'active') {
+                leaderboardLive?.classList.remove('hidden');
+            } else {
+                leaderboardLive?.classList.add('hidden');
+            }
+
             const medals = ['🥇', '🥈', '🥉'];
-            container.innerHTML = topList.slice(0, 3).map((player, i) => `
-                <div class="flex items-center justify-between bg-slate-800/50 rounded px-3 py-2">
+            container.innerHTML = topList.slice(0, 3).map((player, i) => {
+                const playerId = player.id || player.playerId;
+                const rankChange = getRankChange(playerId, i);
+                const previousXp = getPreviousXp(playerId);
+                const xpChanged = previousXp !== null && previousXp !== (player.total_xp || 0);
+
+                // Determine animation class
+                let animClass = '';
+                if (rankChange > 0) animClass = 'rank-up';
+                else if (rankChange < 0) animClass = 'rank-down';
+                else if (!previousRanks.has(playerId)) animClass = 'new-entry';
+
+                // Rank change indicator
+                let rankIndicator = '';
+                if (rankChange > 0) {
+                    rankIndicator = `<span class="rank-change-indicator text-green-400 ml-1">▲${rankChange}</span>`;
+                } else if (rankChange < 0) {
+                    rankIndicator = `<span class="rank-change-indicator text-red-400 ml-1">▼${Math.abs(rankChange)}</span>`;
+                }
+
+                return `
+                <div class="leaderboard-item flex items-center justify-between bg-slate-800/50 rounded px-3 py-2 ${animClass}" data-player-id="${playerId}">
                     <div class="flex items-center gap-2">
                         <span class="text-xl">${medals[i]}</span>
                         <span class="text-gray-200">${escapeHtml(player.nickname)}</span>
+                        ${rankIndicator}
                     </div>
-                    <span class="text-green-400 font-bold">${player.total_xp || 0} XP</span>
+                    <span class="text-green-400 font-bold ${xpChanged ? 'xp-update-flash' : ''}" data-xp="${player.total_xp || 0}">${player.total_xp || 0} XP</span>
                 </div>
-            `).join('');
+            `;
+            }).join('');
+
+            // Store current state for next comparison
+            updatePreviousLeaderboard(topList);
+        }
+
+        function getRankChange(playerId, currentRank) {
+            const previousRank = previousRanks.get(playerId);
+            if (previousRank === undefined) return 0; // New player
+            return previousRank - currentRank; // Positive = moved up, negative = moved down
+        }
+
+        function getPreviousXp(playerId) {
+            const prev = previousLeaderboard.find(p => (p.id || p.playerId) === playerId);
+            return prev ? (prev.total_xp || 0) : null;
+        }
+
+        function updatePreviousLeaderboard(leaderboard) {
+            previousRanks.clear();
+            leaderboard.slice(0, 3).forEach((player, index) => {
+                const playerId = player.id || player.playerId;
+                previousRanks.set(playerId, index);
+            });
+            previousLeaderboard = JSON.parse(JSON.stringify(leaderboard.slice(0, 3)));
         }
 
         function updateStats(playersList) {
