@@ -4,10 +4,830 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Question Admin - WebQuest Arena</title>
-    <!-- TODO: Implement in Phase 2 -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=VT323&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --pixel-font: 'Press Start 2P', cursive;
+            --retro-font: 'VT323', monospace;
+        }
+        body {
+            font-family: var(--retro-font);
+            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 50%, #0f3460 100%);
+            min-height: 100vh;
+        }
+        .pixel-title {
+            font-family: var(--pixel-font);
+            text-shadow: 3px 3px 0 #000;
+        }
+        .retro-card {
+            background: rgba(30, 41, 59, 0.9);
+            border: 3px solid #4ade80;
+            box-shadow: 0 0 20px rgba(74, 222, 128, 0.3);
+        }
+        .retro-btn {
+            font-family: var(--retro-font);
+            transition: all 0.2s;
+            border: 2px solid;
+        }
+        .retro-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 0 currentColor;
+        }
+        .retro-btn:active {
+            transform: translateY(0);
+            box-shadow: none;
+        }
+        .retro-input {
+            font-family: var(--retro-font);
+            background: #1e293b;
+            border: 2px solid #475569;
+        }
+        .retro-input:focus {
+            border-color: #4ade80;
+            outline: none;
+            box-shadow: 0 0 10px rgba(74, 222, 128, 0.3);
+        }
+        .retro-select {
+            font-family: var(--retro-font);
+            background: #1e293b;
+            border: 2px solid #475569;
+        }
+        .retro-select:focus {
+            border-color: #4ade80;
+            outline: none;
+        }
+        .realm-badge {
+            font-family: var(--pixel-font);
+            font-size: 0.6rem;
+        }
+        .question-row:hover {
+            background: rgba(74, 222, 128, 0.1);
+        }
+        .modal-overlay {
+            background: rgba(0, 0, 0, 0.8);
+        }
+        .type-badge {
+            font-size: 0.7rem;
+        }
+        textarea {
+            resize: vertical;
+        }
+        .tab-active {
+            border-bottom: 3px solid #4ade80;
+            color: #4ade80;
+        }
+    </style>
 </head>
-<body>
-    <h1>Question Admin</h1>
-    <p>Question management - Coming soon</p>
+<body class="text-gray-100">
+    <!-- Header -->
+    <header class="bg-slate-900/80 border-b-4 border-green-500 px-6 py-4">
+        <div class="max-w-7xl mx-auto flex items-center justify-between">
+            <h1 class="pixel-title text-xl text-green-400">QUESTION ADMIN</h1>
+            <nav class="flex gap-4 text-lg">
+                <a href="dashboard.html" class="text-gray-400 hover:text-green-400 transition">Dashboard</a>
+                <a href="analytics.html" class="text-gray-400 hover:text-green-400 transition">Analytics</a>
+                <a href="admin.html" class="text-green-400">Questions</a>
+            </nav>
+        </div>
+    </header>
+
+    <main class="max-w-7xl mx-auto p-6">
+        <!-- Stats Overview -->
+        <div class="grid grid-cols-2 md:grid-cols-4 gap-4 mb-6">
+            <div class="retro-card rounded-lg p-4 text-center">
+                <div class="text-3xl font-bold text-green-400" id="totalQuestions">-</div>
+                <div class="text-gray-400 text-sm">Total Questions</div>
+            </div>
+            <div class="retro-card rounded-lg p-4 text-center">
+                <div class="text-3xl font-bold text-blue-400" id="totalRealms">7</div>
+                <div class="text-gray-400 text-sm">Realms</div>
+            </div>
+            <div class="retro-card rounded-lg p-4 text-center">
+                <div class="text-3xl font-bold text-yellow-400" id="presetCount">-</div>
+                <div class="text-gray-400 text-sm">Preset</div>
+            </div>
+            <div class="retro-card rounded-lg p-4 text-center">
+                <div class="text-3xl font-bold text-purple-400" id="customCount">-</div>
+                <div class="text-gray-400 text-sm">Custom</div>
+            </div>
+        </div>
+
+        <!-- Action Bar -->
+        <div class="flex flex-wrap items-center justify-between gap-4 mb-6">
+            <div class="flex flex-wrap gap-3">
+                <button id="btnAddQuestion" class="retro-btn bg-green-600 hover:bg-green-500 text-white px-4 py-2 rounded border-green-400">
+                    + Add Question
+                </button>
+                <button id="btnImport" class="retro-btn bg-blue-600 hover:bg-blue-500 text-white px-4 py-2 rounded border-blue-400">
+                    Import JSON
+                </button>
+                <div class="relative inline-block">
+                    <button id="btnExport" class="retro-btn bg-purple-600 hover:bg-purple-500 text-white px-4 py-2 rounded border-purple-400">
+                        Export
+                    </button>
+                    <div id="exportMenu" class="hidden absolute top-full left-0 mt-1 bg-slate-800 border-2 border-purple-500 rounded shadow-lg z-10">
+                        <button class="block w-full px-4 py-2 text-left hover:bg-purple-600 transition" data-format="json">Export JSON</button>
+                        <button class="block w-full px-4 py-2 text-left hover:bg-purple-600 transition" data-format="csv">Export CSV</button>
+                    </div>
+                </div>
+            </div>
+
+            <div class="flex flex-wrap gap-3">
+                <select id="filterRealm" class="retro-select text-gray-100 px-3 py-2 rounded">
+                    <option value="">All Realms</option>
+                    <option value="1">1 - Foundation Village (HTML5)</option>
+                    <option value="2">2 - Style Sanctuary (CSS3)</option>
+                    <option value="3">3 - Box Kingdom (Box Model)</option>
+                    <option value="4">4 - Wind Temple (Tailwind)</option>
+                    <option value="5">5 - Responsive Realm</option>
+                    <option value="6">6 - Script Citadel (JavaScript)</option>
+                    <option value="7">7 - Experience Peak (UX/SEO)</option>
+                </select>
+                <select id="filterType" class="retro-select text-gray-100 px-3 py-2 rounded">
+                    <option value="">All Types</option>
+                    <option value="mcq">MCQ</option>
+                    <option value="truefalse">True/False</option>
+                    <option value="code">Code Completion</option>
+                    <option value="dragdrop">Drag & Drop</option>
+                    <option value="spoterror">Spot Error</option>
+                </select>
+                <input type="text" id="searchQuery" placeholder="Search questions..."
+                       class="retro-input text-gray-100 px-3 py-2 rounded w-48">
+            </div>
+        </div>
+
+        <!-- Questions Table -->
+        <div class="retro-card rounded-lg overflow-hidden">
+            <div class="overflow-x-auto">
+                <table class="w-full text-left">
+                    <thead class="bg-slate-800 text-gray-300 text-sm">
+                        <tr>
+                            <th class="px-4 py-3 w-16">ID</th>
+                            <th class="px-4 py-3 w-32">Realm</th>
+                            <th class="px-4 py-3 w-24">Type</th>
+                            <th class="px-4 py-3">Question</th>
+                            <th class="px-4 py-3 w-20">Diff</th>
+                            <th class="px-4 py-3 w-16">XP</th>
+                            <th class="px-4 py-3 w-24">Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody id="questionsTable" class="text-lg">
+                        <!-- Questions will be loaded here -->
+                    </tbody>
+                </table>
+            </div>
+
+            <!-- Pagination -->
+            <div class="flex items-center justify-between px-4 py-3 bg-slate-800/50 border-t border-slate-700">
+                <div class="text-gray-400 text-sm" id="paginationInfo">Showing 0-0 of 0</div>
+                <div class="flex gap-2">
+                    <button id="btnPrevPage" class="retro-btn bg-slate-700 hover:bg-slate-600 text-white px-3 py-1 rounded border-slate-500 disabled:opacity-50" disabled>
+                        Prev
+                    </button>
+                    <span id="currentPage" class="px-3 py-1 text-green-400">1</span>
+                    <button id="btnNextPage" class="retro-btn bg-slate-700 hover:bg-slate-600 text-white px-3 py-1 rounded border-slate-500 disabled:opacity-50" disabled>
+                        Next
+                    </button>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <!-- Add/Edit Question Modal -->
+    <div id="questionModal" class="hidden fixed inset-0 modal-overlay z-50 flex items-center justify-center p-4">
+        <div class="retro-card rounded-lg w-full max-w-3xl max-h-[90vh] overflow-y-auto">
+            <div class="flex items-center justify-between px-6 py-4 border-b border-slate-700">
+                <h2 class="pixel-title text-lg text-green-400" id="modalTitle">Add Question</h2>
+                <button id="btnCloseModal" class="text-gray-400 hover:text-white text-2xl">&times;</button>
+            </div>
+
+            <form id="questionForm" class="p-6 space-y-4">
+                <input type="hidden" id="questionId">
+
+                <div class="grid grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-gray-400 text-sm mb-1">Realm *</label>
+                        <select id="inputRealm" class="retro-select w-full text-gray-100 px-3 py-2 rounded" required>
+                            <option value="1">1 - Foundation Village (HTML5)</option>
+                            <option value="2">2 - Style Sanctuary (CSS3)</option>
+                            <option value="3">3 - Box Kingdom (Box Model)</option>
+                            <option value="4">4 - Wind Temple (Tailwind)</option>
+                            <option value="5">5 - Responsive Realm</option>
+                            <option value="6">6 - Script Citadel (JavaScript)</option>
+                            <option value="7">7 - Experience Peak (UX/SEO)</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-gray-400 text-sm mb-1">Type *</label>
+                        <select id="inputType" class="retro-select w-full text-gray-100 px-3 py-2 rounded" required>
+                            <option value="mcq">Multiple Choice (MCQ)</option>
+                            <option value="truefalse">True/False</option>
+                            <option value="code">Code Completion</option>
+                            <option value="dragdrop">Drag & Drop</option>
+                            <option value="spoterror">Spot the Error</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-3 gap-4">
+                    <div>
+                        <label class="block text-gray-400 text-sm mb-1">Difficulty</label>
+                        <select id="inputDifficulty" class="retro-select w-full text-gray-100 px-3 py-2 rounded">
+                            <option value="1">1 - Easy</option>
+                            <option value="2">2 - Medium</option>
+                            <option value="3">3 - Hard</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-gray-400 text-sm mb-1">XP Value</label>
+                        <input type="number" id="inputXP" class="retro-input w-full text-gray-100 px-3 py-2 rounded"
+                               value="10" min="5" max="50">
+                    </div>
+                    <div>
+                        <label class="block text-gray-400 text-sm mb-1">Time Limit (sec)</label>
+                        <input type="number" id="inputTimeLimit" class="retro-input w-full text-gray-100 px-3 py-2 rounded"
+                               value="30" min="10" max="120">
+                    </div>
+                </div>
+
+                <div>
+                    <label class="block text-gray-400 text-sm mb-1">Question Text *</label>
+                    <textarea id="inputQuestion" class="retro-input w-full text-gray-100 px-3 py-2 rounded h-24"
+                              required placeholder="Enter the question..."></textarea>
+                </div>
+
+                <div id="codeSnippetSection">
+                    <label class="block text-gray-400 text-sm mb-1">Code Snippet (for code/spoterror questions)</label>
+                    <textarea id="inputCodeSnippet" class="retro-input w-full text-gray-100 px-3 py-2 rounded h-32 font-mono text-sm"
+                              placeholder="// Enter code snippet here..."></textarea>
+                </div>
+
+                <div id="optionsSection">
+                    <label class="block text-gray-400 text-sm mb-1">Options (for MCQ/dragdrop, one per line) *</label>
+                    <textarea id="inputOptions" class="retro-input w-full text-gray-100 px-3 py-2 rounded h-24"
+                              placeholder="Option A&#10;Option B&#10;Option C&#10;Option D"></textarea>
+                </div>
+
+                <div>
+                    <label class="block text-gray-400 text-sm mb-1">Correct Answer *</label>
+                    <input type="text" id="inputCorrectAnswer" class="retro-input w-full text-gray-100 px-3 py-2 rounded"
+                           required placeholder="Enter the correct answer...">
+                    <p class="text-gray-500 text-xs mt-1">For true/false: "true" or "false". For MCQ: the exact option text. For code: comma-separated answers for blanks.</p>
+                </div>
+
+                <div>
+                    <label class="block text-gray-400 text-sm mb-1">Explanation</label>
+                    <textarea id="inputExplanation" class="retro-input w-full text-gray-100 px-3 py-2 rounded h-20"
+                              placeholder="Explain why this is the correct answer..."></textarea>
+                </div>
+
+                <div class="flex justify-end gap-3 pt-4 border-t border-slate-700">
+                    <button type="button" id="btnCancelForm" class="retro-btn bg-slate-700 hover:bg-slate-600 text-white px-6 py-2 rounded border-slate-500">
+                        Cancel
+                    </button>
+                    <button type="submit" class="retro-btn bg-green-600 hover:bg-green-500 text-white px-6 py-2 rounded border-green-400">
+                        Save Question
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Import Modal -->
+    <div id="importModal" class="hidden fixed inset-0 modal-overlay z-50 flex items-center justify-center p-4">
+        <div class="retro-card rounded-lg w-full max-w-2xl">
+            <div class="flex items-center justify-between px-6 py-4 border-b border-slate-700">
+                <h2 class="pixel-title text-lg text-blue-400">Import Questions</h2>
+                <button id="btnCloseImport" class="text-gray-400 hover:text-white text-2xl">&times;</button>
+            </div>
+
+            <div class="p-6 space-y-4">
+                <div>
+                    <label class="block text-gray-400 text-sm mb-2">Upload JSON File</label>
+                    <input type="file" id="importFile" accept=".json"
+                           class="retro-input w-full text-gray-100 px-3 py-2 rounded">
+                </div>
+
+                <div class="text-center text-gray-500">- OR -</div>
+
+                <div>
+                    <label class="block text-gray-400 text-sm mb-2">Paste JSON</label>
+                    <textarea id="importJson" class="retro-input w-full text-gray-100 px-3 py-2 rounded h-48 font-mono text-sm"
+                              placeholder='{"questions": [{"realm": 1, "type": "mcq", ...}]}'></textarea>
+                </div>
+
+                <div class="bg-slate-800 rounded p-3 text-sm text-gray-400">
+                    <p class="font-bold text-gray-300 mb-1">JSON Format:</p>
+                    <pre class="text-xs overflow-x-auto">{
+  "questions": [
+    {
+      "realm": 1,
+      "type": "mcq",
+      "difficulty": 1,
+      "question": "Question text",
+      "options": ["A", "B", "C", "D"],
+      "correct_answer": "A",
+      "explanation": "Why A is correct",
+      "xp_value": 10,
+      "time_limit": 30
+    }
+  ]
+}</pre>
+                </div>
+
+                <div id="importResult" class="hidden bg-slate-800 rounded p-3 text-sm"></div>
+
+                <div class="flex justify-end gap-3 pt-4 border-t border-slate-700">
+                    <button type="button" id="btnCancelImport" class="retro-btn bg-slate-700 hover:bg-slate-600 text-white px-6 py-2 rounded border-slate-500">
+                        Cancel
+                    </button>
+                    <button type="button" id="btnDoImport" class="retro-btn bg-blue-600 hover:bg-blue-500 text-white px-6 py-2 rounded border-blue-400">
+                        Import Questions
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Delete Confirmation Modal -->
+    <div id="deleteModal" class="hidden fixed inset-0 modal-overlay z-50 flex items-center justify-center p-4">
+        <div class="retro-card rounded-lg w-full max-w-md">
+            <div class="px-6 py-4 border-b border-slate-700">
+                <h2 class="pixel-title text-lg text-red-400">Delete Question</h2>
+            </div>
+            <div class="p-6">
+                <p class="text-gray-300 mb-6">Are you sure you want to delete this question? This action cannot be undone.</p>
+                <div class="flex justify-end gap-3">
+                    <button id="btnCancelDelete" class="retro-btn bg-slate-700 hover:bg-slate-600 text-white px-6 py-2 rounded border-slate-500">
+                        Cancel
+                    </button>
+                    <button id="btnConfirmDelete" class="retro-btn bg-red-600 hover:bg-red-500 text-white px-6 py-2 rounded border-red-400">
+                        Delete
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Toast Notification -->
+    <div id="toast" class="hidden fixed bottom-6 right-6 px-6 py-3 rounded-lg shadow-lg text-lg z-50 transition-all"></div>
+
+    <script>
+        // Configuration
+        const API_BASE = '/api/questions';
+        const ITEMS_PER_PAGE = 15;
+
+        const REALM_NAMES = {
+            1: 'Foundation Village',
+            2: 'Style Sanctuary',
+            3: 'Box Kingdom',
+            4: 'Wind Temple',
+            5: 'Responsive Realm',
+            6: 'Script Citadel',
+            7: 'Experience Peak'
+        };
+
+        const REALM_COLORS = {
+            1: 'bg-orange-600',
+            2: 'bg-pink-600',
+            3: 'bg-amber-600',
+            4: 'bg-cyan-600',
+            5: 'bg-indigo-600',
+            6: 'bg-yellow-600',
+            7: 'bg-emerald-600'
+        };
+
+        const TYPE_COLORS = {
+            mcq: 'bg-blue-500',
+            truefalse: 'bg-green-500',
+            code: 'bg-purple-500',
+            dragdrop: 'bg-orange-500',
+            spoterror: 'bg-red-500'
+        };
+
+        // State
+        let allQuestions = [];
+        let filteredQuestions = [];
+        let currentPage = 1;
+        let deleteTargetId = null;
+
+        // DOM Elements
+        const questionsTable = document.getElementById('questionsTable');
+        const questionModal = document.getElementById('questionModal');
+        const importModal = document.getElementById('importModal');
+        const deleteModal = document.getElementById('deleteModal');
+        const questionForm = document.getElementById('questionForm');
+        const toast = document.getElementById('toast');
+
+        // Initialize
+        document.addEventListener('DOMContentLoaded', () => {
+            loadQuestions();
+            setupEventListeners();
+        });
+
+        function setupEventListeners() {
+            // Add question
+            document.getElementById('btnAddQuestion').addEventListener('click', () => openQuestionModal());
+
+            // Modal controls
+            document.getElementById('btnCloseModal').addEventListener('click', closeQuestionModal);
+            document.getElementById('btnCancelForm').addEventListener('click', closeQuestionModal);
+            questionForm.addEventListener('submit', handleQuestionSubmit);
+
+            // Import
+            document.getElementById('btnImport').addEventListener('click', () => importModal.classList.remove('hidden'));
+            document.getElementById('btnCloseImport').addEventListener('click', () => importModal.classList.add('hidden'));
+            document.getElementById('btnCancelImport').addEventListener('click', () => importModal.classList.add('hidden'));
+            document.getElementById('btnDoImport').addEventListener('click', handleImport);
+            document.getElementById('importFile').addEventListener('change', handleFileSelect);
+
+            // Export dropdown
+            const btnExport = document.getElementById('btnExport');
+            const exportMenu = document.getElementById('exportMenu');
+            btnExport.addEventListener('click', () => exportMenu.classList.toggle('hidden'));
+            document.addEventListener('click', (e) => {
+                if (!btnExport.contains(e.target) && !exportMenu.contains(e.target)) {
+                    exportMenu.classList.add('hidden');
+                }
+            });
+            exportMenu.querySelectorAll('button').forEach(btn => {
+                btn.addEventListener('click', () => handleExport(btn.dataset.format));
+            });
+
+            // Delete modal
+            document.getElementById('btnCancelDelete').addEventListener('click', () => deleteModal.classList.add('hidden'));
+            document.getElementById('btnConfirmDelete').addEventListener('click', handleDelete);
+
+            // Filters
+            document.getElementById('filterRealm').addEventListener('change', applyFilters);
+            document.getElementById('filterType').addEventListener('change', applyFilters);
+            document.getElementById('searchQuery').addEventListener('input', debounce(applyFilters, 300));
+
+            // Pagination
+            document.getElementById('btnPrevPage').addEventListener('click', () => changePage(-1));
+            document.getElementById('btnNextPage').addEventListener('click', () => changePage(1));
+
+            // Type change - show/hide relevant fields
+            document.getElementById('inputType').addEventListener('change', updateFormFields);
+        }
+
+        async function loadQuestions() {
+            try {
+                const response = await fetch(API_BASE);
+                const data = await response.json();
+
+                if (data.success) {
+                    allQuestions = data.questions;
+                    updateStats(data);
+                    applyFilters();
+                }
+            } catch (error) {
+                console.error('Failed to load questions:', error);
+                showToast('Failed to load questions', 'error');
+            }
+        }
+
+        function updateStats(data) {
+            document.getElementById('totalQuestions').textContent = data.total;
+            const presetCount = allQuestions.filter(q => q.is_preset).length;
+            document.getElementById('presetCount').textContent = presetCount;
+            document.getElementById('customCount').textContent = data.total - presetCount;
+        }
+
+        function applyFilters() {
+            const realmFilter = document.getElementById('filterRealm').value;
+            const typeFilter = document.getElementById('filterType').value;
+            const searchQuery = document.getElementById('searchQuery').value.toLowerCase();
+
+            filteredQuestions = allQuestions.filter(q => {
+                if (realmFilter && q.realm !== parseInt(realmFilter)) return false;
+                if (typeFilter && q.type !== typeFilter) return false;
+                if (searchQuery && !q.question.toLowerCase().includes(searchQuery)) return false;
+                return true;
+            });
+
+            currentPage = 1;
+            renderQuestions();
+        }
+
+        function renderQuestions() {
+            const start = (currentPage - 1) * ITEMS_PER_PAGE;
+            const end = start + ITEMS_PER_PAGE;
+            const pageQuestions = filteredQuestions.slice(start, end);
+
+            if (pageQuestions.length === 0) {
+                questionsTable.innerHTML = `
+                    <tr>
+                        <td colspan="7" class="px-4 py-8 text-center text-gray-500">
+                            No questions found. Try adjusting your filters or add a new question.
+                        </td>
+                    </tr>
+                `;
+            } else {
+                questionsTable.innerHTML = pageQuestions.map(q => `
+                    <tr class="question-row border-b border-slate-700/50">
+                        <td class="px-4 py-3 text-gray-500">#${q.id}</td>
+                        <td class="px-4 py-3">
+                            <span class="realm-badge ${REALM_COLORS[q.realm]} text-white px-2 py-1 rounded">
+                                R${q.realm}
+                            </span>
+                        </td>
+                        <td class="px-4 py-3">
+                            <span class="type-badge ${TYPE_COLORS[q.type]} text-white px-2 py-1 rounded">
+                                ${q.type.toUpperCase()}
+                            </span>
+                        </td>
+                        <td class="px-4 py-3">
+                            <div class="truncate max-w-md" title="${escapeHtml(q.question)}">
+                                ${escapeHtml(q.question)}
+                            </div>
+                        </td>
+                        <td class="px-4 py-3 text-center">
+                            ${'★'.repeat(q.difficulty)}${'☆'.repeat(3 - q.difficulty)}
+                        </td>
+                        <td class="px-4 py-3 text-green-400">${q.xp_value}</td>
+                        <td class="px-4 py-3">
+                            <div class="flex gap-2">
+                                <button onclick="editQuestion(${q.id})" class="text-blue-400 hover:text-blue-300" title="Edit">
+                                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/>
+                                    </svg>
+                                </button>
+                                <button onclick="confirmDelete(${q.id})" class="text-red-400 hover:text-red-300" title="Delete">
+                                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/>
+                                    </svg>
+                                </button>
+                            </div>
+                        </td>
+                    </tr>
+                `).join('');
+            }
+
+            updatePagination();
+        }
+
+        function updatePagination() {
+            const totalPages = Math.ceil(filteredQuestions.length / ITEMS_PER_PAGE);
+            const start = (currentPage - 1) * ITEMS_PER_PAGE + 1;
+            const end = Math.min(currentPage * ITEMS_PER_PAGE, filteredQuestions.length);
+
+            document.getElementById('paginationInfo').textContent =
+                filteredQuestions.length > 0
+                    ? `Showing ${start}-${end} of ${filteredQuestions.length}`
+                    : 'Showing 0-0 of 0';
+            document.getElementById('currentPage').textContent = currentPage;
+            document.getElementById('btnPrevPage').disabled = currentPage === 1;
+            document.getElementById('btnNextPage').disabled = currentPage >= totalPages;
+        }
+
+        function changePage(delta) {
+            const totalPages = Math.ceil(filteredQuestions.length / ITEMS_PER_PAGE);
+            const newPage = currentPage + delta;
+            if (newPage >= 1 && newPage <= totalPages) {
+                currentPage = newPage;
+                renderQuestions();
+            }
+        }
+
+        function openQuestionModal(question = null) {
+            document.getElementById('modalTitle').textContent = question ? 'Edit Question' : 'Add Question';
+            document.getElementById('questionId').value = question ? question.id : '';
+
+            if (question) {
+                document.getElementById('inputRealm').value = question.realm;
+                document.getElementById('inputType').value = question.type;
+                document.getElementById('inputDifficulty').value = question.difficulty;
+                document.getElementById('inputXP').value = question.xp_value;
+                document.getElementById('inputTimeLimit').value = question.time_limit;
+                document.getElementById('inputQuestion').value = question.question;
+                document.getElementById('inputCodeSnippet').value = question.code_snippet || '';
+                document.getElementById('inputOptions').value = question.options ? question.options.join('\n') : '';
+                document.getElementById('inputCorrectAnswer').value = question.correct_answer;
+                document.getElementById('inputExplanation').value = question.explanation || '';
+            } else {
+                questionForm.reset();
+                document.getElementById('inputXP').value = 10;
+                document.getElementById('inputTimeLimit').value = 30;
+            }
+
+            updateFormFields();
+            questionModal.classList.remove('hidden');
+        }
+
+        function closeQuestionModal() {
+            questionModal.classList.add('hidden');
+            questionForm.reset();
+        }
+
+        function updateFormFields() {
+            const type = document.getElementById('inputType').value;
+            const optionsSection = document.getElementById('optionsSection');
+            const codeSection = document.getElementById('codeSnippetSection');
+
+            // Show/hide options for MCQ and dragdrop
+            if (['mcq', 'dragdrop'].includes(type)) {
+                optionsSection.classList.remove('hidden');
+                document.getElementById('inputOptions').required = true;
+            } else {
+                optionsSection.classList.add('hidden');
+                document.getElementById('inputOptions').required = false;
+            }
+
+            // Show/hide code snippet for code and spoterror
+            if (['code', 'spoterror'].includes(type)) {
+                codeSection.classList.remove('hidden');
+            } else {
+                codeSection.classList.add('hidden');
+            }
+        }
+
+        async function handleQuestionSubmit(e) {
+            e.preventDefault();
+
+            const id = document.getElementById('questionId').value;
+            const type = document.getElementById('inputType').value;
+            const optionsText = document.getElementById('inputOptions').value.trim();
+
+            const questionData = {
+                realm: parseInt(document.getElementById('inputRealm').value),
+                type: type,
+                difficulty: parseInt(document.getElementById('inputDifficulty').value),
+                xp_value: parseInt(document.getElementById('inputXP').value),
+                time_limit: parseInt(document.getElementById('inputTimeLimit').value),
+                question: document.getElementById('inputQuestion').value.trim(),
+                correct_answer: document.getElementById('inputCorrectAnswer').value.trim(),
+                explanation: document.getElementById('inputExplanation').value.trim() || null,
+                code_snippet: document.getElementById('inputCodeSnippet').value.trim() || null,
+                options: optionsText ? optionsText.split('\n').filter(o => o.trim()) : null
+            };
+
+            try {
+                const url = id ? `${API_BASE}/${id}` : API_BASE;
+                const method = id ? 'PUT' : 'POST';
+
+                const response = await fetch(url, {
+                    method,
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(questionData)
+                });
+
+                const data = await response.json();
+
+                if (response.ok && data.success) {
+                    showToast(id ? 'Question updated!' : 'Question created!', 'success');
+                    closeQuestionModal();
+                    loadQuestions();
+                } else {
+                    showToast(data.error || 'Failed to save question', 'error');
+                }
+            } catch (error) {
+                console.error('Error saving question:', error);
+                showToast('Failed to save question', 'error');
+            }
+        }
+
+        function editQuestion(id) {
+            const question = allQuestions.find(q => q.id === id);
+            if (question) {
+                openQuestionModal(question);
+            }
+        }
+
+        function confirmDelete(id) {
+            deleteTargetId = id;
+            deleteModal.classList.remove('hidden');
+        }
+
+        async function handleDelete() {
+            if (!deleteTargetId) return;
+
+            try {
+                const response = await fetch(`${API_BASE}/${deleteTargetId}`, {
+                    method: 'DELETE'
+                });
+
+                const data = await response.json();
+
+                if (response.ok && data.success) {
+                    showToast('Question deleted', 'success');
+                    deleteModal.classList.add('hidden');
+                    loadQuestions();
+                } else {
+                    showToast(data.error || 'Failed to delete question', 'error');
+                }
+            } catch (error) {
+                console.error('Error deleting question:', error);
+                showToast('Failed to delete question', 'error');
+            }
+
+            deleteTargetId = null;
+        }
+
+        function handleFileSelect(e) {
+            const file = e.target.files[0];
+            if (file) {
+                const reader = new FileReader();
+                reader.onload = (event) => {
+                    document.getElementById('importJson').value = event.target.result;
+                };
+                reader.readAsText(file);
+            }
+        }
+
+        async function handleImport() {
+            const jsonText = document.getElementById('importJson').value.trim();
+            const resultDiv = document.getElementById('importResult');
+
+            if (!jsonText) {
+                showToast('Please provide JSON data', 'error');
+                return;
+            }
+
+            let importData;
+            try {
+                importData = JSON.parse(jsonText);
+            } catch (error) {
+                showToast('Invalid JSON format', 'error');
+                return;
+            }
+
+            if (!importData.questions || !Array.isArray(importData.questions)) {
+                showToast('JSON must contain a "questions" array', 'error');
+                return;
+            }
+
+            try {
+                const response = await fetch(`${API_BASE}/import`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(importData)
+                });
+
+                const data = await response.json();
+
+                resultDiv.classList.remove('hidden');
+                if (data.imported > 0) {
+                    resultDiv.innerHTML = `
+                        <p class="text-green-400">Successfully imported ${data.imported} questions.</p>
+                        ${data.failed > 0 ? `<p class="text-yellow-400">Failed to import ${data.failed} questions.</p>` : ''}
+                    `;
+                    loadQuestions();
+                } else {
+                    resultDiv.innerHTML = `<p class="text-red-400">No questions were imported. ${data.errors?.[0]?.error || ''}</p>`;
+                }
+            } catch (error) {
+                console.error('Import error:', error);
+                showToast('Import failed', 'error');
+            }
+        }
+
+        function handleExport(format) {
+            const realmFilter = document.getElementById('filterRealm').value;
+            let url = `${API_BASE}/export?format=${format}`;
+            if (realmFilter) {
+                url += `&realm=${realmFilter}`;
+            }
+
+            // Trigger download
+            window.location.href = url;
+            document.getElementById('exportMenu').classList.add('hidden');
+        }
+
+        function showToast(message, type = 'info') {
+            const colors = {
+                success: 'bg-green-600 border-green-400',
+                error: 'bg-red-600 border-red-400',
+                info: 'bg-blue-600 border-blue-400'
+            };
+
+            toast.className = `fixed bottom-6 right-6 px-6 py-3 rounded-lg shadow-lg text-lg z-50 border-2 ${colors[type]}`;
+            toast.textContent = message;
+            toast.classList.remove('hidden');
+
+            setTimeout(() => {
+                toast.classList.add('hidden');
+            }, 3000);
+        }
+
+        function escapeHtml(text) {
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+
+        function debounce(func, wait) {
+            let timeout;
+            return function executedFunction(...args) {
+                const later = () => {
+                    clearTimeout(timeout);
+                    func(...args);
+                };
+                clearTimeout(timeout);
+                timeout = setTimeout(later, wait);
+            };
+        }
+    </script>
 </body>
 </html>
