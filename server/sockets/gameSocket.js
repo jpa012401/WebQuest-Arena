@@ -394,20 +394,25 @@ function initializeGameSocket(io) {
         let streak = playerStreaks.get(playerId) || 0;
         let newBadges = [];
 
+        // Track bonus calculations for client display
+        let speedBonus = 0;
+        let streakMultiplier = 1;
+
         if (isCorrect) {
           // Base XP
           xpEarned = question.xp_value || 10;
 
           // Speed bonus (+5 XP for fast answers - under half the time limit)
           if (timeTaken < (question.time_limit / 2)) {
-            xpEarned += 5;
+            speedBonus = 5;
+            xpEarned += speedBonus;
           }
 
           // Streak bonus
           streak++;
-          if (streak >= 3) {
-            const multiplier = Math.min(streak * 0.5, 2.5);
-            xpEarned = Math.floor(xpEarned * multiplier);
+          if (streak >= 2) {
+            streakMultiplier = Math.min(1 + (streak - 1) * 0.5, 2.5);
+            xpEarned = Math.floor(xpEarned * streakMultiplier);
           }
           playerStreaks.set(playerId, streak);
         } else {
@@ -475,6 +480,8 @@ function initializeGameSocket(io) {
           isCorrect,
           xpEarned,
           streak,
+          speedBonus,
+          streakMultiplier,
           totalXp: updatedPlayer.total_xp
         });
       } catch (error) {
