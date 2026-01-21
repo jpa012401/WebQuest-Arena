@@ -16,6 +16,9 @@ const analyticsRoutes = require('./routes/analytics');
 // Import database utilities
 const { closeDb } = require('./database/queries');
 
+// Import socket handler
+const { initializeGameSocket } = require('./sockets/gameSocket');
+
 // Initialize Express app
 const app = express();
 const server = http.createServer(app);
@@ -69,27 +72,8 @@ app.get('/api', (req, res) => {
   });
 });
 
-// Socket.io connection handling (basic setup, full implementation in Phase 5)
-io.on('connection', (socket) => {
-  console.log(`Client connected: ${socket.id}`);
-
-  // Join a session room
-  socket.on('session:join', (sessionId) => {
-    socket.join(sessionId);
-    console.log(`Socket ${socket.id} joined session: ${sessionId}`);
-  });
-
-  // Leave a session room
-  socket.on('session:leave', (sessionId) => {
-    socket.leave(sessionId);
-    console.log(`Socket ${socket.id} left session: ${sessionId}`);
-  });
-
-  // Handle disconnection
-  socket.on('disconnect', () => {
-    console.log(`Client disconnected: ${socket.id}`);
-  });
-});
+// Initialize Socket.io game events
+initializeGameSocket(io);
 
 // Make io accessible to routes for emitting events
 app.set('io', io);

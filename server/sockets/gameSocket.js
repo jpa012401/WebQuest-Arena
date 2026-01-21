@@ -1,2 +1,688 @@
 // Real-time game events
-// TODO: Implement in Phase 5
+// Phase 1: Core Backend Setup - Socket.io event handlers
+
+const { sessions, players, questions, answers, badges } = require('../database/queries');
+
+// Realm names for display
+const REALM_NAMES = {
+  1: 'Foundation Village',
+  2: 'Style Sanctuary',
+  3: 'Box Kingdom',
+  4: 'Wind Temple',
+  5: 'Responsive Realm',
+  6: 'Script Citadel',
+  7: 'Experience Peak'
+};
+
+// Badge conditions checker
+const BADGE_CONDITIONS = {
+  'first-blood': (player, answerData) => {
+    // First question answered correctly
+    return answerData.questionIndex === 0 && answerData.isCorrect;
+  },
+  'speed-demon': (player, answerData, realmTime) => {
+    // Complete any realm under 2 minutes (120 seconds)
+    return realmTime && realmTime < 120;
+  },
+  'perfectionist': (player, answerData, realmTime, realmStats) => {
+    // 100% on any realm
+    return realmStats && realmStats.correct === realmStats.total && realmStats.total > 0;
+  },
+  'html-hero': (player, answerData, realmTime, realmStats) => {
+    // Master Foundation Village (Realm 1) with 80%+
+    return realmStats && realmStats.realm === 1 &&
+           (realmStats.correct / realmStats.total) >= 0.8;
+  },
+  'css-sorcerer': (player, answerData, realmTime, realmStats) => {
+    // Master Style Sanctuary (Realm 2) with 80%+
+    return realmStats && realmStats.realm === 2 &&
+           (realmStats.correct / realmStats.total) >= 0.8;
+  },
+  'js-warrior': (player, answerData, realmTime, realmStats) => {
+    // Master Script Citadel (Realm 6) with 80%+
+    return realmStats && realmStats.realm === 6 &&
+           (realmStats.correct / realmStats.total) >= 0.8;
+  },
+  'speedrunner': (player, answerData, realmTime, realmStats, totalTime) => {
+    // Finish entire quest under 15 minutes (900 seconds)
+    return player.status === 'finished' && totalTime && totalTime < 900;
+  }
+};
+
+// Track active sessions and player data in memory
+const activeSessions = new Map(); // sessionId -> { players: Map, startTime, realmStartTimes }
+const playerSockets = new Map(); // socketId -> { playerId, sessionId }
+const playerStreaks = new Map(); // playerId -> streak count
+
+/**
+ * Initialize Socket.io game events
+ * @param {Server} io - Socket.io server instance
+ */
+function initializeGameSocket(io) {
+  io.on('connection', (socket) => {
+    console.log(`[Socket] Client connected: ${socket.id}`);
+
+    // =============================================
+    // HOST EVENTS
+    // =============================================
+
+    /**
+     * Host creates a new session
+     * Emits: session:created
+     */
+    socket.on('session:create', (data, callback) => {
+      try {
+        const { sessionId, settings } = data;
+        const session = sessions.getById(sessionId);
+
+        if (!session) {
+          return callback?.({ error: 'Session not found' });
+        }
+
+        // Initialize session tracking
+        activeSessions.set(sessionId, {
+          players: new Map(),
+          startTime: null,
+          realmStartTimes: new Map(),
+          settings: settings || {}
+        });
+
+        socket.join(`host:${sessionId}`);
+        socket.join(sessionId);
+
+        console.log(`[Socket] Host created session: ${sessionId}`);
+        callback?.({ success: true, sessionId });
+      } catch (error) {
+        console.error('[Socket] session:create error:', error);
+        callback?.({ error: error.message });
+      }
+    });
+
+    /**
+     * Host starts the game session
+     * Emits: game:start to all players
+     */
+    socket.on('session:start', (data, callback) => {
+      try {
+        const { sessionId } = data;
+        const session = sessions.getById(sessionId);
+
+        if (!session) {
+          return callback?.({ error: 'Session not found' });
+        }
+
+        // Update session status
+        sessions.updateStatus(sessionId, 'active');
+
+        // Get questions for this session
+        const sessionData = activeSessions.get(sessionId);
+        const enabledRealms = sessionData?.settings?.enabledRealms || [1, 2, 3, 4, 5, 6, 7];
+        const sessionQuestions = questions.getForSession(enabledRealms);
+
+        // Store start time
+        if (sessionData) {
+          sessionData.startTime = Date.now();
+        }
+
+        // Update all players to 'playing' status
+        const sessionPlayers = players.getBySessionId(sessionId);
+        sessionPlayers.forEach(player => {
+          players.updateProgress(player.id, { status: 'playing' });
+          playerStreaks.set(player.id, 0);
+        });
+
+        // Emit game start to all players in session
+        io.to(sessionId).emit('game:start', {
+          questions: sessionQuestions,
+          settings: sessionData?.settings || {},
+          startTime: Date.now()
+        });
+
+        console.log(`[Socket] Session started: ${sessionId} with ${sessionQuestions.length} questions`);
+        callback?.({ success: true, questionCount: sessionQuestions.length });
+      } catch (error) {
+        console.error('[Socket] session:start error:', error);
+        callback?.({ error: error.message });
+      }
+    });
+
+    /**
+     * Host pauses the game
+     * Emits: game:pause to all players
+     */
+    socket.on('session:pause', (data, callback) => {
+      try {
+        const { sessionId } = data;
+        sessions.updateStatus(sessionId, 'paused');
+
+        io.to(sessionId).emit('game:pause', {
+          pausedAt: Date.now()
+        });
+
+        console.log(`[Socket] Session paused: ${sessionId}`);
+        callback?.({ success: true });
+      } catch (error) {
+        console.error('[Socket] session:pause error:', error);
+        callback?.({ error: error.message });
+      }
+    });
+
+    /**
+     * Host resumes the game
+     * Emits: game:resume to all players
+     */
+    socket.on('session:resume', (data, callback) => {
+      try {
+        const { sessionId } = data;
+        sessions.updateStatus(sessionId, 'active');
+
+        io.to(sessionId).emit('game:resume', {
+          resumedAt: Date.now()
+        });
+
+        console.log(`[Socket] Session resumed: ${sessionId}`);
+        callback?.({ success: true });
+      } catch (error) {
+        console.error('[Socket] session:resume error:', error);
+        callback?.({ error: error.message });
+      }
+    });
+
+    /**
+     * Host ends the game
+     * Emits: game:end to all players with final results
+     */
+    socket.on('session:end', (data, callback) => {
+      try {
+        const { sessionId } = data;
+        sessions.updateStatus(sessionId, 'completed');
+
+        // Get final leaderboard
+        const leaderboard = players.getLeaderboard(sessionId, 100);
+
+        io.to(sessionId).emit('game:end', {
+          results: leaderboard,
+          endedAt: Date.now()
+        });
+
+        // Cleanup session data
+        activeSessions.delete(sessionId);
+
+        console.log(`[Socket] Session ended: ${sessionId}`);
+        callback?.({ success: true, results: leaderboard });
+      } catch (error) {
+        console.error('[Socket] session:end error:', error);
+        callback?.({ error: error.message });
+      }
+    });
+
+    /**
+     * Host kicks a player
+     * Emits: player:kicked to the specific player
+     */
+    socket.on('player:kick', (data, callback) => {
+      try {
+        const { playerId, sessionId } = data;
+
+        // Find player's socket and emit kick event
+        for (const [socketId, playerData] of playerSockets.entries()) {
+          if (playerData.playerId === playerId) {
+            io.to(socketId).emit('player:kicked', {
+              reason: 'Removed by host'
+            });
+            break;
+          }
+        }
+
+        // Remove player from database
+        players.delete(playerId);
+
+        // Notify others
+        io.to(sessionId).emit('player:left', { playerId });
+
+        console.log(`[Socket] Player kicked: ${playerId} from session ${sessionId}`);
+        callback?.({ success: true });
+      } catch (error) {
+        console.error('[Socket] player:kick error:', error);
+        callback?.({ error: error.message });
+      }
+    });
+
+    // =============================================
+    // PLAYER EVENTS
+    // =============================================
+
+    /**
+     * Player joins a session
+     * Emits: player:joined to host and other players
+     */
+    socket.on('player:join', (data, callback) => {
+      try {
+        const { sessionId, playerId, nickname, avatar } = data;
+
+        const session = sessions.getById(sessionId);
+        if (!session) {
+          return callback?.({ error: 'Session not found' });
+        }
+
+        if (session.status !== 'waiting') {
+          return callback?.({ error: 'Session already started' });
+        }
+
+        // Track player socket
+        playerSockets.set(socket.id, { playerId, sessionId });
+
+        // Join socket room
+        socket.join(sessionId);
+
+        // Initialize session if not exists
+        if (!activeSessions.has(sessionId)) {
+          activeSessions.set(sessionId, {
+            players: new Map(),
+            startTime: null,
+            realmStartTimes: new Map(),
+            settings: {}
+          });
+        }
+
+        // Add player to session tracking
+        const sessionData = activeSessions.get(sessionId);
+        sessionData.players.set(playerId, {
+          socketId: socket.id,
+          nickname,
+          avatar,
+          currentRealm: 1,
+          currentQuestion: 0
+        });
+
+        // Notify host and other players
+        io.to(sessionId).emit('player:joined', {
+          playerId,
+          nickname,
+          avatar,
+          playerCount: sessionData.players.size
+        });
+
+        // Send current player list to the joining player
+        const allPlayers = players.getBySessionId(sessionId);
+
+        console.log(`[Socket] Player joined: ${nickname} (${playerId}) to session ${sessionId}`);
+        callback?.({ success: true, players: allPlayers });
+      } catch (error) {
+        console.error('[Socket] player:join error:', error);
+        callback?.({ error: error.message });
+      }
+    });
+
+    /**
+     * Player submits an answer
+     * Emits: player:progress to host, leaderboard:update to all
+     */
+    socket.on('player:answer', (data, callback) => {
+      try {
+        const { playerId, sessionId, questionId, answer, timeTaken } = data;
+
+        const player = players.getById(playerId);
+        if (!player) {
+          return callback?.({ error: 'Player not found' });
+        }
+
+        const question = questions.getById(questionId);
+        if (!question) {
+          return callback?.({ error: 'Question not found' });
+        }
+
+        // Check if answer is correct
+        const isCorrect = checkAnswer(question, answer);
+
+        // Calculate XP
+        let xpEarned = 0;
+        let streak = playerStreaks.get(playerId) || 0;
+        let newBadges = [];
+
+        if (isCorrect) {
+          // Base XP
+          xpEarned = question.xp_value || 10;
+
+          // Speed bonus (+5 XP for fast answers - under half the time limit)
+          if (timeTaken < (question.time_limit / 2)) {
+            xpEarned += 5;
+          }
+
+          // Streak bonus
+          streak++;
+          if (streak >= 3) {
+            const multiplier = Math.min(streak * 0.5, 2.5);
+            xpEarned = Math.floor(xpEarned * multiplier);
+          }
+          playerStreaks.set(playerId, streak);
+        } else {
+          // Reset streak on wrong answer
+          streak = 0;
+          playerStreaks.set(playerId, 0);
+        }
+
+        // Save answer to database
+        answers.create(sessionId, playerId, questionId, answer, isCorrect, timeTaken, xpEarned);
+
+        // Update player XP
+        if (xpEarned > 0) {
+          players.addXp(playerId, xpEarned);
+        }
+
+        // Update player progress
+        const currentQuestionIndex = player.current_question + 1;
+        players.updateProgress(playerId, { currentQuestion: currentQuestionIndex });
+
+        // Check for badges
+        const answerData = {
+          questionIndex: player.current_question,
+          isCorrect,
+          realm: question.realm
+        };
+        newBadges = checkAndAwardBadges(playerId, player, answerData);
+
+        // Get updated player data
+        const updatedPlayer = players.getById(playerId);
+
+        // Emit progress to host
+        io.to(`host:${sessionId}`).emit('player:progress', {
+          playerId,
+          nickname: player.nickname,
+          realm: updatedPlayer.current_realm,
+          question: updatedPlayer.current_question,
+          xp: updatedPlayer.total_xp,
+          lastAnswer: {
+            questionId,
+            isCorrect,
+            timeTaken,
+            xpEarned
+          }
+        });
+
+        // Emit XP update to player
+        socket.emit('player:xp', {
+          xp: updatedPlayer.total_xp,
+          xpEarned,
+          streak,
+          isCorrect,
+          correctAnswer: isCorrect ? null : question.correct_answer,
+          explanation: question.explanation,
+          badges: newBadges
+        });
+
+        // Update leaderboard for all players
+        const leaderboard = players.getLeaderboard(sessionId, 10);
+        io.to(sessionId).emit('leaderboard:update', { rankings: leaderboard });
+
+        console.log(`[Socket] Answer: ${player.nickname} - Q${questionId} - ${isCorrect ? 'Correct' : 'Wrong'} (+${xpEarned} XP)`);
+        callback?.({
+          success: true,
+          isCorrect,
+          xpEarned,
+          streak,
+          totalXp: updatedPlayer.total_xp
+        });
+      } catch (error) {
+        console.error('[Socket] player:answer error:', error);
+        callback?.({ error: error.message });
+      }
+    });
+
+    /**
+     * Player completes a realm
+     * Emits: player:realm:complete to host, checks for realm badges
+     */
+    socket.on('player:realm:complete', (data, callback) => {
+      try {
+        const { playerId, sessionId, realm, score, totalQuestions, correctAnswers, timeTaken } = data;
+
+        const player = players.getById(playerId);
+        if (!player) {
+          return callback?.({ error: 'Player not found' });
+        }
+
+        // Realm completion bonus XP
+        const bonusXp = 50;
+        players.addXp(playerId, bonusXp);
+
+        // Update player to next realm
+        const nextRealm = realm + 1;
+        const isFinished = nextRealm > 7;
+
+        players.updateProgress(playerId, {
+          currentRealm: isFinished ? 7 : nextRealm,
+          currentQuestion: 0,
+          status: isFinished ? 'finished' : 'playing'
+        });
+
+        // Check for realm-specific badges
+        const realmStats = {
+          realm,
+          correct: correctAnswers,
+          total: totalQuestions
+        };
+        const newBadges = checkAndAwardBadges(playerId, player, null, timeTaken, realmStats);
+
+        // Notify host
+        io.to(`host:${sessionId}`).emit('player:realm:complete', {
+          playerId,
+          nickname: player.nickname,
+          realm,
+          realmName: REALM_NAMES[realm],
+          score,
+          timeTaken,
+          nextRealm: isFinished ? null : nextRealm
+        });
+
+        // Emit to player
+        socket.emit('realm:complete', {
+          realm,
+          realmName: REALM_NAMES[realm],
+          bonusXp,
+          score,
+          nextRealm: isFinished ? null : nextRealm,
+          badges: newBadges
+        });
+
+        if (isFinished) {
+          // Player finished all realms
+          const updatedPlayer = players.getById(playerId);
+          io.to(`host:${sessionId}`).emit('player:finished', {
+            playerId,
+            nickname: player.nickname,
+            finalScore: updatedPlayer.total_xp
+          });
+        }
+
+        console.log(`[Socket] Realm complete: ${player.nickname} finished ${REALM_NAMES[realm]}`);
+        callback?.({ success: true, bonusXp, nextRealm: isFinished ? null : nextRealm });
+      } catch (error) {
+        console.error('[Socket] player:realm:complete error:', error);
+        callback?.({ error: error.message });
+      }
+    });
+
+    /**
+     * Player finishes the entire quest
+     * Emits: player:finished to host
+     */
+    socket.on('player:finish', (data, callback) => {
+      try {
+        const { playerId, sessionId, totalTime } = data;
+
+        const player = players.getById(playerId);
+        if (!player) {
+          return callback?.({ error: 'Player not found' });
+        }
+
+        // Update player status
+        players.updateProgress(playerId, { status: 'finished' });
+
+        // Check for speedrunner badge
+        const newBadges = checkAndAwardBadges(playerId, { ...player, status: 'finished' }, null, null, null, totalTime);
+
+        const updatedPlayer = players.getById(playerId);
+
+        // Notify host
+        io.to(`host:${sessionId}`).emit('player:finished', {
+          playerId,
+          nickname: player.nickname,
+          finalScore: updatedPlayer.total_xp,
+          totalTime
+        });
+
+        // Update leaderboard
+        const leaderboard = players.getLeaderboard(sessionId, 10);
+        io.to(sessionId).emit('leaderboard:update', { rankings: leaderboard });
+
+        console.log(`[Socket] Player finished: ${player.nickname} with ${updatedPlayer.total_xp} XP`);
+        callback?.({ success: true, finalScore: updatedPlayer.total_xp, badges: newBadges });
+      } catch (error) {
+        console.error('[Socket] player:finish error:', error);
+        callback?.({ error: error.message });
+      }
+    });
+
+    // =============================================
+    // CONNECTION EVENTS
+    // =============================================
+
+    /**
+     * Handle disconnection
+     */
+    socket.on('disconnect', () => {
+      const playerData = playerSockets.get(socket.id);
+
+      if (playerData) {
+        const { playerId, sessionId } = playerData;
+
+        // Notify others about disconnection
+        io.to(sessionId).emit('player:disconnected', {
+          playerId,
+          socketId: socket.id
+        });
+
+        // Remove from tracking
+        playerSockets.delete(socket.id);
+
+        const sessionData = activeSessions.get(sessionId);
+        if (sessionData) {
+          sessionData.players.delete(playerId);
+        }
+
+        console.log(`[Socket] Player disconnected: ${playerId} from session ${sessionId}`);
+      } else {
+        console.log(`[Socket] Client disconnected: ${socket.id}`);
+      }
+    });
+
+    /**
+     * Handle reconnection attempt
+     */
+    socket.on('player:reconnect', (data, callback) => {
+      try {
+        const { playerId, sessionId } = data;
+
+        const player = players.getById(playerId);
+        const session = sessions.getById(sessionId);
+
+        if (!player || !session) {
+          return callback?.({ error: 'Invalid reconnection data' });
+        }
+
+        // Re-join socket room
+        socket.join(sessionId);
+        playerSockets.set(socket.id, { playerId, sessionId });
+
+        // Update session tracking
+        const sessionData = activeSessions.get(sessionId);
+        if (sessionData) {
+          sessionData.players.set(playerId, {
+            socketId: socket.id,
+            nickname: player.nickname,
+            avatar: player.avatar,
+            currentRealm: player.current_realm,
+            currentQuestion: player.current_question
+          });
+        }
+
+        // Notify host
+        io.to(`host:${sessionId}`).emit('player:reconnected', {
+          playerId,
+          nickname: player.nickname
+        });
+
+        // Send current game state to player
+        const enabledRealms = sessionData?.settings?.enabledRealms || [1, 2, 3, 4, 5, 6, 7];
+        const sessionQuestions = questions.getForSession(enabledRealms);
+        const leaderboard = players.getLeaderboard(sessionId, 10);
+
+        console.log(`[Socket] Player reconnected: ${player.nickname} (${playerId})`);
+        callback?.({
+          success: true,
+          player,
+          session,
+          questions: sessionQuestions,
+          leaderboard,
+          gameStatus: session.status
+        });
+      } catch (error) {
+        console.error('[Socket] player:reconnect error:', error);
+        callback?.({ error: error.message });
+      }
+    });
+  });
+
+  console.log('[Socket] Game socket events initialized');
+}
+
+/**
+ * Check if player answer is correct
+ */
+function checkAnswer(question, givenAnswer) {
+  const correctAnswer = question.correct_answer.toLowerCase().trim();
+  const playerAnswer = String(givenAnswer).toLowerCase().trim();
+
+  // For code completion questions, may have multiple parts
+  if (question.type === 'code') {
+    const correctParts = correctAnswer.split(',').map(p => p.trim());
+    const answerParts = playerAnswer.split(',').map(p => p.trim());
+    return correctParts.every((part, i) => answerParts[i] === part);
+  }
+
+  // For drag-drop, check order
+  if (question.type === 'dragdrop') {
+    return correctAnswer === playerAnswer;
+  }
+
+  // Standard comparison
+  return correctAnswer === playerAnswer;
+}
+
+/**
+ * Check and award badges to player
+ */
+function checkAndAwardBadges(playerId, player, answerData, realmTime, realmStats, totalTime) {
+  const earnedBadges = [];
+
+  for (const [badgeId, checkFn] of Object.entries(BADGE_CONDITIONS)) {
+    try {
+      if (checkFn(player, answerData, realmTime, realmStats, totalTime)) {
+        // Try to award badge (will be ignored if already earned)
+        const result = badges.awardToPlayer(playerId, badgeId);
+        if (result.changes > 0) {
+          const badge = badges.getById(badgeId);
+          earnedBadges.push(badge);
+          console.log(`[Badge] Awarded ${badgeId} to player ${playerId}`);
+        }
+      }
+    } catch (e) {
+      // Badge check failed, continue
+    }
+  }
+
+  return earnedBadges;
+}
+
+module.exports = { initializeGameSocket };

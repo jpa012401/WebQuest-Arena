@@ -67,6 +67,91 @@ router.get('/realm/:id', (req, res) => {
   }
 });
 
+// GET /api/questions/export - Export all questions (JSON or CSV)
+// Must be before /:id route to avoid being caught by the param matcher
+router.get('/export', (req, res) => {
+  try {
+    const format = req.query.format || 'json';
+    const realm = req.query.realm ? parseInt(req.query.realm) : null;
+
+    let questionsToExport;
+    if (realm && realm >= 1 && realm <= 7) {
+      questionsToExport = questions.getByRealm(realm);
+    } else {
+      questionsToExport = questions.getAll();
+    }
+
+    if (format === 'csv') {
+      // Generate CSV
+      const csvHeaders = [
+        'id', 'realm', 'realm_name', 'type', 'difficulty', 'question',
+        'options', 'correct_answer', 'explanation', 'code_snippet',
+        'xp_value', 'time_limit', 'is_preset'
+      ];
+
+      const escapeCSV = (value) => {
+        if (value === null || value === undefined) return '';
+        const str = String(value);
+        if (str.includes(',') || str.includes('"') || str.includes('\n')) {
+          return `"${str.replace(/"/g, '""')}"`;
+        }
+        return str;
+      };
+
+      const csvRows = [csvHeaders.join(',')];
+      for (const q of questionsToExport) {
+        const row = [
+          q.id,
+          q.realm,
+          REALM_NAMES[q.realm],
+          q.type,
+          q.difficulty,
+          escapeCSV(q.question),
+          escapeCSV(JSON.stringify(q.options)),
+          escapeCSV(q.correct_answer),
+          escapeCSV(q.explanation),
+          escapeCSV(q.code_snippet),
+          q.xp_value,
+          q.time_limit,
+          q.is_preset ? 1 : 0
+        ];
+        csvRows.push(row.join(','));
+      }
+
+      const csv = csvRows.join('\n');
+      res.setHeader('Content-Type', 'text/csv');
+      res.setHeader('Content-Disposition', `attachment; filename=questions${realm ? `_realm${realm}` : ''}.csv`);
+      return res.send(csv);
+    }
+
+    // Default: JSON format
+    const exportData = {
+      exportedAt: new Date().toISOString(),
+      total: questionsToExport.length,
+      realm: realm ? { id: realm, name: REALM_NAMES[realm] } : null,
+      questions: questionsToExport.map(q => ({
+        realm: q.realm,
+        type: q.type,
+        difficulty: q.difficulty,
+        question: q.question,
+        options: q.options,
+        correct_answer: q.correct_answer,
+        explanation: q.explanation,
+        code_snippet: q.code_snippet,
+        xp_value: q.xp_value,
+        time_limit: q.time_limit
+      }))
+    };
+
+    res.setHeader('Content-Type', 'application/json');
+    res.setHeader('Content-Disposition', `attachment; filename=questions${realm ? `_realm${realm}` : ''}.json`);
+    res.json(exportData);
+  } catch (error) {
+    console.error('Error exporting questions:', error);
+    res.status(500).json({ error: 'Failed to export questions' });
+  }
+});
+
 // GET /api/questions/:id - Get a single question by ID
 router.get('/:id', (req, res) => {
   try {

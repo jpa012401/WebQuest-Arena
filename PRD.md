@@ -443,7 +443,7 @@ GET    /player/:id            - Individual player analytics
 2. ~~Set up SQLite database with schema~~ DONE
 3. ~~Create database initialization and seed scripts~~ DONE
 4. ~~Implement basic CRUD routes for sessions/players/questions~~ DONE
-5. Set up Socket.io server
+5. ~~Set up Socket.io server~~ DONE
 
 ### Phase 2: Question Bank
 1. Design 50-64 preset questions across all 7 realms
