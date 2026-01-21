@@ -22,6 +22,9 @@ const SocketEvents = {
     PLAYER_RECONNECT: 'player:reconnect',
     PLAYER_LEAVE: 'player:leave',
 
+    // Race position events (emit)
+    RACE_POSITIONS_REQUEST: 'race:positions:request',
+
     // Server broadcast events (listen)
     GAME_START: 'game:start',
     GAME_PAUSE: 'game:pause',
@@ -37,7 +40,12 @@ const SocketEvents = {
     PLAYER_KICKED: 'player:kicked',
     PLAYER_LEFT: 'player:left',
     LOBBY_PLAYERS: 'lobby:players',
-    REALM_COMPLETE: 'realm:complete'
+    REALM_COMPLETE: 'realm:complete',
+
+    // Race position sync events (listen)
+    RACE_POSITION_UPDATE: 'race:position:update',
+    RACE_REALM_COMPLETE: 'race:realm:complete',
+    RACE_PLAYER_FINISHED: 'race:player:finished'
 };
 
 // Connection states
@@ -471,6 +479,43 @@ class WebQuestSocket {
      */
     playerLeave(data) {
         return this.emitFire(SocketEvents.PLAYER_LEAVE, data);
+    }
+
+    // =============================================
+    // RACE POSITION SYNC METHODS
+    // =============================================
+
+    /**
+     * Request current race positions of all players in a session
+     * @param {Object} data - { sessionId }
+     * @returns {Promise} Resolves with { positions, sessionStatus }
+     */
+    requestRacePositions(data) {
+        return this.emit(SocketEvents.RACE_POSITIONS_REQUEST, data);
+    }
+
+    /**
+     * Subscribe to race position updates
+     * @param {Function} callback - Called with { playerId, nickname, avatar, currentRealm, currentQuestion, totalXp, status }
+     */
+    onRacePositionUpdate(callback) {
+        this.on(SocketEvents.RACE_POSITION_UPDATE, callback);
+    }
+
+    /**
+     * Subscribe to race realm completion events
+     * @param {Function} callback - Called with { playerId, nickname, avatar, completedRealm, completedRealmName, newRealm, newRealmName, totalXp, isFinished }
+     */
+    onRaceRealmComplete(callback) {
+        this.on(SocketEvents.RACE_REALM_COMPLETE, callback);
+    }
+
+    /**
+     * Subscribe to race player finished events
+     * @param {Function} callback - Called with { playerId, nickname, avatar, finalScore, finishedAt }
+     */
+    onRacePlayerFinished(callback) {
+        this.on(SocketEvents.RACE_PLAYER_FINISHED, callback);
     }
 }
 
