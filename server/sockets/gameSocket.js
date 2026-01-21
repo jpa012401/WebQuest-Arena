@@ -303,13 +303,67 @@ function initializeGameSocket(io) {
           playerCount: sessionData.players.size
         });
 
-        // Send current player list to the joining player
+        // Send current player list to the joining player and all others in lobby
         const allPlayers = players.getBySessionId(sessionId);
+        io.to(sessionId).emit('lobby:players', {
+          players: allPlayers.map(p => ({
+            playerId: p.id,
+            nickname: p.nickname,
+            avatar: p.avatar,
+            status: p.status
+          }))
+        });
 
         console.log(`[Socket] Player joined: ${nickname} (${playerId}) to session ${sessionId}`);
         callback?.({ success: true, players: allPlayers });
       } catch (error) {
         console.error('[Socket] player:join error:', error);
+        callback?.({ error: error.message });
+      }
+    });
+
+    /**
+     * Player leaves the session voluntarily
+     * Emits: player:left to host and other players
+     */
+    socket.on('player:leave', (data, callback) => {
+      try {
+        const { playerId, sessionId } = data;
+
+        if (!playerId || !sessionId) {
+          return callback?.({ error: 'Missing playerId or sessionId' });
+        }
+
+        // Remove from socket tracking
+        playerSockets.delete(socket.id);
+
+        // Remove from session tracking
+        const sessionData = activeSessions.get(sessionId);
+        if (sessionData) {
+          sessionData.players.delete(playerId);
+        }
+
+        // Leave socket room
+        socket.leave(sessionId);
+
+        // Notify others
+        io.to(sessionId).emit('player:left', { playerId });
+
+        // Update lobby player list
+        const allPlayers = players.getBySessionId(sessionId);
+        io.to(sessionId).emit('lobby:players', {
+          players: allPlayers.filter(p => p.id !== playerId).map(p => ({
+            playerId: p.id,
+            nickname: p.nickname,
+            avatar: p.avatar,
+            status: p.status
+          }))
+        });
+
+        console.log(`[Socket] Player left: ${playerId} from session ${sessionId}`);
+        callback?.({ success: true });
+      } catch (error) {
+        console.error('[Socket] player:leave error:', error);
         callback?.({ error: error.message });
       }
     });

@@ -3,11 +3,656 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>WebQuest Arena</title>
-    <!-- TODO: Add styles and functionality in Phase 4 -->
+    <title>WebQuest Arena - Join the Quest!</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=VT323&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --pixel-font: 'Press Start 2P', cursive;
+            --retro-font: 'VT323', monospace;
+        }
+        body {
+            font-family: var(--retro-font);
+            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 50%, #0f3460 100%);
+            min-height: 100vh;
+        }
+        .pixel-title {
+            font-family: var(--pixel-font);
+            text-shadow: 3px 3px 0 #000, 4px 4px 0 rgba(74, 222, 128, 0.3);
+        }
+        .pixel-text {
+            font-family: var(--pixel-font);
+        }
+        .retro-card {
+            background: rgba(30, 41, 59, 0.95);
+            border: 4px solid #4ade80;
+            box-shadow: 0 0 30px rgba(74, 222, 128, 0.3), inset 0 0 60px rgba(0, 0, 0, 0.3);
+        }
+        .retro-btn {
+            font-family: var(--retro-font);
+            transition: all 0.2s;
+            border: 3px solid;
+            position: relative;
+            overflow: hidden;
+        }
+        .retro-btn::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -100%;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(255,255,255,0.2), transparent);
+            transition: left 0.5s;
+        }
+        .retro-btn:hover::before {
+            left: 100%;
+        }
+        .retro-btn:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 6px 0 currentColor;
+        }
+        .retro-btn:active {
+            transform: translateY(0);
+            box-shadow: none;
+        }
+        .retro-btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+            transform: none;
+            box-shadow: none;
+        }
+        .retro-input {
+            font-family: var(--retro-font);
+            background: #1e293b;
+            border: 3px solid #475569;
+            transition: all 0.3s;
+        }
+        .retro-input:focus {
+            border-color: #4ade80;
+            outline: none;
+            box-shadow: 0 0 15px rgba(74, 222, 128, 0.4);
+        }
+        .retro-input.error {
+            border-color: #ef4444;
+            box-shadow: 0 0 15px rgba(239, 68, 68, 0.4);
+        }
+        .room-code-input {
+            font-family: var(--pixel-font);
+            letter-spacing: 0.4em;
+            text-transform: uppercase;
+            font-size: 1.5rem;
+            text-align: center;
+        }
+        @keyframes float {
+            0%, 100% { transform: translateY(0px); }
+            50% { transform: translateY(-10px); }
+        }
+        @keyframes pulse-glow {
+            0%, 100% { box-shadow: 0 0 20px rgba(74, 222, 128, 0.3); }
+            50% { box-shadow: 0 0 40px rgba(74, 222, 128, 0.6); }
+        }
+        @keyframes twinkle {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.3; }
+        }
+        .float-animation {
+            animation: float 3s ease-in-out infinite;
+        }
+        .pulse-glow {
+            animation: pulse-glow 2s ease-in-out infinite;
+        }
+        .star {
+            position: absolute;
+            width: 4px;
+            height: 4px;
+            background: white;
+            border-radius: 50%;
+            animation: twinkle 2s ease-in-out infinite;
+        }
+        .avatar-option {
+            width: 64px;
+            height: 64px;
+            border: 3px solid #475569;
+            border-radius: 50%;
+            cursor: pointer;
+            transition: all 0.3s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 2rem;
+            background: #1e293b;
+        }
+        .avatar-option:hover {
+            border-color: #60a5fa;
+            transform: scale(1.1);
+        }
+        .avatar-option.selected {
+            border-color: #4ade80;
+            box-shadow: 0 0 20px rgba(74, 222, 128, 0.5);
+            transform: scale(1.15);
+        }
+        .step-indicator {
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-family: var(--pixel-font);
+            font-size: 0.8rem;
+            transition: all 0.3s;
+        }
+        .step-indicator.active {
+            background: #4ade80;
+            color: #000;
+        }
+        .step-indicator.completed {
+            background: #22c55e;
+            color: #000;
+        }
+        .step-indicator.pending {
+            background: #475569;
+            color: #9ca3af;
+        }
+        .step-line {
+            height: 3px;
+            flex: 1;
+            background: #475569;
+            transition: background 0.3s;
+        }
+        .step-line.completed {
+            background: #4ade80;
+        }
+        @keyframes slide-in {
+            from { transform: translateX(100%); opacity: 0; }
+            to { transform: translateX(0); opacity: 1; }
+        }
+        .slide-in {
+            animation: slide-in 0.3s ease-out;
+        }
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            25% { transform: translateX(-5px); }
+            75% { transform: translateX(5px); }
+        }
+        .shake {
+            animation: shake 0.3s ease-in-out;
+        }
+        .realm-preview {
+            display: flex;
+            gap: 0.5rem;
+            flex-wrap: wrap;
+            justify-content: center;
+        }
+        .realm-badge {
+            padding: 0.25rem 0.5rem;
+            border-radius: 0.25rem;
+            font-size: 0.8rem;
+            background: rgba(0, 0, 0, 0.3);
+        }
+    </style>
 </head>
-<body>
-    <h1>WebQuest Arena</h1>
-    <p>Landing/join page - Coming soon</p>
+<body class="text-gray-100 relative overflow-hidden">
+    <!-- Animated background stars -->
+    <div id="stars" class="fixed inset-0 pointer-events-none"></div>
+
+    <!-- Main Container -->
+    <div class="min-h-screen flex items-center justify-center p-4 relative z-10">
+        <div class="w-full max-w-md">
+            <!-- Logo/Title -->
+            <div class="text-center mb-8 float-animation">
+                <h1 class="pixel-title text-3xl sm:text-4xl text-green-400 mb-2">WEBQUEST</h1>
+                <h2 class="pixel-title text-2xl sm:text-3xl text-yellow-400">ARENA</h2>
+                <p class="text-gray-400 text-lg mt-4">Embark on your web development quest!</p>
+            </div>
+
+            <!-- Join Card -->
+            <div class="retro-card rounded-lg p-6 pulse-glow">
+                <!-- Step Indicators -->
+                <div class="flex items-center justify-center mb-6">
+                    <div id="step1Indicator" class="step-indicator active">1</div>
+                    <div id="step1Line" class="step-line mx-2"></div>
+                    <div id="step2Indicator" class="step-indicator pending">2</div>
+                    <div id="step2Line" class="step-line mx-2"></div>
+                    <div id="step3Indicator" class="step-indicator pending">3</div>
+                </div>
+
+                <!-- Step 1: Enter Room Code -->
+                <div id="step1" class="step-content">
+                    <h3 class="pixel-text text-lg text-green-400 text-center mb-4">ENTER ROOM CODE</h3>
+                    <div class="mb-4">
+                        <input type="text" id="roomCodeInput"
+                               class="retro-input room-code-input w-full text-gray-100 px-4 py-3 rounded"
+                               placeholder="XXXXXX" maxlength="6" autocomplete="off" autofocus>
+                        <p id="roomCodeError" class="text-red-400 text-sm mt-2 hidden"></p>
+                    </div>
+                    <button id="btnCheckRoom" class="retro-btn w-full bg-green-600 hover:bg-green-500 text-white text-xl px-6 py-3 rounded border-green-400">
+                        FIND QUEST
+                    </button>
+                    <p class="text-center text-gray-500 text-sm mt-4">
+                        Ask your host for the 6-character room code
+                    </p>
+                </div>
+
+                <!-- Step 2: Enter Nickname -->
+                <div id="step2" class="step-content hidden">
+                    <div id="sessionInfo" class="bg-slate-800/50 rounded p-3 mb-4 text-center">
+                        <p class="text-gray-400 text-sm">Joining quest:</p>
+                        <p id="sessionName" class="text-yellow-400 text-lg font-bold">-</p>
+                        <div id="realmPreview" class="realm-preview mt-2"></div>
+                    </div>
+
+                    <h3 class="pixel-text text-lg text-green-400 text-center mb-4">CHOOSE YOUR NAME</h3>
+                    <div class="mb-4">
+                        <input type="text" id="nicknameInput"
+                               class="retro-input w-full text-gray-100 px-4 py-3 rounded text-xl text-center"
+                               placeholder="Enter nickname..." maxlength="20" autocomplete="off">
+                        <p class="text-gray-500 text-sm mt-1 text-center">Max 20 characters</p>
+                        <p id="nicknameError" class="text-red-400 text-sm mt-2 hidden"></p>
+                    </div>
+                    <div class="flex gap-3">
+                        <button id="btnBackToRoom" class="retro-btn bg-slate-700 hover:bg-slate-600 text-white text-lg px-4 py-3 rounded border-slate-500 flex-shrink-0">
+                            BACK
+                        </button>
+                        <button id="btnConfirmNickname" class="retro-btn flex-1 bg-green-600 hover:bg-green-500 text-white text-xl px-6 py-3 rounded border-green-400">
+                            NEXT
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Step 3: Choose Avatar -->
+                <div id="step3" class="step-content hidden">
+                    <h3 class="pixel-text text-lg text-green-400 text-center mb-4">CHOOSE YOUR AVATAR</h3>
+
+                    <div class="grid grid-cols-4 gap-3 mb-6" id="avatarGrid">
+                        <!-- Avatars will be populated by JS -->
+                    </div>
+
+                    <div class="flex gap-3">
+                        <button id="btnBackToNickname" class="retro-btn bg-slate-700 hover:bg-slate-600 text-white text-lg px-4 py-3 rounded border-slate-500 flex-shrink-0">
+                            BACK
+                        </button>
+                        <button id="btnJoinGame" class="retro-btn flex-1 bg-yellow-600 hover:bg-yellow-500 text-white text-xl px-6 py-3 rounded border-yellow-400">
+                            JOIN QUEST!
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Loading State -->
+                <div id="loadingState" class="step-content hidden text-center py-8">
+                    <div class="text-4xl mb-4 animate-bounce">
+                        <span id="loadingAvatar"></span>
+                    </div>
+                    <p class="text-xl text-green-400">Entering the arena...</p>
+                    <p class="text-gray-500 mt-2">Preparing your quest...</p>
+                </div>
+            </div>
+
+            <!-- Host Link -->
+            <div class="text-center mt-6">
+                <p class="text-gray-500">Are you the host?</p>
+                <a href="/host/dashboard.html" class="text-green-400 hover:text-green-300 underline">
+                    Go to Host Dashboard
+                </a>
+            </div>
+        </div>
+    </div>
+
+    <!-- Toast Notification -->
+    <div id="toast" class="hidden fixed bottom-6 right-6 px-6 py-3 rounded-lg shadow-lg text-lg z-50 transition-all border-2"></div>
+
+    <script>
+        // Available avatars (emoji-based for pixel art feel)
+        const AVATARS = [
+            { emoji: '🧙', name: 'Wizard' },
+            { emoji: '🧝', name: 'Elf' },
+            { emoji: '🧛', name: 'Vampire' },
+            { emoji: '🧟', name: 'Zombie' },
+            { emoji: '🦸', name: 'Hero' },
+            { emoji: '🦹', name: 'Villain' },
+            { emoji: '🥷', name: 'Ninja' },
+            { emoji: '🤖', name: 'Robot' },
+            { emoji: '👽', name: 'Alien' },
+            { emoji: '🐉', name: 'Dragon' },
+            { emoji: '🦊', name: 'Fox' },
+            { emoji: '🐺', name: 'Wolf' }
+        ];
+
+        const REALM_NAMES = {
+            1: 'HTML5 Basics',
+            2: 'CSS3 Fundamentals',
+            3: 'Box Model & Layout',
+            4: 'Tailwind CSS',
+            5: 'Responsiveness',
+            6: 'JavaScript + DOM',
+            7: 'UX & SEO'
+        };
+
+        const REALM_COLORS = {
+            1: '#22c55e',
+            2: '#3b82f6',
+            3: '#a855f7',
+            4: '#eab308',
+            5: '#ef4444',
+            6: '#06b6d4',
+            7: '#f97316'
+        };
+
+        // State
+        let currentStep = 1;
+        let sessionData = null;
+        let selectedAvatar = AVATARS[0].emoji;
+
+        // DOM Elements
+        const toast = document.getElementById('toast');
+        const steps = {
+            1: document.getElementById('step1'),
+            2: document.getElementById('step2'),
+            3: document.getElementById('step3')
+        };
+        const indicators = {
+            1: document.getElementById('step1Indicator'),
+            2: document.getElementById('step2Indicator'),
+            3: document.getElementById('step3Indicator')
+        };
+        const lines = {
+            1: document.getElementById('step1Line'),
+            2: document.getElementById('step2Line')
+        };
+
+        // Initialize
+        document.addEventListener('DOMContentLoaded', () => {
+            createStars();
+            populateAvatars();
+            setupEventListeners();
+
+            // Check if coming back from lobby with error
+            const urlParams = new URLSearchParams(window.location.search);
+            const error = urlParams.get('error');
+            if (error) {
+                showToast(decodeURIComponent(error), 'error');
+                window.history.replaceState({}, '', window.location.pathname);
+            }
+        });
+
+        function createStars() {
+            const starsContainer = document.getElementById('stars');
+            for (let i = 0; i < 50; i++) {
+                const star = document.createElement('div');
+                star.className = 'star';
+                star.style.left = `${Math.random() * 100}%`;
+                star.style.top = `${Math.random() * 100}%`;
+                star.style.animationDelay = `${Math.random() * 2}s`;
+                star.style.animationDuration = `${1.5 + Math.random() * 1.5}s`;
+                starsContainer.appendChild(star);
+            }
+        }
+
+        function populateAvatars() {
+            const grid = document.getElementById('avatarGrid');
+            grid.innerHTML = AVATARS.map((avatar, index) => `
+                <div class="avatar-option ${index === 0 ? 'selected' : ''}"
+                     data-avatar="${avatar.emoji}"
+                     title="${avatar.name}"
+                     onclick="selectAvatar('${avatar.emoji}', this)">
+                    ${avatar.emoji}
+                </div>
+            `).join('');
+        }
+
+        function selectAvatar(emoji, element) {
+            selectedAvatar = emoji;
+            document.querySelectorAll('.avatar-option').forEach(el => el.classList.remove('selected'));
+            element.classList.add('selected');
+        }
+
+        function setupEventListeners() {
+            // Room code input - auto uppercase and move to next on 6 chars
+            const roomCodeInput = document.getElementById('roomCodeInput');
+            roomCodeInput.addEventListener('input', (e) => {
+                e.target.value = e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, '');
+                document.getElementById('roomCodeError').classList.add('hidden');
+                roomCodeInput.classList.remove('error');
+            });
+            roomCodeInput.addEventListener('keypress', (e) => {
+                if (e.key === 'Enter' && roomCodeInput.value.length === 6) {
+                    checkRoomCode();
+                }
+            });
+
+            // Nickname input
+            const nicknameInput = document.getElementById('nicknameInput');
+            nicknameInput.addEventListener('input', () => {
+                document.getElementById('nicknameError').classList.add('hidden');
+                nicknameInput.classList.remove('error');
+            });
+            nicknameInput.addEventListener('keypress', (e) => {
+                if (e.key === 'Enter') {
+                    confirmNickname();
+                }
+            });
+
+            // Buttons
+            document.getElementById('btnCheckRoom').addEventListener('click', checkRoomCode);
+            document.getElementById('btnBackToRoom').addEventListener('click', () => goToStep(1));
+            document.getElementById('btnConfirmNickname').addEventListener('click', confirmNickname);
+            document.getElementById('btnBackToNickname').addEventListener('click', () => goToStep(2));
+            document.getElementById('btnJoinGame').addEventListener('click', joinGame);
+        }
+
+        async function checkRoomCode() {
+            const roomCode = document.getElementById('roomCodeInput').value.trim().toUpperCase();
+            const errorEl = document.getElementById('roomCodeError');
+            const inputEl = document.getElementById('roomCodeInput');
+
+            if (roomCode.length !== 6) {
+                errorEl.textContent = 'Room code must be 6 characters';
+                errorEl.classList.remove('hidden');
+                inputEl.classList.add('error', 'shake');
+                setTimeout(() => inputEl.classList.remove('shake'), 300);
+                return;
+            }
+
+            const btn = document.getElementById('btnCheckRoom');
+            btn.disabled = true;
+            btn.textContent = 'SEARCHING...';
+
+            try {
+                // Check if session exists by attempting to get it via the host API
+                const response = await fetch(`/api/host/session/${roomCode}`);
+                const data = await response.json();
+
+                if (data.success) {
+                    sessionData = {
+                        id: data.session.id,
+                        name: data.session.name,
+                        status: data.session.status,
+                        settings: data.session.settings ? JSON.parse(data.session.settings) : {}
+                    };
+
+                    // Check if session is joinable
+                    if (sessionData.status === 'completed') {
+                        errorEl.textContent = 'This quest has already ended';
+                        errorEl.classList.remove('hidden');
+                        inputEl.classList.add('error', 'shake');
+                        setTimeout(() => inputEl.classList.remove('shake'), 300);
+                        btn.disabled = false;
+                        btn.textContent = 'FIND QUEST';
+                        return;
+                    }
+
+                    // Show session info and move to step 2
+                    document.getElementById('sessionName').textContent = sessionData.name;
+
+                    // Show realm preview
+                    const enabledRealms = sessionData.settings.enabledRealms || [1, 2, 3, 4, 5, 6, 7];
+                    const realmPreview = document.getElementById('realmPreview');
+                    realmPreview.innerHTML = enabledRealms.map(r =>
+                        `<span class="realm-badge" style="color: ${REALM_COLORS[r]}">${REALM_NAMES[r]}</span>`
+                    ).join('');
+
+                    goToStep(2);
+                    document.getElementById('nicknameInput').focus();
+                } else {
+                    errorEl.textContent = data.error || 'Quest not found. Check your room code.';
+                    errorEl.classList.remove('hidden');
+                    inputEl.classList.add('error', 'shake');
+                    setTimeout(() => inputEl.classList.remove('shake'), 300);
+                }
+            } catch (error) {
+                console.error('Error checking room:', error);
+                errorEl.textContent = 'Connection error. Please try again.';
+                errorEl.classList.remove('hidden');
+                inputEl.classList.add('error');
+            }
+
+            btn.disabled = false;
+            btn.textContent = 'FIND QUEST';
+        }
+
+        function confirmNickname() {
+            const nickname = document.getElementById('nicknameInput').value.trim();
+            const errorEl = document.getElementById('nicknameError');
+            const inputEl = document.getElementById('nicknameInput');
+
+            if (!nickname || nickname.length === 0) {
+                errorEl.textContent = 'Please enter a nickname';
+                errorEl.classList.remove('hidden');
+                inputEl.classList.add('error', 'shake');
+                setTimeout(() => inputEl.classList.remove('shake'), 300);
+                return;
+            }
+
+            if (nickname.length > 20) {
+                errorEl.textContent = 'Nickname must be 20 characters or less';
+                errorEl.classList.remove('hidden');
+                inputEl.classList.add('error', 'shake');
+                setTimeout(() => inputEl.classList.remove('shake'), 300);
+                return;
+            }
+
+            goToStep(3);
+        }
+
+        async function joinGame() {
+            const nickname = document.getElementById('nicknameInput').value.trim();
+            const btn = document.getElementById('btnJoinGame');
+
+            if (!sessionData || !nickname) {
+                showToast('Missing session or nickname', 'error');
+                return;
+            }
+
+            // Show loading state
+            document.getElementById('step3').classList.add('hidden');
+            document.getElementById('loadingState').classList.remove('hidden');
+            document.getElementById('loadingAvatar').textContent = selectedAvatar;
+
+            btn.disabled = true;
+
+            try {
+                const response = await fetch('/api/player/join', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        sessionId: sessionData.id,
+                        nickname: nickname,
+                        avatar: selectedAvatar
+                    })
+                });
+
+                const data = await response.json();
+
+                if (data.success) {
+                    // Store player data in sessionStorage for lobby
+                    sessionStorage.setItem('playerData', JSON.stringify({
+                        playerId: data.player.id,
+                        nickname: data.player.nickname,
+                        avatar: data.player.avatar,
+                        sessionId: data.session.id,
+                        sessionName: data.session.name,
+                        sessionStatus: data.session.status,
+                        sessionSettings: data.session.settings,
+                        totalQuestions: data.totalQuestions
+                    }));
+
+                    // Redirect to lobby
+                    window.location.href = '/player/lobby.html';
+                } else {
+                    // Show error and return to appropriate step
+                    document.getElementById('loadingState').classList.add('hidden');
+
+                    if (data.error.includes('nickname')) {
+                        goToStep(2);
+                        document.getElementById('nicknameError').textContent = data.error;
+                        document.getElementById('nicknameError').classList.remove('hidden');
+                        document.getElementById('nicknameInput').classList.add('error');
+                    } else {
+                        goToStep(1);
+                        showToast(data.error, 'error');
+                    }
+                }
+            } catch (error) {
+                console.error('Error joining game:', error);
+                document.getElementById('loadingState').classList.add('hidden');
+                goToStep(3);
+                showToast('Connection error. Please try again.', 'error');
+            }
+
+            btn.disabled = false;
+        }
+
+        function goToStep(step) {
+            currentStep = step;
+
+            // Hide all steps
+            Object.values(steps).forEach(s => s.classList.add('hidden'));
+            document.getElementById('loadingState').classList.add('hidden');
+
+            // Show current step
+            steps[step].classList.remove('hidden');
+
+            // Update indicators
+            for (let i = 1; i <= 3; i++) {
+                if (i < step) {
+                    indicators[i].classList.remove('active', 'pending');
+                    indicators[i].classList.add('completed');
+                    indicators[i].innerHTML = '&#10003;';
+                } else if (i === step) {
+                    indicators[i].classList.remove('completed', 'pending');
+                    indicators[i].classList.add('active');
+                    indicators[i].textContent = i;
+                } else {
+                    indicators[i].classList.remove('active', 'completed');
+                    indicators[i].classList.add('pending');
+                    indicators[i].textContent = i;
+                }
+            }
+
+            // Update lines
+            lines[1].classList.toggle('completed', step > 1);
+            lines[2].classList.toggle('completed', step > 2);
+        }
+
+        function showToast(message, type = 'info') {
+            const colors = {
+                success: 'bg-green-600 border-green-400',
+                error: 'bg-red-600 border-red-400',
+                info: 'bg-blue-600 border-blue-400'
+            };
+
+            toast.className = `fixed bottom-6 right-6 px-6 py-3 rounded-lg shadow-lg text-lg z-50 border-2 ${colors[type]} slide-in`;
+            toast.textContent = message;
+            toast.classList.remove('hidden');
+
+            setTimeout(() => {
+                toast.classList.add('hidden');
+            }, 4000);
+        }
+
+        // Make selectAvatar available globally
+        window.selectAvatar = selectAvatar;
+    </script>
 </body>
 </html>
