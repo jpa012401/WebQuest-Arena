@@ -1,7 +1,7 @@
 // Question format validation module
 // Phase 2: Question Bank - Task 4: Add validation for question formats
 
-const VALID_TYPES = ['mcq', 'truefalse', 'code', 'dragdrop', 'spoterror'];
+const VALID_TYPES = ['mcq', 'truefalse', 'code', 'dragdrop', 'spoterror', 'outputpredict', 'matching', 'multiblanks', 'visualmatch'];
 const VALID_REALMS = [1, 2, 3, 4, 5, 6, 7];
 const VALID_DIFFICULTIES = [1, 2, 3];
 
@@ -134,6 +134,66 @@ function validateQuestion(question, options = {}) {
     }
   }
 
+  // Hint validation
+  if (question.hint !== undefined && question.hint !== null) {
+    if (typeof question.hint !== 'string') {
+      errors.push('Hint must be a string');
+    } else if (question.hint.length > 500) {
+      errors.push('Hint exceeds maximum length of 500 characters');
+    }
+  }
+
+  // Hint penalty validation
+  if (question.hint_penalty !== undefined) {
+    if (!Number.isInteger(question.hint_penalty)) {
+      errors.push('Hint penalty must be an integer');
+    } else if (question.hint_penalty < 0 || question.hint_penalty > 100) {
+      errors.push('Hint penalty must be between 0 and 100 (percentage)');
+    }
+  }
+
+  // Partial credit validation
+  if (question.partial_credit !== undefined) {
+    if (typeof question.partial_credit !== 'boolean' && question.partial_credit !== 0 && question.partial_credit !== 1) {
+      errors.push('Partial credit must be a boolean');
+    }
+  }
+
+  // Multi-select validation
+  if (question.multi_select !== undefined) {
+    if (typeof question.multi_select !== 'boolean' && question.multi_select !== 0 && question.multi_select !== 1) {
+      errors.push('Multi-select must be a boolean');
+    }
+  }
+
+  // Left items validation (for matching type)
+  if (question.left_items !== undefined && question.left_items !== null) {
+    if (!Array.isArray(question.left_items)) {
+      errors.push('Left items must be an array');
+    } else {
+      const invalidItems = question.left_items.filter(
+        item => typeof item !== 'string' || item.trim().length === 0
+      );
+      if (invalidItems.length > 0) {
+        errors.push('All left items must be non-empty strings');
+      }
+    }
+  }
+
+  // Right items validation (for matching type)
+  if (question.right_items !== undefined && question.right_items !== null) {
+    if (!Array.isArray(question.right_items)) {
+      errors.push('Right items must be an array');
+    } else {
+      const invalidItems = question.right_items.filter(
+        item => typeof item !== 'string' || item.trim().length === 0
+      );
+      if (invalidItems.length > 0) {
+        errors.push('All right items must be non-empty strings');
+      }
+    }
+  }
+
   // Type-specific validation
   const typeToValidate = question.type;
   if (typeToValidate && VALID_TYPES.includes(typeToValidate)) {
@@ -174,6 +234,18 @@ function validateByType(question, isUpdate) {
       break;
     case 'spoterror':
       validateSpotError(question, errors, warnings, isUpdate);
+      break;
+    case 'outputpredict':
+      validateOutputPredict(question, errors, warnings, isUpdate);
+      break;
+    case 'matching':
+      validateMatching(question, errors, warnings, isUpdate);
+      break;
+    case 'multiblanks':
+      validateMultiBlanks(question, errors, warnings, isUpdate);
+      break;
+    case 'visualmatch':
+      validateVisualMatch(question, errors, warnings, isUpdate);
       break;
   }
 
@@ -385,6 +457,237 @@ function validateSpotError(question, errors, warnings, isUpdate) {
     } else if (lineCount > 0 && lineNum > lineCount) {
       errors.push(`Spot-error line number (${lineNum}) exceeds code snippet line count (${lineCount})`);
     }
+  }
+}
+
+/**
+ * Validate Output Prediction question format
+ * Player predicts console output from code snippet
+ */
+function validateOutputPredict(question, errors, warnings, isUpdate) {
+  // Output prediction requires a code_snippet
+  if (question.code_snippet !== undefined) {
+    if (typeof question.code_snippet !== 'string') {
+      errors.push('Code snippet must be a string');
+      return;
+    }
+
+    if (question.code_snippet.trim().length === 0) {
+      errors.push('Output prediction questions require a non-empty code snippet');
+    }
+  } else if (!isUpdate) {
+    errors.push('Output prediction questions require a code_snippet');
+  }
+
+  // Options are required (possible outputs to choose from)
+  if (question.options !== undefined) {
+    if (!Array.isArray(question.options)) {
+      errors.push('Output prediction options must be an array');
+      return;
+    }
+
+    if (question.options.length < 2) {
+      errors.push('Output prediction must have at least 2 options');
+    } else if (question.options.length > 6) {
+      errors.push('Output prediction cannot have more than 6 options');
+    }
+
+    // Check all options are non-empty strings
+    const invalidOptions = question.options.filter(
+      opt => typeof opt !== 'string' || opt.trim().length === 0
+    );
+    if (invalidOptions.length > 0) {
+      errors.push('All output prediction options must be non-empty strings');
+    }
+
+    // Verify correct_answer is one of the options
+    if (question.correct_answer && question.options.length > 0) {
+      const normalizedOptions = question.options.map(o => o.trim());
+      const normalizedAnswer = question.correct_answer.trim();
+      if (!normalizedOptions.includes(normalizedAnswer)) {
+        errors.push('Correct answer must be one of the provided options');
+      }
+    }
+  } else if (!isUpdate) {
+    errors.push('Output prediction questions require options');
+  }
+}
+
+/**
+ * Validate Matching Pairs question format
+ * Player matches left items to right items
+ */
+function validateMatching(question, errors, warnings, isUpdate) {
+  // Matching requires left_items and right_items
+  if (question.left_items !== undefined) {
+    if (!Array.isArray(question.left_items)) {
+      errors.push('Left items must be an array');
+    } else {
+      if (question.left_items.length < 2) {
+        errors.push('Matching must have at least 2 left items');
+      } else if (question.left_items.length > 8) {
+        errors.push('Matching cannot have more than 8 left items');
+      }
+
+      const invalidItems = question.left_items.filter(
+        item => typeof item !== 'string' || item.trim().length === 0
+      );
+      if (invalidItems.length > 0) {
+        errors.push('All left items must be non-empty strings');
+      }
+    }
+  } else if (!isUpdate) {
+    errors.push('Matching questions require left_items');
+  }
+
+  if (question.right_items !== undefined) {
+    if (!Array.isArray(question.right_items)) {
+      errors.push('Right items must be an array');
+    } else {
+      if (question.right_items.length < 2) {
+        errors.push('Matching must have at least 2 right items');
+      } else if (question.right_items.length > 8) {
+        errors.push('Matching cannot have more than 8 right items');
+      }
+
+      const invalidItems = question.right_items.filter(
+        item => typeof item !== 'string' || item.trim().length === 0
+      );
+      if (invalidItems.length > 0) {
+        errors.push('All right items must be non-empty strings');
+      }
+    }
+  } else if (!isUpdate) {
+    errors.push('Matching questions require right_items');
+  }
+
+  // Validate that left and right have the same number of items
+  if (question.left_items && question.right_items &&
+      Array.isArray(question.left_items) && Array.isArray(question.right_items)) {
+    if (question.left_items.length !== question.right_items.length) {
+      errors.push('Matching questions must have equal number of left and right items');
+    }
+  }
+
+  // Correct answer should be comma-separated pairs (e.g., "0-2,1-0,2-1")
+  if (question.correct_answer !== undefined) {
+    const pairPattern = /^(\d+-\d+)(,\d+-\d+)*$/;
+    if (!pairPattern.test(question.correct_answer.replace(/\s/g, ''))) {
+      errors.push('Matching correct answer must be comma-separated pairs (e.g., "0-2,1-0,2-1")');
+    } else if (question.left_items && Array.isArray(question.left_items)) {
+      // Validate pair indices
+      const pairs = question.correct_answer.replace(/\s/g, '').split(',');
+      const leftIndices = new Set();
+      for (const pair of pairs) {
+        const [leftIdx, rightIdx] = pair.split('-').map(Number);
+        if (leftIdx >= question.left_items.length) {
+          errors.push(`Invalid left index ${leftIdx} in matching answer`);
+        }
+        if (question.right_items && rightIdx >= question.right_items.length) {
+          errors.push(`Invalid right index ${rightIdx} in matching answer`);
+        }
+        if (leftIndices.has(leftIdx)) {
+          warnings.push(`Left item ${leftIdx} is matched multiple times`);
+        }
+        leftIndices.add(leftIdx);
+      }
+    }
+  }
+}
+
+/**
+ * Validate Multi-Blanks question format
+ * Player fills in multiple blanks in code
+ */
+function validateMultiBlanks(question, errors, warnings, isUpdate) {
+  // Multi-blanks requires a code_snippet with multiple blanks
+  if (question.code_snippet !== undefined) {
+    if (typeof question.code_snippet !== 'string') {
+      errors.push('Code snippet must be a string');
+      return;
+    }
+
+    if (question.code_snippet.trim().length === 0) {
+      errors.push('Multi-blanks questions require a non-empty code snippet');
+    }
+
+    // Check for placeholder blanks (______)
+    const blankPattern = /_{3,}/g;
+    const blanks = question.code_snippet.match(blankPattern);
+
+    if (!blanks || blanks.length < 2) {
+      errors.push('Multi-blanks questions must have at least 2 blanks (using ______)');
+    }
+
+    // Check if correct_answer has matching number of parts
+    if (blanks && question.correct_answer) {
+      const answerParts = question.correct_answer.split(',').map(a => a.trim());
+      if (answerParts.length !== blanks.length) {
+        errors.push(`Multi-blanks has ${blanks.length} blanks but correct answer has ${answerParts.length} parts`);
+      }
+    }
+  } else if (!isUpdate) {
+    errors.push('Multi-blanks questions require a code_snippet');
+  }
+
+  // Multi-blanks supports partial credit
+  if (question.partial_credit === undefined && !isUpdate) {
+    warnings.push('Consider enabling partial_credit for multi-blanks questions');
+  }
+}
+
+/**
+ * Validate Visual Match question format
+ * Player matches CSS code to visual output
+ */
+function validateVisualMatch(question, errors, warnings, isUpdate) {
+  // Visual match requires options (CSS code snippets)
+  if (question.options !== undefined) {
+    if (!Array.isArray(question.options)) {
+      errors.push('Visual match options must be an array');
+      return;
+    }
+
+    if (question.options.length < 2) {
+      errors.push('Visual match must have at least 2 options');
+    } else if (question.options.length > 4) {
+      errors.push('Visual match cannot have more than 4 options');
+    }
+
+    // Check all options are non-empty strings (CSS code)
+    const invalidOptions = question.options.filter(
+      opt => typeof opt !== 'string' || opt.trim().length === 0
+    );
+    if (invalidOptions.length > 0) {
+      errors.push('All visual match options must be non-empty CSS code strings');
+    }
+
+    // Verify correct_answer is one of the options
+    if (question.correct_answer && question.options.length > 0) {
+      const normalizedOptions = question.options.map(o => o.trim());
+      const normalizedAnswer = question.correct_answer.trim();
+      if (!normalizedOptions.includes(normalizedAnswer)) {
+        errors.push('Correct answer must be one of the provided options');
+      }
+    }
+  } else if (!isUpdate) {
+    errors.push('Visual match questions require options');
+  }
+
+  // Visual match should have a description of what visual to achieve
+  if (!question.question || question.question.trim().length === 0) {
+    if (!isUpdate) {
+      errors.push('Visual match questions require a description of the target visual');
+    }
+  }
+
+  // Code snippet can be used for base HTML structure
+  if (question.code_snippet !== undefined && question.code_snippet !== null) {
+    if (typeof question.code_snippet !== 'string') {
+      errors.push('Code snippet must be a string');
+    }
+  } else {
+    warnings.push('Visual match questions typically include a base HTML code_snippet');
   }
 }
 
