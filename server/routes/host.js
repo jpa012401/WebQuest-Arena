@@ -92,6 +92,25 @@ router.get('/sessions', (req, res) => {
   }
 });
 
+// DELETE /api/host/sessions - Delete all sessions
+router.delete('/sessions', (req, res) => {
+  try {
+    const allSessions = sessions.getAll();
+    let deletedCount = 0;
+    for (const session of allSessions) {
+      sessions.delete(session.id);
+      deletedCount++;
+    }
+    res.json({
+      success: true,
+      message: `Deleted ${deletedCount} session(s)`
+    });
+  } catch (error) {
+    console.error('Error deleting all sessions:', error);
+    res.status(500).json({ error: 'Failed to delete sessions' });
+  }
+});
+
 // PUT /api/host/session/:id - Update session (start/pause/resume/end)
 router.put('/session/:id', (req, res) => {
   try {
