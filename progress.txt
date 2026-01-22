@@ -276,3 +276,68 @@ Step 3: Enhanced Existing Types - Partial credit scoring system
 
 ### Next Step:
 Step 3b: Improved drag & drop with HTML5 API + touch support
+
+---
+
+## 2026-01-22 - Step 3b: Improved Drag & Drop Complete
+
+### Completed Tasks:
+
+1. **CSS Styles for Drag States** (`public/player/game.html`)
+   - Added `.dragging` class for items being dragged (opacity, blue border)
+   - Added `.drag-over` class for drop targets (green border, scale effect)
+   - Added `.drag-focused` class for keyboard-focused items (yellow outline)
+   - Added `.drag-handle` class with grab cursor styling
+
+2. **HTML5 Drag and Drop API** (`public/player/game.html`)
+   - Added `draggable="true"` attribute to drag items
+   - Implemented `dragstart`, `dragend`, `dragover`, `dragenter`, `dragleave`, `drop` event handlers
+   - Items visually indicate drag state and valid drop targets
+   - Reordering works by dragging items to new positions
+
+3. **Touch Support for Mobile** (`public/player/game.html`)
+   - Added `touchstart`, `touchmove`, `touchend` event handlers
+   - Touch dragging initiated from drag handle element (☰ icon)
+   - Items under touch point highlighted as drop targets
+   - Smooth reordering on touch release
+
+4. **Keyboard Navigation** (`public/player/game.html`)
+   - Items are focusable with `tabindex="0"`
+   - Arrow Up/Down (or j/k vim-style) to navigate between items
+   - Shift+Arrow or Alt+Arrow to move focused item up/down
+   - Space/Enter to toggle selection state
+   - Focus indicators with yellow outline
+
+5. **Accessibility Improvements**
+   - Added `role="listbox"` to container and `role="option"` to items
+   - Added `aria-label` attributes with item position and content
+   - ARIA labels update when items are reordered
+   - Screen reader announces current position
+
+6. **Visual Feedback After Submission**
+   - Correct items marked with green border
+   - Wrong items marked with red border
+   - Shows correct position indicator for misplaced items (e.g., "should be #3")
+   - Drag functionality disabled after answering
+
+### UI/UX Features:
+- Drag handle icon (☰) on left side for intuitive drag initiation
+- Up/Down buttons preserved for users who prefer button controls
+- Visual feedback during drag operations (opacity, colors)
+- Keyboard-only users can fully interact without mouse/touch
+- Mobile users can touch-drag items or use buttons
+
+### Technical Details:
+- State managed via `dragDropState` object
+- HTML5 Drag and Drop events with `dataTransfer` for cross-browser support
+- Touch events with `passive: false` for scroll prevention during drag
+- Focus management maintains keyboard navigation flow
+
+### Verification:
+- `game.html` JavaScript passes syntax check
+- `gameSocket.js` passes Node.js syntax check
+- `questions.json` is valid JSON
+- All existing dragdrop questions work with new implementation
+
+### Next Step:
+Step 3c: Multi-select spot error support
