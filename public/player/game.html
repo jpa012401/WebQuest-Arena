@@ -597,11 +597,142 @@
             background: rgba(100, 100, 100, 0.2) !important;
             border-color: #4b5563 !important;
         }
+
+        /* =============================================
+           ACCESSIBILITY STYLES
+           ============================================= */
+
+        /* Enhanced focus indicators for keyboard navigation */
+        .answer-option:focus {
+            outline: 3px solid #facc15;
+            outline-offset: 2px;
+            box-shadow: 0 0 0 6px rgba(250, 204, 21, 0.25);
+        }
+        .answer-option:focus:not(:focus-visible) {
+            outline: none;
+            box-shadow: none;
+        }
+        .answer-option:focus-visible {
+            outline: 3px solid #facc15;
+            outline-offset: 2px;
+            box-shadow: 0 0 0 6px rgba(250, 204, 21, 0.25);
+        }
+
+        /* Focus styles for buttons */
+        .retro-btn:focus {
+            outline: 3px solid #facc15;
+            outline-offset: 2px;
+        }
+        .retro-btn:focus:not(:focus-visible) {
+            outline: none;
+        }
+        .retro-btn:focus-visible {
+            outline: 3px solid #facc15;
+            outline-offset: 2px;
+        }
+
+        /* Focus styles for inputs */
+        input:focus, textarea:focus {
+            outline: 3px solid #60a5fa;
+            outline-offset: 1px;
+        }
+
+        /* Keyboard shortcut hint styling */
+        .keyboard-shortcut-hint {
+            opacity: 0.7;
+            font-family: var(--retro-font);
+        }
+
+        /* Screen reader only class */
+        .sr-only {
+            position: absolute;
+            width: 1px;
+            height: 1px;
+            padding: 0;
+            margin: -1px;
+            overflow: hidden;
+            clip: rect(0, 0, 0, 0);
+            white-space: nowrap;
+            border: 0;
+        }
+
+        /* Skip link for keyboard users */
+        .skip-link {
+            position: absolute;
+            top: -40px;
+            left: 0;
+            background: #1e293b;
+            color: #facc15;
+            padding: 8px 16px;
+            z-index: 100;
+            text-decoration: none;
+            border: 2px solid #facc15;
+        }
+        .skip-link:focus {
+            top: 0;
+        }
+
+        /* Reduced motion preferences */
+        @media (prefers-reduced-motion: reduce) {
+            *,
+            *::before,
+            *::after {
+                animation-duration: 0.01ms !important;
+                animation-iteration-count: 1 !important;
+                transition-duration: 0.01ms !important;
+                scroll-behavior: auto !important;
+            }
+            .star {
+                animation: none !important;
+            }
+            .xp-float {
+                animation: none !important;
+                opacity: 1 !important;
+            }
+            .streak-fire {
+                animation: none !important;
+            }
+            .slide-in, .slide-up, .pop-in, .shake {
+                animation: none !important;
+            }
+            .countdown-pulse {
+                animation: none !important;
+            }
+            .level-progress-bar::after {
+                animation: none !important;
+            }
+        }
+
+        /* High contrast mode support */
+        @media (prefers-contrast: high) {
+            .answer-option {
+                border-width: 4px;
+            }
+            .answer-option.selected {
+                border-color: #fff;
+                background: rgba(255, 255, 255, 0.2);
+            }
+            .answer-option.correct {
+                background: rgba(34, 197, 94, 0.4) !important;
+            }
+            .answer-option.wrong {
+                background: rgba(239, 68, 68, 0.4) !important;
+            }
+            .retro-btn {
+                border-width: 4px;
+            }
+        }
     </style>
 </head>
 <body class="text-gray-100 relative overflow-x-hidden">
+    <!-- Skip link for keyboard navigation -->
+    <a href="#questionCard" class="skip-link">Skip to question</a>
+
+    <!-- Screen reader announcements region -->
+    <div id="sr-announcer" aria-live="polite" aria-atomic="true" class="sr-only"></div>
+
     <!-- Animated background stars -->
-    <div id="stars" class="fixed inset-0 pointer-events-none z-0"></div>
+    <div id="stars" class="fixed inset-0 pointer-events-none z-0" aria-hidden="true"></div>
 
     <!-- Paused Overlay -->
     <div id="pausedOverlay" class="overlay hidden">
@@ -831,14 +962,16 @@
                         </div>
 
                         <!-- True/False Options -->
-                        <div id="tfOptions" class="hidden grid grid-cols-2 gap-4">
-                            <button class="answer-option rounded-lg p-6 text-center text-xl" data-answer="True">
-                                <span class="text-4xl block mb-2">✓</span>
-                                TRUE
+                        <div id="tfOptions" class="hidden grid grid-cols-2 gap-4" role="radiogroup" aria-label="True or False">
+                            <button class="answer-option rounded-lg p-6 text-center text-xl" data-answer="True"
+                                    role="radio" aria-checked="false" aria-label="True. Press T to select.">
+                                <span class="text-4xl block mb-2" aria-hidden="true">✓</span>
+                                TRUE <span class="keyboard-shortcut-hint text-xs text-gray-500 ml-1">(T)</span>
                             </button>
-                            <button class="answer-option rounded-lg p-6 text-center text-xl" data-answer="False">
-                                <span class="text-4xl block mb-2">✗</span>
-                                FALSE
+                            <button class="answer-option rounded-lg p-6 text-center text-xl" data-answer="False"
+                                    role="radio" aria-checked="false" aria-label="False. Press F to select.">
+                                <span class="text-4xl block mb-2" aria-hidden="true">✗</span>
+                                FALSE <span class="keyboard-shortcut-hint text-xs text-gray-500 ml-1">(F)</span>
                             </button>
                         </div>
 
@@ -969,6 +1102,20 @@
                                 NEXT
                             </button>
                         </div>
+                    </div>
+
+                    <!-- Keyboard shortcuts hint (hidden on mobile, visible on desktop) -->
+                    <div id="keyboardHints" class="hidden sm:block mt-4 pt-3 border-t border-slate-600">
+                        <p class="text-xs text-gray-500 text-center">
+                            <span class="keyboard-shortcut-hint">⌨️ Keyboard:</span>
+                            <span class="ml-2">1-9 or A-F to select</span>
+                            <span class="mx-2">•</span>
+                            <span>Enter to submit</span>
+                            <span class="mx-2">•</span>
+                            <span>Space for next</span>
+                            <span class="mx-2">•</span>
+                            <span>H for hint</span>
+                        </p>
                     </div>
                 </div>
 
@@ -1197,6 +1344,9 @@
             document.getElementById('btnTimeFreeze').addEventListener('click', usePowerupTimeFreeze);
             document.getElementById('btnFiftyFifty').addEventListener('click', usePowerupFiftyFifty);
             document.getElementById('btnSkip').addEventListener('click', usePowerupSkip);
+
+            // Global keyboard navigation for accessibility
+            document.addEventListener('keydown', handleGlobalKeydown);
         }
 
         // =============================================
@@ -1717,12 +1867,19 @@
         function renderMcqOptions(question) {
             const container = document.getElementById('mcqOptions');
             container.classList.remove('hidden');
+            container.setAttribute('role', 'radiogroup');
+            container.setAttribute('aria-label', 'Answer options');
 
             const options = typeof question.options === 'string' ? JSON.parse(question.options) : question.options;
 
             container.innerHTML = options.map((option, index) => `
-                <div class="answer-option rounded-lg p-4 flex items-center gap-4" data-answer="${escapeHtml(option)}">
-                    <span class="w-8 h-8 flex items-center justify-center bg-slate-600 rounded text-sm font-bold">
+                <div class="answer-option rounded-lg p-4 flex items-center gap-4"
+                     data-answer="${escapeHtml(option)}"
+                     role="radio"
+                     aria-checked="false"
+                     aria-label="Option ${String.fromCharCode(65 + index)}: ${escapeHtml(option)}. Press ${String.fromCharCode(65 + index)} or ${index + 1} to select."
+                     tabindex="0">
+                    <span class="w-8 h-8 flex items-center justify-center bg-slate-600 rounded text-sm font-bold keyboard-hint" aria-hidden="true">
                         ${String.fromCharCode(65 + index)}
                     </span>
                     <span class="flex-1 text-lg">${escapeHtml(option)}</span>
@@ -1734,6 +1891,14 @@
                 option.addEventListener('click', () => {
                     if (answered) return;
                     selectAnswer(option.dataset.answer, option);
+                });
+                // Add keyboard handler for Enter/Space on focused option
+                option.addEventListener('keydown', (e) => {
+                    if (answered) return;
+                    if (e.key === 'Enter' || e.key === ' ') {
+                        e.preventDefault();
+                        selectAnswer(option.dataset.answer, option);
+                    }
                 });
             });
         }
@@ -1790,10 +1955,19 @@
                 statusEl.classList.add('hidden');
             }
 
+            // Set ARIA role for the container
+            linesContainer.setAttribute('role', isMultiSelect ? 'group' : 'radiogroup');
+            linesContainer.setAttribute('aria-label', isMultiSelect ? 'Code lines with errors to select' : 'Code lines - select the error line');
+
             linesContainer.innerHTML = codeLines.map((line, index) => `
-                <div class="answer-option rounded p-2 font-mono text-sm flex items-center gap-2" data-answer="${index + 1}">
-                    <span class="line-number w-6 text-gray-500">${index + 1}</span>
-                    ${isMultiSelect ? `<span class="multi-select-indicator w-5 h-5 flex items-center justify-center border border-gray-500 rounded mr-1 text-xs"></span>` : ''}
+                <div class="answer-option rounded p-2 font-mono text-sm flex items-center gap-2"
+                     data-answer="${index + 1}"
+                     role="${isMultiSelect ? 'checkbox' : 'radio'}"
+                     aria-checked="false"
+                     aria-label="Line ${index + 1}: ${escapeHtml(line) || 'empty line'}. Press ${index + 1} to ${isMultiSelect ? 'toggle' : 'select'}."
+                     tabindex="0">
+                    <span class="line-number w-6 text-gray-500" aria-hidden="true">${index + 1}</span>
+                    ${isMultiSelect ? `<span class="multi-select-indicator w-5 h-5 flex items-center justify-center border border-gray-500 rounded mr-1 text-xs" aria-hidden="true"></span>` : ''}
                     <code class="flex-1">${escapeHtml(line) || ' '}</code>
                 </div>
             `).join('');
@@ -1810,6 +1984,18 @@
                         selectAnswer(option.dataset.answer, option);
                     }
                 });
+                // Add keyboard handler
+                option.addEventListener('keydown', (e) => {
+                    if (answered) return;
+                    if (e.key === 'Enter' || e.key === ' ') {
+                        e.preventDefault();
+                        if (spotErrorState.multiSelect) {
+                            toggleSpotErrorLine(option);
+                        } else {
+                            selectAnswer(option.dataset.answer, option);
+                        }
+                    }
+                });
             });
         }
 
@@ -1821,12 +2007,16 @@
                 // Deselect
                 spotErrorState.selectedLines.delete(lineNum);
                 element.classList.remove('selected');
+                element.setAttribute('aria-checked', 'false');
                 if (indicator) indicator.textContent = '';
+                announceToScreenReader(`Line ${lineNum} deselected`);
             } else {
                 // Select
                 spotErrorState.selectedLines.add(lineNum);
                 element.classList.add('selected');
+                element.setAttribute('aria-checked', 'true');
                 if (indicator) indicator.textContent = '✓';
+                announceToScreenReader(`Line ${lineNum} selected`);
             }
 
             // Update status text
@@ -2200,23 +2390,38 @@
             container.classList.remove('hidden');
 
             const itemsContainer = document.getElementById('outputPredictItems');
+            itemsContainer.setAttribute('role', 'radiogroup');
+            itemsContainer.setAttribute('aria-label', 'Console output options');
+
             const options = typeof question.options === 'string' ? JSON.parse(question.options) : question.options;
 
             // Render options with console-style output display
             itemsContainer.innerHTML = options.map((option, index) => `
-                <div class="answer-option rounded-lg p-4 flex items-center gap-4" data-answer="${escapeHtml(option)}">
-                    <span class="w-8 h-8 flex items-center justify-center bg-slate-600 rounded text-sm font-bold">
+                <div class="answer-option rounded-lg p-4 flex items-center gap-4"
+                     data-answer="${escapeHtml(option)}"
+                     role="radio"
+                     aria-checked="false"
+                     aria-label="Option ${String.fromCharCode(65 + index)}: ${escapeHtml(option)}. Press ${String.fromCharCode(65 + index)} or ${index + 1} to select."
+                     tabindex="0">
+                    <span class="w-8 h-8 flex items-center justify-center bg-slate-600 rounded text-sm font-bold keyboard-hint" aria-hidden="true">
                         ${String.fromCharCode(65 + index)}
                     </span>
                     <code class="flex-1 text-lg font-mono text-cyan-300 bg-slate-900/50 px-3 py-1 rounded">${escapeHtml(option)}</code>
                 </div>
             `).join('');
 
-            // Add click handlers
+            // Add click and keyboard handlers
             itemsContainer.querySelectorAll('.answer-option').forEach(option => {
                 option.addEventListener('click', () => {
                     if (answered) return;
                     selectAnswer(option.dataset.answer, option);
+                });
+                option.addEventListener('keydown', (e) => {
+                    if (answered) return;
+                    if (e.key === 'Enter' || e.key === ' ') {
+                        e.preventDefault();
+                        selectAnswer(option.dataset.answer, option);
+                    }
                 });
             });
         }
@@ -2589,10 +2794,229 @@
             const container = element.parentElement;
             container.querySelectorAll('.answer-option').forEach(opt => {
                 opt.classList.remove('selected');
+                // Update ARIA checked state for radio groups
+                if (opt.hasAttribute('aria-checked')) {
+                    opt.setAttribute('aria-checked', 'false');
+                }
             });
 
             // Mark selected
             element.classList.add('selected');
+            // Update ARIA checked state
+            if (element.hasAttribute('aria-checked')) {
+                element.setAttribute('aria-checked', 'true');
+            }
+
+            // Announce selection to screen readers
+            announceToScreenReader(`Selected: ${answer}`);
+        }
+
+        // Screen reader announcement utility
+        function announceToScreenReader(message) {
+            let announcer = document.getElementById('sr-announcer');
+            if (!announcer) {
+                announcer = document.createElement('div');
+                announcer.id = 'sr-announcer';
+                announcer.setAttribute('aria-live', 'polite');
+                announcer.setAttribute('aria-atomic', 'true');
+                announcer.className = 'sr-only';
+                announcer.style.cssText = 'position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0;';
+                document.body.appendChild(announcer);
+            }
+            // Clear and set message (needs delay for screen readers to pick up change)
+            announcer.textContent = '';
+            setTimeout(() => {
+                announcer.textContent = message;
+            }, 100);
+        }
+
+        // =============================================
+        // KEYBOARD NAVIGATION (Accessibility)
+        // =============================================
+        function handleGlobalKeydown(e) {
+            // Ignore if typing in an input field (except for Enter/Escape)
+            const isInputFocused = document.activeElement.tagName === 'INPUT' ||
+                                   document.activeElement.tagName === 'TEXTAREA';
+
+            // Check for overlays that should block keyboard input
+            const pausedOverlay = document.getElementById('pausedOverlay');
+            const reconnectingOverlay = document.getElementById('reconnectingOverlay');
+            const questCompleteOverlay = document.getElementById('questCompleteOverlay');
+            const realmCompleteOverlay = document.getElementById('realmCompleteOverlay');
+
+            if (!pausedOverlay.classList.contains('hidden') ||
+                !reconnectingOverlay.classList.contains('hidden') ||
+                !questCompleteOverlay.classList.contains('hidden') ||
+                !realmCompleteOverlay.classList.contains('hidden')) {
+                return; // Block keyboard shortcuts during overlays
+            }
+
+            // Get current question for context
+            const question = questions[currentQuestionIndex];
+            if (!question) return;
+
+            const key = e.key.toLowerCase();
+            const keyCode = e.keyCode || e.which;
+
+            // === Enter key handling ===
+            if (e.key === 'Enter') {
+                if (isInputFocused && question.type !== 'code' && question.type !== 'multiblanks') {
+                    return; // Let native behavior work for non-answer inputs
+                }
+
+                e.preventDefault();
+
+                if (answered) {
+                    // Move to next question
+                    const nextBtn = document.getElementById('btnNext');
+                    if (!nextBtn.classList.contains('hidden')) {
+                        nextBtn.click();
+                    }
+                } else if (selectedAnswer !== null) {
+                    // Submit the answer
+                    submitAnswer();
+                }
+                return;
+            }
+
+            // === Space key for next question (when answered) ===
+            if (e.key === ' ' && answered && !isInputFocused) {
+                e.preventDefault();
+                const nextBtn = document.getElementById('btnNext');
+                if (!nextBtn.classList.contains('hidden')) {
+                    nextBtn.click();
+                }
+                return;
+            }
+
+            // Don't process option selection if already answered or in input
+            if (answered || isInputFocused) return;
+
+            // === Number keys 1-9 for option selection ===
+            if (keyCode >= 49 && keyCode <= 57) { // Keys 1-9
+                const optionIndex = keyCode - 49; // 0-based index
+                handleKeyboardOptionSelect(question, optionIndex);
+                return;
+            }
+
+            // === Letter keys A-F for MCQ-style options ===
+            if (key >= 'a' && key <= 'f') {
+                const optionIndex = key.charCodeAt(0) - 97; // 0-based index (a=0, b=1, etc.)
+                handleKeyboardOptionSelect(question, optionIndex);
+                return;
+            }
+
+            // === T and F for True/False questions ===
+            if (question.type === 'truefalse') {
+                if (key === 't') {
+                    const trueBtn = document.querySelector('#tfOptions .answer-option[data-answer="True"]');
+                    if (trueBtn && !trueBtn.classList.contains('disabled')) {
+                        selectAnswer('True', trueBtn);
+                    }
+                    return;
+                }
+                if (key === 'f') {
+                    const falseBtn = document.querySelector('#tfOptions .answer-option[data-answer="False"]');
+                    if (falseBtn && !falseBtn.classList.contains('disabled')) {
+                        selectAnswer('False', falseBtn);
+                    }
+                    return;
+                }
+            }
+
+            // === Arrow keys for drag-drop navigation ===
+            if (question.type === 'dragdrop' && (e.key === 'ArrowUp' || e.key === 'ArrowDown')) {
+                // Let the existing drag-drop keyboard handler take care of this
+                return;
+            }
+
+            // === H key for hint ===
+            if (key === 'h') {
+                const hintBtn = document.getElementById('btnHint');
+                if (!hintBtn.classList.contains('hidden') && !hintBtn.disabled) {
+                    e.preventDefault();
+                    hintBtn.click();
+                }
+                return;
+            }
+        }
+
+        function handleKeyboardOptionSelect(question, optionIndex) {
+            let options = [];
+            let container = null;
+
+            switch (question.type) {
+                case 'mcq':
+                    container = document.getElementById('mcqOptions');
+                    options = container.querySelectorAll('.answer-option:not(.option-eliminated)');
+                    break;
+
+                case 'truefalse':
+                    container = document.getElementById('tfOptions');
+                    options = container.querySelectorAll('.answer-option');
+                    break;
+
+                case 'outputpredict':
+                    container = document.getElementById('outputPredictItems');
+                    options = container.querySelectorAll('.answer-option:not(.option-eliminated)');
+                    break;
+
+                case 'visualmatch':
+                    container = document.getElementById('visualMatchItems');
+                    options = container.querySelectorAll('.visual-match-card:not(.option-eliminated)');
+                    break;
+
+                case 'spoterror':
+                    // For spot error, number keys select line numbers directly
+                    const linesContainer = document.getElementById('spotErrorLines');
+                    const lines = linesContainer.querySelectorAll('.answer-option');
+                    // optionIndex is already 0-based, but line numbers are displayed as 1-based
+                    if (optionIndex < lines.length) {
+                        const targetLine = lines[optionIndex];
+                        if (spotErrorState.multiSelect) {
+                            toggleSpotErrorLine(targetLine);
+                        } else {
+                            selectAnswer(targetLine.dataset.answer, targetLine);
+                        }
+                    }
+                    return;
+
+                case 'matching':
+                    // For matching, use number keys for left items, letter keys for right items
+                    // This is handled separately in the matching flow
+                    handleMatchingKeyboardSelect(optionIndex);
+                    return;
+
+                default:
+                    return; // Don't handle keyboard for other types
+            }
+
+            if (options.length > 0 && optionIndex < options.length) {
+                const option = options[optionIndex];
+                if (!option.classList.contains('disabled') && !option.classList.contains('option-eliminated')) {
+                    if (question.type === 'visualmatch') {
+                        // Visual match cards have a different click handler
+                        option.click();
+                    } else {
+                        selectAnswer(option.dataset.answer, option);
+                    }
+                }
+            }
+        }
+
+        function handleMatchingKeyboardSelect(optionIndex) {
+            // For matching pairs, number keys select left items, letters A-D select right items
+            // This integrates with the existing matching state
+            const leftItems = document.querySelectorAll('#matchingPairsLeft .matching-left-item');
+            const rightItems = document.querySelectorAll('#matchingPairsRight .matching-right-item');
+
+            // If using number key (0-3 for items 1-4), select left item
+            if (optionIndex < leftItems.length) {
+                const leftItem = leftItems[optionIndex];
+                if (!leftItem.classList.contains('matched')) {
+                    handleMatchingLeftClick(leftItem);
+                }
+            }
         }
 
         // =============================================
@@ -3096,6 +3520,17 @@
             }
 
             feedbackExplanation.textContent = question.explanation || '';
+
+            // Announce feedback to screen readers
+            let announcement = '';
+            if (isCorrect) {
+                announcement = `Correct! You earned ${response.xpEarned} XP. Press Enter or Space for next question.`;
+            } else if (response.isPartiallyCorrect) {
+                announcement = `Partially correct. ${response.correctCount} of ${response.totalCount} correct. You earned ${response.xpEarned} XP. The correct answer was ${question.correct_answer}. Press Enter or Space for next question.`;
+            } else {
+                announcement = `Incorrect. The correct answer was ${question.correct_answer}. Press Enter or Space for next question.`;
+            }
+            announceToScreenReader(announcement);
 
             // Mark correct/wrong options visually
             if (question.type === 'mcq' || question.type === 'truefalse' || question.type === 'outputpredict' || question.type === 'visualmatch') {
