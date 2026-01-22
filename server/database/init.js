@@ -110,6 +110,20 @@ function initializeDatabase() {
     CREATE INDEX IF NOT EXISTS idx_answers_question ON answers(question_id);
     CREATE INDEX IF NOT EXISTS idx_questions_realm ON questions(realm);
     CREATE INDEX IF NOT EXISTS idx_player_badges_player ON player_badges(player_id);
+
+    -- Performance optimization indexes (Phase 8)
+    -- Index for analytics time-based queries
+    CREATE INDEX IF NOT EXISTS idx_answers_session_time ON answers(session_id, answered_at);
+    CREATE INDEX IF NOT EXISTS idx_answers_player_time ON answers(player_id, answered_at);
+
+    -- Index for question loading by realm with preset filter
+    CREATE INDEX IF NOT EXISTS idx_questions_realm_preset ON questions(realm, is_preset);
+
+    -- Index for leaderboard queries (descending XP sort)
+    CREATE INDEX IF NOT EXISTS idx_players_leaderboard ON players(session_id, total_xp DESC);
+
+    -- Index for player status queries
+    CREATE INDEX IF NOT EXISTS idx_players_status ON players(session_id, status);
   `);
 
   // Seed preset badges

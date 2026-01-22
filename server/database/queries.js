@@ -524,6 +524,104 @@ const analytics = {
     };
   },
 
+  /**
+   * Batch fetch player stats for all players in a session
+   * Performance optimization to avoid N+1 queries
+   * @param {string} sessionId - Session ID
+   * @returns {Map} Map of playerId -> stats object
+   */
+  getBatchPlayerStats: (sessionId) => {
+    const db = getDb();
+
+    // Single query for all answer stats grouped by player
+    const allAnswerStats = db.prepare(`
+      SELECT
+        a.player_id,
+        COUNT(*) as total_answers,
+        SUM(CASE WHEN a.is_correct THEN 1 ELSE 0 END) as correct_answers,
+        SUM(a.xp_earned) as total_xp_earned,
+        AVG(a.time_taken) as avg_time
+      FROM answers a
+      WHERE a.session_id = ?
+      GROUP BY a.player_id
+    `).all(sessionId);
+
+    // Single query for all realm stats grouped by player
+    const allRealmStats = db.prepare(`
+      SELECT
+        a.player_id,
+        q.realm,
+        COUNT(a.id) as total,
+        SUM(CASE WHEN a.is_correct THEN 1 ELSE 0 END) as correct
+      FROM answers a
+      JOIN questions q ON a.question_id = q.id
+      WHERE a.session_id = ?
+      GROUP BY a.player_id, q.realm
+      ORDER BY a.player_id, q.realm
+    `).all(sessionId);
+
+    // Single query for all badges grouped by player
+    const allBadges = db.prepare(`
+      SELECT
+        pb.player_id,
+        b.id,
+        b.name,
+        b.description,
+        b.icon,
+        b.condition,
+        pb.earned_at
+      FROM player_badges pb
+      JOIN badges b ON pb.badge_id = b.id
+      JOIN players p ON pb.player_id = p.id
+      WHERE p.session_id = ?
+      ORDER BY pb.player_id, pb.earned_at
+    `).all(sessionId);
+
+    // Build result map
+    const statsMap = new Map();
+
+    // Process answer stats
+    for (const stat of allAnswerStats) {
+      statsMap.set(stat.player_id, {
+        total_answers: stat.total_answers,
+        correct_answers: stat.correct_answers,
+        total_xp_earned: stat.total_xp_earned,
+        avg_time: stat.avg_time,
+        realmStats: [],
+        badges: []
+      });
+    }
+
+    // Process realm stats
+    for (const rs of allRealmStats) {
+      const playerStats = statsMap.get(rs.player_id);
+      if (playerStats) {
+        playerStats.realmStats.push({
+          realm: rs.realm,
+          total: rs.total,
+          correct: rs.correct
+        });
+      }
+    }
+
+    // Process badges
+    for (const badge of allBadges) {
+      const playerStats = statsMap.get(badge.player_id);
+      if (playerStats) {
+        playerStats.badges.push({
+          id: badge.id,
+          name: badge.name,
+          description: badge.description,
+          icon: badge.icon,
+          condition: badge.condition ? JSON.parse(badge.condition) : null,
+          earned_at: badge.earned_at
+        });
+      }
+    }
+
+    return statsMap;
+  },
+
   exportSessionData: (sessionId) => {
     const db = getDb();
 

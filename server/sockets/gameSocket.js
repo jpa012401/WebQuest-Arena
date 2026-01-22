@@ -58,11 +58,75 @@ const disconnectedPlayers = new Map(); // playerId -> { sessionId, disconnectedA
 // Grace period for reconnection (30 seconds)
 const RECONNECT_GRACE_PERIOD = 30000;
 
+// Performance optimization: Debounced leaderboard updates
+const LEADERBOARD_THROTTLE_MS = 500; // Max update frequency: 2 per second
+const leaderboardTimers = new Map(); // sessionId -> { timer, dirty }
+const leaderboardCache = new Map(); // sessionId -> { data, timestamp }
+
+/**
+ * Throttled leaderboard broadcast - batches updates to reduce socket traffic
+ * @param {Server} io - Socket.io server instance
+ * @param {string} sessionId - Session ID
+ * @param {boolean} immediate - Force immediate broadcast (for critical events like game end)
+ */
+function broadcastLeaderboard(io, sessionId, immediate = false) {
+  const now = Date.now();
+  const cache = leaderboardCache.get(sessionId);
+
+  // If immediate, broadcast right away
+  if (immediate) {
+    const leaderboard = players.getLeaderboard(sessionId, 10);
+    leaderboardCache.set(sessionId, { data: leaderboard, timestamp: now });
+    io.to(sessionId).emit('leaderboard:update', { rankings: leaderboard });
+
+    // Clear any pending timer
+    const timerData = leaderboardTimers.get(sessionId);
+    if (timerData?.timer) {
+      clearTimeout(timerData.timer);
+      leaderboardTimers.delete(sessionId);
+    }
+    return;
+  }
+
+  // Check if we have a recent cache that's still valid
+  if (cache && (now - cache.timestamp) < LEADERBOARD_THROTTLE_MS) {
+    // Mark as dirty for next scheduled update
+    const timerData = leaderboardTimers.get(sessionId);
+    if (timerData) {
+      timerData.dirty = true;
+    } else {
+      // Schedule a delayed update
+      const timer = setTimeout(() => {
+        const updatedData = leaderboardTimers.get(sessionId);
+        if (updatedData?.dirty) {
+          const leaderboard = players.getLeaderboard(sessionId, 10);
+          leaderboardCache.set(sessionId, { data: leaderboard, timestamp: Date.now() });
+          io.to(sessionId).emit('leaderboard:update', { rankings: leaderboard });
+        }
+        leaderboardTimers.delete(sessionId);
+      }, LEADERBOARD_THROTTLE_MS);
+
+      leaderboardTimers.set(sessionId, { timer, dirty: true });
+    }
+    return;
+  }
+
+  // No recent cache, broadcast immediately
+  const leaderboard = players.getLeaderboard(sessionId, 10);
+  leaderboardCache.set(sessionId, { data: leaderboard, timestamp: now });
+  io.to(sessionId).emit('leaderboard:update', { rankings: leaderboard });
+}
+
+// Store io reference for use in helper functions
+let ioInstance = null;
+
 /**
  * Initialize Socket.io game events
  * @param {Server} io - Socket.io server instance
  */
 function initializeGameSocket(io) {
+  ioInstance = io;
+
   io.on('connection', (socket) => {
     console.log(`[Socket] Client connected: ${socket.id}`);
 
@@ -209,8 +273,18 @@ function initializeGameSocket(io) {
           endedAt: Date.now()
         });
 
-        // Cleanup session data
+        // Cleanup session data and performance caches
         activeSessions.delete(sessionId);
+        leaderboardCache.delete(sessionId);
+        const timerData = leaderboardTimers.get(sessionId);
+        if (timerData?.timer) {
+          clearTimeout(timerData.timer);
+        }
+        leaderboardTimers.delete(sessionId);
+
+        // Clean up player streaks for this session
+        const sessionPlayers = players.getBySessionId(sessionId);
+        sessionPlayers.forEach(p => playerStreaks.delete(p.id));
 
         console.log(`[Socket] Session ended: ${sessionId}`);
         callback?.({ success: true, results: leaderboard });
@@ -244,9 +318,8 @@ function initializeGameSocket(io) {
         // Notify others
         io.to(sessionId).emit('player:left', { playerId });
 
-        // Broadcast updated leaderboard when player is kicked
-        const leaderboard = players.getLeaderboard(sessionId, 10);
-        io.to(sessionId).emit('leaderboard:update', { rankings: leaderboard });
+        // Broadcast updated leaderboard when player is kicked (immediate for critical event)
+        broadcastLeaderboard(io, sessionId, true);
 
         console.log(`[Socket] Player kicked: ${playerId} from session ${sessionId}`);
         callback?.({ success: true });
@@ -323,8 +396,7 @@ function initializeGameSocket(io) {
         });
 
         // Broadcast updated leaderboard to all (including host) when player joins
-        const leaderboard = players.getLeaderboard(sessionId, 10);
-        io.to(sessionId).emit('leaderboard:update', { rankings: leaderboard });
+        broadcastLeaderboard(io, sessionId);
 
         console.log(`[Socket] Player joined: ${nickname} (${playerId}) to session ${sessionId}`);
         callback?.({ success: true, players: allPlayers });
@@ -373,8 +445,7 @@ function initializeGameSocket(io) {
         });
 
         // Broadcast updated leaderboard when player leaves
-        const leaderboard = players.getLeaderboard(sessionId, 10);
-        io.to(sessionId).emit('leaderboard:update', { rankings: leaderboard });
+        broadcastLeaderboard(io, sessionId);
 
         console.log(`[Socket] Player left: ${playerId} from session ${sessionId}`);
         callback?.({ success: true });
@@ -498,9 +569,8 @@ function initializeGameSocket(io) {
           badges: newBadges
         });
 
-        // Update leaderboard for all players
-        const leaderboard = players.getLeaderboard(sessionId, 10);
-        io.to(sessionId).emit('leaderboard:update', { rankings: leaderboard });
+        // Update leaderboard for all players (throttled for performance during rapid answers)
+        broadcastLeaderboard(io, sessionId);
 
         console.log(`[Socket] Answer: ${player.nickname} - Q${questionId} - ${isCorrect ? 'Correct' : 'Wrong'} (+${xpEarned} XP)`);
         callback?.({
@@ -644,9 +714,8 @@ function initializeGameSocket(io) {
           totalTime
         });
 
-        // Update leaderboard
-        const leaderboard = players.getLeaderboard(sessionId, 10);
-        io.to(sessionId).emit('leaderboard:update', { rankings: leaderboard });
+        // Update leaderboard (immediate for critical event)
+        broadcastLeaderboard(io, sessionId, true);
 
         console.log(`[Socket] Player finished: ${player.nickname} with ${updatedPlayer.total_xp} XP`);
         callback?.({ success: true, finalScore: updatedPlayer.total_xp, badges: newBadges });
@@ -823,9 +892,8 @@ function initializeGameSocket(io) {
                 nickname: playerNickname
               });
 
-              // Update leaderboard
-              const leaderboard = players.getLeaderboard(sessionId, 10);
-              io.to(sessionId).emit('leaderboard:update', { rankings: leaderboard });
+              // Update leaderboard (immediate for critical event)
+              broadcastLeaderboard(io, sessionId, true);
             }
           }, RECONNECT_GRACE_PERIOD);
 
@@ -854,8 +922,7 @@ function initializeGameSocket(io) {
           });
 
           // Update leaderboard
-          const leaderboard = players.getLeaderboard(sessionId, 10);
-          io.to(sessionId).emit('leaderboard:update', { rankings: leaderboard });
+          broadcastLeaderboard(io, sessionId);
         }
       } else {
         console.log(`[Socket] Client disconnected: ${socket.id}`);
