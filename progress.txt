@@ -1,0 +1,278 @@
+## 2026-01-22 - Step 1: Infrastructure Complete
+
+### Completed Tasks:
+
+1. **Updated Database Schema** (`server/database/init.js`)
+   - Added new question types to CHECK constraint: `outputpredict`, `matching`, `multiblanks`, `visualmatch`
+   - Added new columns to questions table:
+     - `left_items TEXT` - For matching pairs (left side items)
+     - `right_items TEXT` - For matching pairs (right side items)
+     - `partial_credit BOOLEAN DEFAULT 0` - Enable partial scoring
+     - `hint TEXT` - Optional hint text
+     - `hint_penalty INTEGER DEFAULT 25` - XP penalty for using hint (%)
+     - `multi_select BOOLEAN DEFAULT 0` - Allow multiple selections (spot error)
+
+2. **Updated Question Validator** (`server/validation/questionValidator.js`)
+   - Added 4 new types to VALID_TYPES array
+   - Added validation for new fields: hint, hint_penalty, partial_credit, multi_select, left_items, right_items
+   - Implemented type-specific validators:
+     - `validateOutputPredict()` - Requires code_snippet and options
+     - `validateMatching()` - Requires left_items, right_items, validates pair format
+     - `validateMultiBlanks()` - Requires code_snippet with 2+ blanks, comma-separated answers
+     - `validateVisualMatch()` - Requires options (CSS code), validates against correct_answer
+
+### Verification:
+- Both files pass Node.js syntax check
+- All new question type validations tested successfully
+- Existing question types continue to work correctly
+
+### Next Step:
+Step 2: New Question Types - Implement backend answer validation and frontend rendering
+
+---
+
+## 2026-01-22 - Step 2a: Output Prediction Question Type Complete
+
+### Completed Tasks:
+
+1. **Backend Answer Validation** (`server/sockets/gameSocket.js`)
+   - Added `outputpredict` type handling in `checkAnswer()` function
+   - Uses standard string comparison (same as MCQ) since players select from predefined options
+
+2. **Frontend Rendering** (`public/player/game.html`)
+   - Added `outputpredict` to `QUESTION_TYPE_LABELS` constant
+   - Added `#outputPredictOptions` HTML container with console-styled output display
+   - Added `renderOutputPredictOptions()` function for rendering options with monospace font and cyan color
+   - Updated `renderAnswerArea()` switch statement to handle new type
+   - Updated `showFeedback()` to visually mark correct/wrong answers for outputpredict
+
+3. **Sample Questions** (`server/data/questions.json`)
+   - Added 4 sample Output Prediction questions in Realm 6 (Script Citadel):
+     - Basic arithmetic output (difficulty 1)
+     - Array length property (difficulty 2)
+     - `typeof null` quirk (difficulty 2)
+     - String/number concatenation (difficulty 3)
+
+### Verification:
+- `gameSocket.js` passes Node.js syntax check
+- `questions.json` is valid JSON
+- All 4 outputpredict questions pass validation through questionValidator.js
+
+### Next Step:
+Step 2b: Implement Matching Pairs (`matching`) question type
+
+---
+
+## 2026-01-22 - Step 2b: Matching Pairs Question Type Complete
+
+### Completed Tasks:
+
+1. **Backend Answer Validation** (`server/sockets/gameSocket.js`)
+   - Added `matching` type handling in `checkAnswer()` function
+   - Answer format: comma-separated right item values in order of left items
+   - Validates by comparing player's matches against correct answer array
+
+2. **Frontend Rendering** (`public/player/game.html`)
+   - Added `matching` to `QUESTION_TYPE_LABELS` constant
+   - Added `#matchingPairsOptions` HTML container with two-column layout
+   - Added state management: `matchingPairsState` object to track selections and matches
+   - Added `renderMatchingPairsOptions()` function:
+     - Parses left_items and right_items from question
+     - Shuffles right items for display
+     - Renders left items with match indicators
+     - Renders right items with letter labels (A, B, C, D)
+   - Added helper functions:
+     - `handleMatchingLeftClick()` - Selects left item for matching
+     - `handleMatchingRightClick()` - Creates a match between selected left and clicked right
+     - `updateMatchingDisplay()` - Updates visual indicators showing current matches
+     - `updateMatchingStatus()` - Shows progress (e.g., "2/4 pairs matched")
+   - Updated `renderAnswerArea()` to hide matching container and add case for matching type
+   - Updated `submitAnswer()` to extract matches as comma-separated right values
+   - Updated `showFeedback()` to visually mark correct/wrong matches with colors
+
+3. **Question Validator Update** (`server/validation/questionValidator.js`)
+   - Updated `validateMatching()` to accept value-based correct_answer format
+   - Validates that answer parts match right_items array
+   - Warns about duplicate matches
+
+4. **Sample Questions** (`server/data/questions.json`)
+   - Added 4 sample Matching Pairs questions across different realms:
+     - Realm 1: HTML elements and their purposes (difficulty 2)
+     - Realm 2: CSS properties and what they control (difficulty 2)
+     - Realm 4: Tailwind CSS classes and effects (difficulty 2)
+     - Realm 6: JavaScript array methods and return values (difficulty 2)
+
+### UI/UX Features:
+- Two-column layout: Left items (numbered 1-4) and Right items (lettered A-D)
+- Click left item first, then click right item to create match
+- Match indicators show letter of matched right item
+- Yellow highlight for selected/matched items
+- Green/red feedback after submission for correct/wrong matches
+- Status text shows matching progress
+
+### Verification:
+- `gameSocket.js` passes Node.js syntax check
+- `questionValidator.js` passes Node.js syntax check
+- `questions.json` is valid JSON
+- All 4 matching questions pass validation through questionValidator.js
+
+### Next Step:
+Step 2c: Implement Multi-Blanks (`multiblanks`) question type
+
+---
+
+## 2026-01-22 - Step 2c: Multi-Blanks Question Type Complete
+
+### Completed Tasks:
+
+1. **Backend Answer Validation** (`server/sockets/gameSocket.js`)
+   - Added `multiblanks` type handling in `checkAnswer()` function
+   - Answer format: comma-separated values for each blank
+   - Validates by comparing each blank answer against correct answer parts
+
+2. **Frontend Rendering** (`public/player/game.html`)
+   - Added `multiblanks` to `QUESTION_TYPE_LABELS` constant
+   - Added `#multiBlanksOptions` HTML container with input fields
+   - Added state management: `multiBlanksState` object to track blank count and answers
+   - Added `renderMultiBlanksOptions()` function:
+     - Parses code_snippet to count blanks (marked with `______`)
+     - Renders code preview with numbered blank indicators
+     - Creates input fields for each blank with Tab navigation
+     - Supports Enter key to move to next blank or submit
+   - Added helper functions:
+     - `updateMultiBlanksStatus()` - Shows progress (e.g., "2/4 blanks filled")
+   - Updated `renderAnswerArea()` to hide multiblanks container and add case
+   - Updated `submitAnswer()` to extract answers from all blank inputs
+   - Updated `showFeedback()` to visually mark correct/wrong answers:
+     - Green border for correct answers
+     - Red border for wrong answers with correct answer shown
+
+3. **Sample Questions** (`server/data/questions.json`)
+   - Added 4 sample Multi-Blanks questions across different realms:
+     - Realm 2: CSS font-size and line-height (difficulty 2)
+     - Realm 3: CSS flexbox centering with justify-content and align-items (difficulty 2)
+     - Realm 4: Tailwind flex and flex-col classes (difficulty 2)
+     - Realm 6: JavaScript getElementById and textContent (difficulty 3)
+
+### UI/UX Features:
+- Code preview with numbered blank indicators ([Blank 1], [Blank 2], etc.)
+- Individual input fields for each blank
+- Tab key navigation between inputs
+- Enter key moves to next blank or submits if all filled
+- Progress status shows filled vs total blanks
+- Green/red visual feedback after submission
+- Correct answers displayed next to wrong inputs
+
+### Verification:
+- `gameSocket.js` passes Node.js syntax check
+- `questions.json` is valid JSON
+- All 4 multiblanks questions pass validation through questionValidator.js
+
+### Next Step:
+Step 2d: Implement Visual Match (`visualmatch`) question type
+
+---
+
+## 2026-01-22 - Step 2d: Visual Match Question Type Complete
+
+### Completed Tasks:
+
+1. **Backend Answer Validation** (`server/sockets/gameSocket.js`)
+   - Added `visualmatch` type handling in `checkAnswer()` function
+   - Uses standard string comparison (same as MCQ) since players select from predefined CSS options
+
+2. **Frontend Rendering** (`public/player/game.html`)
+   - Added `visualmatch` to `QUESTION_TYPE_LABELS` constant
+   - Added `#visualMatchOptions` HTML container with target preview and option cards
+   - Added `renderVisualMatchOptions()` function:
+     - Renders target visual preview using Shadow DOM with correct CSS applied
+     - Renders CSS code options as selectable cards
+     - Each option shows both the CSS code and a live preview using Shadow DOM
+     - Shadow DOM isolates styles to prevent CSS conflicts
+   - Updated `renderAnswerArea()` switch statement to handle new type
+   - Updated `showFeedback()` to visually mark correct/wrong answers for visualmatch
+
+3. **Sample Questions** (`server/data/questions.json`)
+   - Added 4 sample Visual Match questions for CSS realms:
+     - Realm 2: Blue background with white text (difficulty 2)
+     - Realm 2: Rounded corners with border-radius (difficulty 2)
+     - Realm 3: Flexbox centering with justify-content and align-items (difficulty 2)
+     - Realm 3: Box shadow effect (difficulty 3)
+
+### UI/UX Features:
+- Target visual preview at the top showing what CSS should produce
+- CSS code displayed in monospace with syntax highlighting colors
+- Live preview for each option using Shadow DOM isolation
+- Letter labels (A, B, C, D) for each option
+- Click to select, green/red feedback after submission
+- Correct answer highlighted with green border after submission
+
+### Technical Details:
+- Uses Shadow DOM to isolate CSS styles for each preview
+- Prevents CSS from leaking between previews or affecting the main page
+- Each preview renders the same HTML structure with different CSS applied
+- code_snippet field contains the base HTML structure
+- correct_answer field contains the CSS that produces the target visual
+
+### Verification:
+- `gameSocket.js` passes Node.js syntax check
+- `questionValidator.js` passes Node.js syntax check
+- `questions.json` is valid JSON
+- All 4 visualmatch questions pass validation through questionValidator.js
+
+### Next Step:
+Step 3: Enhanced Existing Types - Partial credit scoring system
+
+---
+
+## 2026-01-22 - Step 3a: Partial Credit Scoring System Complete
+
+### Completed Tasks:
+
+1. **Backend Answer Validation** (`server/sockets/gameSocket.js`)
+   - Refactored `checkAnswer()` function to return an object with partial credit info:
+     - `isCorrect`: boolean (true if fully correct)
+     - `partialCredit`: number 0-1 (percentage of correct items)
+     - `correctCount`: number of correct items
+     - `totalCount`: total number of items
+   - Added partial credit support for question types: `matching`, `multiblanks`, `code`, `dragdrop`, `spoterror` (with multi_select)
+   - Questions must have `partial_credit: true` to enable partial scoring
+
+2. **XP Calculation** (`server/sockets/gameSocket.js`)
+   - Fully correct answers: Full XP + speed bonus + streak multiplier
+   - Partially correct answers: 25-50% of base XP (scaled by correctness)
+   - Partial answers don't reset the streak but don't extend it either
+   - Completely wrong answers: 0 XP and reset streak
+
+3. **Frontend Feedback** (`public/player/game.html`)
+   - Added yellow "Partially Correct" feedback state with half-circle icon (◐)
+   - Shows score breakdown: "2/4 (50%) +5 XP"
+   - Displays correct answer for reference
+   - Shows XP float for partial credit earned
+
+4. **Sample Questions Updated** (`server/data/questions.json`)
+   - Enabled partial_credit for 4 questions:
+     - Realm 1: HTML semantic elements matching
+     - Realm 2: CSS font/line-height multiblanks
+     - Realm 6: JavaScript array methods matching
+     - Realm 6: JavaScript DOM multiblanks
+
+### Technical Details:
+- Partial credit formula: base XP × (0.25 + partialCredit × 0.25)
+  - At 0% correct: 25% of base XP (minimum partial reward)
+  - At 50% correct: 37.5% of base XP
+  - At 100% correct: Full XP (handled as fully correct, not partial)
+- Streak handling: Partial answers are "neutral" - no reset, no bonus
+
+### Verification:
+- `gameSocket.js` passes Node.js syntax check
+- `questions.json` is valid JSON
+- All 4 partial credit questions pass validation
+- Unit tests for checkAnswer() confirm correct behavior:
+  - 4/4 matching: isCorrect=true, partialCredit=1
+  - 3/4 matching: isCorrect=false, partialCredit=0.75
+  - 2/4 matching: isCorrect=false, partialCredit=0.5
+  - Without partial_credit flag: 3/4 returns isCorrect=false, partialCredit=0
+
+### Next Step:
+Step 3b: Improved drag & drop with HTML5 API + touch support

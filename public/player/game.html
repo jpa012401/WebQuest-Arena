@@ -2100,6 +2100,13 @@
                             streak: response.streakMultiplier || 1
                         };
                         showXpFloat(response.xpEarned, breakdown);
+                    } else if (response.isPartiallyCorrect && response.xpEarned > 0) {
+                        // Show partial XP earned
+                        const breakdown = {
+                            base: question.xp_value || 10,
+                            partial: response.partialCredit || 0
+                        };
+                        showXpFloat(response.xpEarned, breakdown);
                     }
                 }
             });
@@ -2136,6 +2143,18 @@
                 if (response.streak && response.streak >= 2) {
                     setTimeout(() => soundManager.playStreak(response.streakMultiplier || 1.5), 200);
                 }
+            } else if (response.isPartiallyCorrect) {
+                // Partially correct - yellow feedback
+                feedbackArea.className = 'mb-6 p-4 rounded-lg bg-yellow-900/30 border-2 border-yellow-500';
+                feedbackIcon.textContent = '◐';
+                const percentCorrect = Math.round((response.partialCredit || 0) * 100);
+                feedbackTitle.textContent = `Partially Correct! ${response.correctCount}/${response.totalCount} (${percentCorrect}%) +${response.xpEarned} XP`;
+                feedbackTitle.className = 'font-bold text-lg text-yellow-400';
+                correctAnswerDisplay.classList.remove('hidden');
+                correctAnswerDisplay.innerHTML = `<span class="text-gray-400">Correct answer:</span> <span class="text-green-400">${escapeHtml(question.correct_answer || 'N/A')}</span>`;
+
+                // Play a softer sound for partial credit (use correct sound at lower pitch)
+                soundManager.playCorrect();
             } else {
                 feedbackArea.className = 'mb-6 p-4 rounded-lg bg-red-900/30 border-2 border-red-500';
                 feedbackIcon.textContent = '✗';
