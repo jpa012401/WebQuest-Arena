@@ -182,7 +182,7 @@ This plan outlines improvements to the challenge/question types in WebQuest Aren
 
 **Step 3: Enhanced Existing Types** (IN PROGRESS)
 - ✅ Partial credit scoring system
-- Improved drag & drop with HTML5 API + touch
+- ✅ Improved drag & drop with HTML5 API + touch + keyboard
 - Multi-select spot error support
 
 **Step 4: Gamification**

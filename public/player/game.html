@@ -105,6 +105,31 @@
             opacity: 0.7;
         }
 
+        /* Drag & Drop States */
+        .answer-option.dragging {
+            opacity: 0.5;
+            border-color: #60a5fa;
+            background: rgba(96, 165, 250, 0.2);
+        }
+        .answer-option.drag-over {
+            border-color: #22c55e;
+            background: rgba(34, 197, 94, 0.2);
+            transform: scale(1.02);
+        }
+        .answer-option.drag-focused {
+            border-color: #facc15;
+            box-shadow: 0 0 15px rgba(250, 204, 21, 0.5);
+            outline: 2px solid #facc15;
+            outline-offset: 2px;
+        }
+        .drag-handle {
+            cursor: grab;
+            touch-action: none;
+        }
+        .drag-handle:active {
+            cursor: grabbing;
+        }
+
         /* Code Editor */
         .code-editor {
             font-family: 'Courier New', monospace;
@@ -714,10 +739,10 @@
                             </div>
                         </div>
 
-                        <!-- Drag & Drop (simplified as selection for now) -->
+                        <!-- Drag & Drop with HTML5 API + Touch + Keyboard -->
                         <div id="dragDropOptions" class="hidden">
-                            <p class="text-sm text-gray-400 mb-2">Select the correct order:</p>
-                            <div id="dragDropItems" class="space-y-2">
+                            <p class="text-sm text-gray-400 mb-2">Drag items to reorder, or use ↑↓ keys / buttons:</p>
+                            <div id="dragDropItems" class="space-y-2" role="listbox" aria-label="Reorderable items">
                                 <!-- Populated by JS -->
                             </div>
                         </div>
@@ -1563,6 +1588,14 @@
             });
         }
 
+        // State for drag & drop
+        let dragDropState = {
+            draggedItem: null,       // Currently dragged element
+            touchStartY: 0,          // Touch start Y position
+            touchCurrentItem: null,  // Item being touch-dragged
+            focusedIndex: -1         // Currently focused item for keyboard nav
+        };
+
         function renderDragDropOptions(question) {
             const container = document.getElementById('dragDropOptions');
             container.classList.remove('hidden');
@@ -1573,49 +1606,310 @@
             // Shuffle options for display
             const shuffled = [...options].sort(() => Math.random() - 0.5);
 
+            // Reset drag state
+            dragDropState = {
+                draggedItem: null,
+                touchStartY: 0,
+                touchCurrentItem: null,
+                focusedIndex: -1
+            };
+
             itemsContainer.innerHTML = shuffled.map((option, index) => `
-                <div class="answer-option rounded p-3 flex items-center gap-3" data-value="${escapeHtml(option)}">
-                    <span class="w-6 h-6 flex items-center justify-center bg-slate-600 rounded text-xs">${index + 1}</span>
+                <div class="answer-option rounded p-3 flex items-center gap-3"
+                     data-value="${escapeHtml(option)}"
+                     draggable="true"
+                     tabindex="0"
+                     role="option"
+                     aria-label="Item ${index + 1}: ${escapeHtml(option)}">
+                    <span class="drag-handle w-8 h-8 flex items-center justify-center bg-slate-600 rounded text-sm" title="Drag to reorder">☰</span>
+                    <span class="w-6 h-6 flex items-center justify-center bg-slate-600 rounded text-xs order-number">${index + 1}</span>
                     <span class="flex-1">${escapeHtml(option)}</span>
                     <div class="flex gap-1">
-                        <button class="move-up px-2 py-1 bg-slate-700 rounded hover:bg-slate-600" ${index === 0 ? 'disabled' : ''}>↑</button>
-                        <button class="move-down px-2 py-1 bg-slate-700 rounded hover:bg-slate-600" ${index === shuffled.length - 1 ? 'disabled' : ''}>↓</button>
+                        <button class="move-up px-2 py-1 bg-slate-700 rounded hover:bg-slate-600 focus:ring-2 focus:ring-yellow-400"
+                                ${index === 0 ? 'disabled' : ''}
+                                aria-label="Move up"
+                                tabindex="-1">↑</button>
+                        <button class="move-down px-2 py-1 bg-slate-700 rounded hover:bg-slate-600 focus:ring-2 focus:ring-yellow-400"
+                                ${index === shuffled.length - 1 ? 'disabled' : ''}
+                                aria-label="Move down"
+                                tabindex="-1">↓</button>
                     </div>
                 </div>
             `).join('');
 
-            // Add move handlers
-            itemsContainer.querySelectorAll('.move-up').forEach(btn => {
-                btn.addEventListener('click', (e) => {
+            // Setup all event handlers
+            setupDragDropHandlers(itemsContainer);
+        }
+
+        function setupDragDropHandlers(itemsContainer) {
+            const items = itemsContainer.querySelectorAll('.answer-option');
+
+            items.forEach((item, index) => {
+                // === HTML5 Drag and Drop API ===
+                item.addEventListener('dragstart', handleDragStart);
+                item.addEventListener('dragend', handleDragEnd);
+                item.addEventListener('dragover', handleDragOver);
+                item.addEventListener('dragenter', handleDragEnter);
+                item.addEventListener('dragleave', handleDragLeave);
+                item.addEventListener('drop', handleDrop);
+
+                // === Touch Support for Mobile ===
+                item.addEventListener('touchstart', handleTouchStart, { passive: false });
+                item.addEventListener('touchmove', handleTouchMove, { passive: false });
+                item.addEventListener('touchend', handleTouchEnd);
+
+                // === Keyboard Navigation ===
+                item.addEventListener('keydown', handleDragDropKeydown);
+                item.addEventListener('focus', () => {
+                    if (answered) return;
+                    dragDropState.focusedIndex = Array.from(items).indexOf(item);
+                    item.classList.add('drag-focused');
+                });
+                item.addEventListener('blur', () => {
+                    item.classList.remove('drag-focused');
+                });
+
+                // === Button handlers (keep existing functionality) ===
+                const upBtn = item.querySelector('.move-up');
+                const downBtn = item.querySelector('.move-down');
+
+                upBtn.addEventListener('click', (e) => {
                     e.stopPropagation();
                     if (answered) return;
-                    const item = btn.closest('.answer-option');
-                    const prev = item.previousElementSibling;
-                    if (prev) {
-                        item.parentNode.insertBefore(item, prev);
-                        updateDragDropOrder();
-                    }
+                    moveItemUp(item);
                 });
+
+                downBtn.addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    if (answered) return;
+                    moveItemDown(item);
+                });
+            });
+        }
+
+        // === HTML5 Drag and Drop Handlers ===
+        function handleDragStart(e) {
+            if (answered) {
+                e.preventDefault();
+                return;
+            }
+            dragDropState.draggedItem = e.target.closest('.answer-option');
+            dragDropState.draggedItem.classList.add('dragging');
+            e.dataTransfer.effectAllowed = 'move';
+            e.dataTransfer.setData('text/plain', ''); // Required for Firefox
+        }
+
+        function handleDragEnd(e) {
+            if (dragDropState.draggedItem) {
+                dragDropState.draggedItem.classList.remove('dragging');
+            }
+            // Remove drag-over class from all items
+            document.querySelectorAll('#dragDropItems .answer-option').forEach(item => {
+                item.classList.remove('drag-over');
+            });
+            dragDropState.draggedItem = null;
+        }
+
+        function handleDragOver(e) {
+            e.preventDefault();
+            e.dataTransfer.dropEffect = 'move';
+        }
+
+        function handleDragEnter(e) {
+            e.preventDefault();
+            const target = e.target.closest('.answer-option');
+            if (target && target !== dragDropState.draggedItem) {
+                target.classList.add('drag-over');
+            }
+        }
+
+        function handleDragLeave(e) {
+            const target = e.target.closest('.answer-option');
+            if (target) {
+                target.classList.remove('drag-over');
+            }
+        }
+
+        function handleDrop(e) {
+            e.preventDefault();
+            const target = e.target.closest('.answer-option');
+            if (!target || !dragDropState.draggedItem || target === dragDropState.draggedItem) {
+                return;
+            }
+
+            const container = document.getElementById('dragDropItems');
+            const items = Array.from(container.querySelectorAll('.answer-option'));
+            const draggedIndex = items.indexOf(dragDropState.draggedItem);
+            const targetIndex = items.indexOf(target);
+
+            // Insert dragged item before or after target based on position
+            if (draggedIndex < targetIndex) {
+                target.parentNode.insertBefore(dragDropState.draggedItem, target.nextSibling);
+            } else {
+                target.parentNode.insertBefore(dragDropState.draggedItem, target);
+            }
+
+            target.classList.remove('drag-over');
+            updateDragDropOrder();
+        }
+
+        // === Touch Support Handlers ===
+        function handleTouchStart(e) {
+            if (answered) return;
+            const touch = e.touches[0];
+            const item = e.target.closest('.answer-option');
+
+            // Only start touch drag from drag handle
+            if (e.target.closest('.drag-handle')) {
+                e.preventDefault();
+                dragDropState.touchStartY = touch.clientY;
+                dragDropState.touchCurrentItem = item;
+                item.classList.add('dragging');
+            }
+        }
+
+        function handleTouchMove(e) {
+            if (!dragDropState.touchCurrentItem) return;
+            e.preventDefault();
+
+            const touch = e.touches[0];
+            const container = document.getElementById('dragDropItems');
+            const items = Array.from(container.querySelectorAll('.answer-option'));
+
+            // Find item under touch point
+            const touchY = touch.clientY;
+            let targetItem = null;
+
+            items.forEach(item => {
+                if (item === dragDropState.touchCurrentItem) return;
+                const rect = item.getBoundingClientRect();
+                if (touchY >= rect.top && touchY <= rect.bottom) {
+                    targetItem = item;
+                }
             });
 
-            itemsContainer.querySelectorAll('.move-down').forEach(btn => {
-                btn.addEventListener('click', (e) => {
-                    e.stopPropagation();
-                    if (answered) return;
-                    const item = btn.closest('.answer-option');
-                    const next = item.nextElementSibling;
-                    if (next) {
-                        item.parentNode.insertBefore(next, item);
-                        updateDragDropOrder();
-                    }
-                });
+            // Update drag-over styling
+            items.forEach(item => {
+                item.classList.remove('drag-over');
             });
+            if (targetItem) {
+                targetItem.classList.add('drag-over');
+            }
+        }
+
+        function handleTouchEnd(e) {
+            if (!dragDropState.touchCurrentItem) return;
+
+            const container = document.getElementById('dragDropItems');
+            const items = Array.from(container.querySelectorAll('.answer-option'));
+
+            // Find the item that has drag-over class
+            const targetItem = items.find(item => item.classList.contains('drag-over'));
+
+            if (targetItem && targetItem !== dragDropState.touchCurrentItem) {
+                const draggedIndex = items.indexOf(dragDropState.touchCurrentItem);
+                const targetIndex = items.indexOf(targetItem);
+
+                if (draggedIndex < targetIndex) {
+                    targetItem.parentNode.insertBefore(dragDropState.touchCurrentItem, targetItem.nextSibling);
+                } else {
+                    targetItem.parentNode.insertBefore(dragDropState.touchCurrentItem, targetItem);
+                }
+                updateDragDropOrder();
+            }
+
+            // Cleanup
+            items.forEach(item => {
+                item.classList.remove('dragging', 'drag-over');
+            });
+            dragDropState.touchCurrentItem = null;
+        }
+
+        // === Keyboard Navigation Handler ===
+        function handleDragDropKeydown(e) {
+            if (answered) return;
+
+            const item = e.target.closest('.answer-option');
+            if (!item) return;
+
+            switch (e.key) {
+                case 'ArrowUp':
+                case 'k': // Vim-style
+                    e.preventDefault();
+                    if (e.shiftKey || e.altKey) {
+                        // Move item up
+                        moveItemUp(item);
+                    } else {
+                        // Focus previous item
+                        focusPreviousItem(item);
+                    }
+                    break;
+                case 'ArrowDown':
+                case 'j': // Vim-style
+                    e.preventDefault();
+                    if (e.shiftKey || e.altKey) {
+                        // Move item down
+                        moveItemDown(item);
+                    } else {
+                        // Focus next item
+                        focusNextItem(item);
+                    }
+                    break;
+                case ' ':
+                case 'Enter':
+                    // Toggle "grabbed" state for keyboard reordering
+                    e.preventDefault();
+                    item.classList.toggle('selected');
+                    break;
+            }
+        }
+
+        function focusPreviousItem(currentItem) {
+            const prev = currentItem.previousElementSibling;
+            if (prev && prev.classList.contains('answer-option')) {
+                prev.focus();
+            }
+        }
+
+        function focusNextItem(currentItem) {
+            const next = currentItem.nextElementSibling;
+            if (next && next.classList.contains('answer-option')) {
+                next.focus();
+            }
+        }
+
+        function moveItemUp(item) {
+            const prev = item.previousElementSibling;
+            if (prev) {
+                item.parentNode.insertBefore(item, prev);
+                updateDragDropOrder();
+                item.focus();
+            }
+        }
+
+        function moveItemDown(item) {
+            const next = item.nextElementSibling;
+            if (next) {
+                item.parentNode.insertBefore(next, item);
+                updateDragDropOrder();
+                item.focus();
+            }
         }
 
         function updateDragDropOrder() {
             const items = document.querySelectorAll('#dragDropItems .answer-option');
             items.forEach((item, index) => {
-                item.querySelector('span').textContent = index + 1;
+                // Update order number
+                const orderNumber = item.querySelector('.order-number');
+                if (orderNumber) {
+                    orderNumber.textContent = index + 1;
+                }
+
+                // Update aria-label
+                const value = item.dataset.value;
+                item.setAttribute('aria-label', `Item ${index + 1}: ${value}`);
+
+                // Update button states
                 const upBtn = item.querySelector('.move-up');
                 const downBtn = item.querySelector('.move-down');
                 upBtn.disabled = index === 0;
@@ -2256,6 +2550,35 @@
                         correctDisplay.textContent = `→ ${correctParts[index]}`;
                         input.parentElement.appendChild(correctDisplay);
                     }
+                });
+            }
+
+            // Mark drag & drop items correct/wrong visually
+            if (question.type === 'dragdrop') {
+                const correctOrder = String(question.correct_answer || '').split(',').map(p => p.trim().toLowerCase());
+                const items = document.querySelectorAll('#dragDropItems .answer-option');
+
+                items.forEach((item, index) => {
+                    const itemValue = (item.dataset.value || '').toLowerCase();
+                    const expectedValue = correctOrder[index];
+
+                    if (itemValue === expectedValue) {
+                        item.classList.add('correct');
+                    } else {
+                        item.classList.add('wrong');
+                        // Show correct position indicator
+                        const correctPos = correctOrder.indexOf(itemValue) + 1;
+                        if (correctPos > 0) {
+                            const posIndicator = document.createElement('span');
+                            posIndicator.className = 'ml-2 text-yellow-400 text-xs';
+                            posIndicator.textContent = `(should be #${correctPos})`;
+                            item.appendChild(posIndicator);
+                        }
+                    }
+
+                    // Disable drag functionality after answering
+                    item.setAttribute('draggable', 'false');
+                    item.removeAttribute('tabindex');
                 });
             }
 
