@@ -186,7 +186,7 @@ This plan outlines improvements to the challenge/question types in WebQuest Aren
 - ✅ Multi-select spot error support
 
 **Step 4: Gamification**
-- Combo system with streak multipliers
+- ✅ Combo system with streak multipliers
 - Hint system with auto-generation
 - Power-ups (Time Freeze, 50/50, Skip)
 - New achievement badges

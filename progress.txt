@@ -411,3 +411,43 @@ Step 3c: Multi-select spot error support
 
 ### Next Step:
 Step 4: Gamification - Combo system with streak multipliers
+
+---
+
+## 2026-01-22 - Step 4a: Combo System with Streak Multipliers Complete
+
+### Completed Tasks:
+
+1. **Backend Combo System** (`server/sockets/gameSocket.js`)
+   - Updated streak multiplier formula to use array-based lookup
+   - New 6-tier combo multipliers: 1x, 1.25x, 1.5x, 1.75x, 2x, 2.5x
+   - Streak 1: no bonus (x1)
+   - Streak 2: x1.25
+   - Streak 3: x1.5
+   - Streak 4: x1.75
+   - Streak 5: x2
+   - Streak 6+: x2.5 (max)
+
+2. **Frontend Combo Display** (`public/player/game.html`)
+   - Updated `updateStreakDisplay()` to use new multiplier formula
+   - Multiplier display now shows proper decimals (x1.25, x1.75, etc.)
+   - Updated 6-tier visual feedback:
+     - Streak 2: ⚡ STREAK
+     - Streak 3: ✨ COMBO
+     - Streak 4: 🔥 HOT!
+     - Streak 5: 🔥🔥 BLAZING!
+     - Streak 6+: 🔥🔥🔥 ON FIRE!
+   - Fire animation now triggers at streak 4+ (matching new tier progression)
+
+### Technical Details:
+- Multiplier lookup array: `[1, 1, 1.25, 1.5, 1.75, 2, 2.5]` (index = streak, capped at 6)
+- Formula: `comboMultipliers[Math.min(streak, 6)]`
+- Previous formula was: `Math.min(1 + (streak - 1) * 0.5, 2.5)` giving 1x, 1.5x, 2x, 2.5x
+
+### Verification:
+- `gameSocket.js` passes Node.js syntax check
+- `game.html` JavaScript passes syntax check
+- Multiplier values tested and match PLAN.md specification exactly
+
+### Next Step:
+Step 4b: Hint system with auto-generation

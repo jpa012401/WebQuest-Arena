@@ -2957,24 +2957,30 @@
                 streakDisplay.classList.remove('hidden');
                 streakDisplay.classList.add('flex');
 
-                const multiplier = Math.min(1 + (streak - 1) * 0.5, 2.5);
-                streakCount.textContent = `x${multiplier.toFixed(1)}`;
+                // Combo multipliers: 1x (streak 1), 1.25x (2), 1.5x (3), 1.75x (4), 2x (5), 2.5x (6+)
+                const comboMultipliers = [1, 1, 1.25, 1.5, 1.75, 2, 2.5];
+                const multiplier = comboMultipliers[Math.min(streak, 6)];
+                streakCount.textContent = `x${multiplier.toFixed(2).replace(/\.?0+$/, '')}`;
 
-                // Escalating fire effect based on streak
-                if (streak >= 5) {
+                // Escalating fire effect based on streak (now 6 tiers)
+                if (streak >= 6) {
                     streakFireIcon.textContent = '🔥🔥🔥';
                     streakDisplay.classList.add('high-streak');
                     streakLabel.textContent = 'ON FIRE!';
-                } else if (streak >= 4) {
+                } else if (streak >= 5) {
                     streakFireIcon.textContent = '🔥🔥';
+                    streakDisplay.classList.remove('high-streak');
+                    streakLabel.textContent = 'BLAZING!';
+                } else if (streak >= 4) {
+                    streakFireIcon.textContent = '🔥';
                     streakDisplay.classList.remove('high-streak');
                     streakLabel.textContent = 'HOT!';
                 } else if (streak >= 3) {
-                    streakFireIcon.textContent = '🔥';
+                    streakFireIcon.textContent = '✨';
                     streakDisplay.classList.remove('high-streak');
                     streakLabel.textContent = 'COMBO';
                 } else {
-                    streakFireIcon.textContent = '✨';
+                    streakFireIcon.textContent = '⚡';
                     streakDisplay.classList.remove('high-streak');
                     streakLabel.textContent = 'STREAK';
                 }
@@ -2987,8 +2993,8 @@
                     streakDisplay.classList.remove('combo-flash');
                 }, 900);
 
-                // Continuous fire animation for high streaks
-                if (streak >= 3) {
+                // Continuous fire animation for high streaks (4+)
+                if (streak >= 4) {
                     streakDisplay.classList.add('streak-fire');
                 } else {
                     streakDisplay.classList.remove('streak-fire');

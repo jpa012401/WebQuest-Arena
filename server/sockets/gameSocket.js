@@ -557,10 +557,12 @@ function initializeGameSocket(io) {
             xpEarned += speedBonus;
           }
 
-          // Streak bonus
+          // Combo system with streak multipliers
+          // Multipliers: 1x (streak 1), 1.25x (2), 1.5x (3), 1.75x (4), 2x (5), 2.5x (6+)
           streak++;
+          const comboMultipliers = [1, 1, 1.25, 1.5, 1.75, 2, 2.5];
           if (streak >= 2) {
-            streakMultiplier = Math.min(1 + (streak - 1) * 0.5, 2.5);
+            streakMultiplier = comboMultipliers[Math.min(streak, 6)];
             xpEarned = Math.floor(xpEarned * streakMultiplier);
           }
           playerStreaks.set(playerId, streak);
