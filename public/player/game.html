@@ -2443,8 +2443,8 @@
             const statusContainer = document.getElementById('matchingPairsStatus');
 
             // Parse left and right items
-            const leftItems = typeof question.left_items === 'string' ? JSON.parse(question.left_items) : question.left_items;
-            const rightItems = typeof question.right_items === 'string' ? JSON.parse(question.right_items) : question.right_items;
+            const leftItems = typeof question.left_items === 'string' ? JSON.parse(question.left_items) : (question.left_items || []);
+            const rightItems = typeof question.right_items === 'string' ? JSON.parse(question.right_items) : (question.right_items || []);
 
             // Shuffle right items for display
             const shuffledRight = [...rightItems].sort(() => Math.random() - 0.5);

@@ -38,8 +38,9 @@ function seedQuestions() {
   const insertQuestion = db.prepare(`
     INSERT INTO questions (
       realm, type, difficulty, question, options, correct_answer,
-      explanation, code_snippet, xp_value, time_limit, is_preset
-    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1)
+      explanation, code_snippet, xp_value, time_limit, is_preset,
+      left_items, right_items, hint, hint_penalty, partial_credit, multi_select
+    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, ?, ?, ?, ?, ?, ?)
   `);
 
   // Clear existing preset questions (keep custom ones)
@@ -62,8 +63,10 @@ function seedQuestions() {
         continue;
       }
 
-      // Convert options array to JSON string if present
+      // Convert arrays to JSON strings if present
       const options = q.options ? JSON.stringify(q.options) : null;
+      const leftItems = q.left_items ? JSON.stringify(q.left_items) : null;
+      const rightItems = q.right_items ? JSON.stringify(q.right_items) : null;
 
       insertQuestion.run(
         q.realm,
@@ -75,7 +78,13 @@ function seedQuestions() {
         q.explanation || null,
         q.code_snippet || null,
         q.xp_value || 10,
-        q.time_limit || 30
+        q.time_limit || 30,
+        leftItems,
+        rightItems,
+        q.hint || null,
+        q.hint_penalty || null,
+        q.partial_credit ? 1 : 0,
+        q.multi_select ? 1 : 0
       );
 
       inserted++;
