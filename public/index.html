@@ -4,8 +4,11 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>WebQuest Arena - Join the Quest!</title>
+    <!-- Preload fonts to reduce FOUT -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=VT323&display=block" rel="stylesheet">
     <script src="https://cdn.tailwindcss.com"></script>
-    <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=VT323&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="/css/theme.css">
     <style>
         :root {
@@ -16,6 +19,11 @@
             font-family: var(--retro-font);
             background: linear-gradient(135deg, #1a1a2e 0%, #16213e 50%, #0f3460 100%);
             min-height: 100vh;
+            opacity: 0;
+            transition: opacity 0.1s ease-in;
+        }
+        body.fonts-loaded {
+            opacity: 1;
         }
         .pixel-title {
             font-family: var(--pixel-font);
@@ -644,6 +652,16 @@
 
         // Make selectAvatar available globally
         window.selectAvatar = selectAvatar;
+
+        // Font loading - show body once fonts are ready
+        if (document.fonts && document.fonts.ready) {
+            document.fonts.ready.then(() => {
+                document.body.classList.add('fonts-loaded');
+            });
+        } else {
+            document.body.classList.add('fonts-loaded');
+        }
+        setTimeout(() => document.body.classList.add('fonts-loaded'), 1000);
     </script>
 </body>
 </html>
