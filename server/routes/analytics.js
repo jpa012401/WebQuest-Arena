@@ -159,9 +159,12 @@ router.get('/session/:id/players', (req, res) => {
 
     const sessionPlayers = players.getBySessionId(id);
 
+    // Use batch query to get all player stats in 3 queries instead of N*3 queries
+    const batchStats = analytics.getBatchPlayerStats(id);
+
     // Get detailed stats for each player
     const playerDetails = sessionPlayers.map(p => {
-      const stats = analytics.getPlayerStats(p.id);
+      const stats = batchStats.get(p.id);
       return {
         id: p.id,
         nickname: p.nickname,
@@ -247,10 +250,19 @@ router.get('/session/:id/export', (req, res) => {
     const exportData = analytics.exportSessionData(id);
 
     if (format === 'csv') {
+      // Performance optimization: Group answers by player_id using Map (O(n) instead of O(n²))
+      const answersByPlayer = new Map();
+      for (const answer of exportData.answers) {
+        if (!answersByPlayer.has(answer.player_id)) {
+          answersByPlayer.set(answer.player_id, []);
+        }
+        answersByPlayer.get(answer.player_id).push(answer);
+      }
+
       // Generate CSV for players
       const headers = ['Rank', 'Nickname', 'Status', 'Total XP', 'Correct Answers', 'Total Answers', 'Accuracy %', 'Current Realm'];
       const rows = exportData.players.map((p, i) => {
-        const playerAnswers = exportData.answers.filter(a => a.player_id === p.id);
+        const playerAnswers = answersByPlayer.get(p.id) || [];
         const correctCount = playerAnswers.filter(a => a.is_correct).length;
         const accuracy = playerAnswers.length > 0 ? Math.round((correctCount / playerAnswers.length) * 100) : 0;
         return [
