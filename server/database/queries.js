@@ -11,10 +11,25 @@ let dbInstance = null;
 
 function getDb() {
   if (!dbInstance) {
-    dbInstance = new Database(DB_PATH);
-    dbInstance.pragma('foreign_keys = ON');
+    try {
+      dbInstance = new Database(DB_PATH);
+      dbInstance.pragma('foreign_keys = ON');
+    } catch (err) {
+      console.error('Failed to open database:', err.message);
+      throw new Error('Database connection failed');
+    }
   }
   return dbInstance;
+}
+
+// Safe JSON parse helper to prevent crashes from corrupted data
+function safeJsonParse(str, fallback = null) {
+  if (!str) return fallback;
+  try {
+    return JSON.parse(str);
+  } catch (e) {
+    return fallback;
+  }
 }
 
 // ============================================
@@ -37,7 +52,11 @@ const sessions = {
     const stmt = db.prepare('SELECT * FROM sessions WHERE id = ?');
     const session = stmt.get(id);
     if (session && session.settings) {
-      session.settings = JSON.parse(session.settings);
+      try {
+        session.settings = JSON.parse(session.settings);
+      } catch (e) {
+        session.settings = {};
+      }
     }
     return session;
   },
@@ -47,7 +66,7 @@ const sessions = {
     const stmt = db.prepare('SELECT * FROM sessions ORDER BY created_at DESC');
     return stmt.all().map(session => ({
       ...session,
-      settings: session.settings ? JSON.parse(session.settings) : {}
+      settings: safeJsonParse(session.settings, {})
     }));
   },
 
@@ -169,7 +188,7 @@ const questions = {
     const stmt = db.prepare('SELECT * FROM questions ORDER BY realm, id');
     return stmt.all().map(q => ({
       ...q,
-      options: q.options ? JSON.parse(q.options) : null
+      options: safeJsonParse(q.options, null)
     }));
   },
 
@@ -178,7 +197,11 @@ const questions = {
     const stmt = db.prepare('SELECT * FROM questions WHERE id = ?');
     const q = stmt.get(id);
     if (q && q.options) {
-      q.options = JSON.parse(q.options);
+      try {
+        q.options = JSON.parse(q.options);
+      } catch (e) {
+        q.options = null;
+      }
     }
     return q;
   },
@@ -188,7 +211,7 @@ const questions = {
     const stmt = db.prepare('SELECT * FROM questions WHERE realm = ? ORDER BY difficulty, id');
     return stmt.all(realm).map(q => ({
       ...q,
-      options: q.options ? JSON.parse(q.options) : null
+      options: safeJsonParse(q.options, null)
     }));
   },
 
@@ -267,7 +290,7 @@ const questions = {
     `);
     return stmt.all(...enabledRealms).map(q => ({
       ...q,
-      options: q.options ? JSON.parse(q.options) : null
+      options: safeJsonParse(q.options, null)
     }));
   }
 };
@@ -344,7 +367,7 @@ const answers = {
     `);
     return stmt.all(playerId).map(row => ({
       ...row,
-      options: row.options ? JSON.parse(row.options) : null
+      options: safeJsonParse(row.options, null)
     }));
   }
 };
@@ -359,7 +382,7 @@ const badges = {
     const stmt = db.prepare('SELECT * FROM badges');
     return stmt.all().map(b => ({
       ...b,
-      condition: b.condition ? JSON.parse(b.condition) : null
+      condition: safeJsonParse(b.condition, null)
     }));
   },
 
@@ -368,7 +391,11 @@ const badges = {
     const stmt = db.prepare('SELECT * FROM badges WHERE id = ?');
     const badge = stmt.get(id);
     if (badge && badge.condition) {
-      badge.condition = JSON.parse(badge.condition);
+      try {
+        badge.condition = JSON.parse(badge.condition);
+      } catch (e) {
+        badge.condition = null;
+      }
     }
     return badge;
   },
@@ -393,7 +420,7 @@ const badges = {
     `);
     return stmt.all(playerId).map(b => ({
       ...b,
-      condition: b.condition ? JSON.parse(b.condition) : null
+      condition: safeJsonParse(b.condition, null)
     }));
   }
 };
@@ -614,7 +641,7 @@ const analytics = {
           name: badge.name,
           description: badge.description,
           icon: badge.icon,
-          condition: badge.condition ? JSON.parse(badge.condition) : null,
+          condition: safeJsonParse(badge.condition, null),
           earned_at: badge.earned_at
         });
       }

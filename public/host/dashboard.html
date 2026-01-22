@@ -835,7 +835,7 @@
                     // Join as host
                     socket.emit('session:create', {
                         sessionId: currentSession.id,
-                        settings: currentSession.settings ? JSON.parse(currentSession.settings) : {}
+                        settings: currentSession.settings || {}
                     });
                 }
             });
@@ -1038,8 +1038,8 @@
             document.getElementById('roomCode').textContent = data.session.id;
             updateSessionStatus(data.session.status);
 
-            // Get enabled realms from settings
-            const settings = data.session.settings ? JSON.parse(data.session.settings) : {};
+            // Get enabled realms from settings (settings is already parsed by backend)
+            const settings = data.session.settings || {};
             const enabledRealms = settings.enabledRealms || [1, 2, 3, 4, 5, 6, 7];
 
             // Update question count
@@ -1529,7 +1529,7 @@
             const realmNodes = document.querySelectorAll('.realm-node');
 
             // Get current enabled realms
-            const settings = currentSession?.settings ? JSON.parse(currentSession.settings) : {};
+            const settings = currentSession?.settings || {};
             const enabledRealms = settings.enabledRealms || [1, 2, 3, 4, 5, 6, 7];
 
             // Refresh the quest map with current player positions
