@@ -616,6 +616,54 @@
     "time_limit": 25
   },
   {
+    "realm": 6,
+    "type": "outputpredict",
+    "difficulty": 1,
+    "question": "What will this code output to the console?",
+    "code_snippet": "let x = 5;\nlet y = 10;\nconsole.log(x + y);",
+    "options": ["510", "15", "x + y", "undefined"],
+    "correct_answer": "15",
+    "explanation": "JavaScript performs numeric addition when both operands are numbers. 5 + 10 equals 15.",
+    "xp_value": 15,
+    "time_limit": 25
+  },
+  {
+    "realm": 6,
+    "type": "outputpredict",
+    "difficulty": 2,
+    "question": "What will this code output to the console?",
+    "code_snippet": "let arr = [1, 2, 3];\nconsole.log(arr.length);",
+    "options": ["3", "2", "[1, 2, 3]", "undefined"],
+    "correct_answer": "3",
+    "explanation": "The length property returns the number of elements in an array. This array has 3 elements.",
+    "xp_value": 20,
+    "time_limit": 25
+  },
+  {
+    "realm": 6,
+    "type": "outputpredict",
+    "difficulty": 2,
+    "question": "What will this code output to the console?",
+    "code_snippet": "console.log(typeof null);",
+    "options": ["null", "undefined", "object", "NaN"],
+    "correct_answer": "object",
+    "explanation": "This is a famous JavaScript quirk. typeof null returns 'object' due to a bug in the original implementation that was never fixed for backwards compatibility.",
+    "xp_value": 25,
+    "time_limit": 30
+  },
+  {
+    "realm": 6,
+    "type": "outputpredict",
+    "difficulty": 3,
+    "question": "What will this code output to the console?",
+    "code_snippet": "let a = '5';\nlet b = 3;\nconsole.log(a + b);",
+    "options": ["8", "53", "NaN", "Error"],
+    "correct_answer": "53",
+    "explanation": "When adding a string and a number, JavaScript converts the number to a string and concatenates them. '5' + 3 becomes '5' + '3' = '53'.",
+    "xp_value": 30,
+    "time_limit": 30
+  },
+  {
     "realm": 7,
     "type": "mcq",
     "difficulty": 1,

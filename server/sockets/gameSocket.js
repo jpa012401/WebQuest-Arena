@@ -1188,6 +1188,11 @@ function checkAnswer(question, givenAnswer) {
     return correctAnswer === playerAnswer;
   }
 
+  // For output prediction, standard comparison (player selects the expected output)
+  if (question.type === 'outputpredict') {
+    return correctAnswer === playerAnswer;
+  }
+
   // Standard comparison (MCQ, true/false)
   return correctAnswer === playerAnswer;
 }
