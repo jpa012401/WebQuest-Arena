@@ -729,6 +729,22 @@
                                 <!-- Populated by JS -->
                             </div>
                         </div>
+
+                        <!-- Matching Pairs -->
+                        <div id="matchingPairsOptions" class="hidden">
+                            <p class="text-sm text-gray-400 mb-3">Click items on the right to match with items on the left:</p>
+                            <div class="grid grid-cols-2 gap-4">
+                                <div id="matchingPairsLeft" class="space-y-2">
+                                    <!-- Left items populated by JS -->
+                                </div>
+                                <div id="matchingPairsRight" class="space-y-2">
+                                    <!-- Right items populated by JS -->
+                                </div>
+                            </div>
+                            <div id="matchingPairsStatus" class="mt-4 text-sm text-gray-400">
+                                <!-- Match status display -->
+                            </div>
+                        </div>
                     </div>
 
                     <!-- Feedback Area -->
@@ -791,7 +807,8 @@
             'code': 'Code Completion',
             'dragdrop': 'Ordering',
             'spoterror': 'Spot the Error',
-            'outputpredict': 'Output Prediction'
+            'outputpredict': 'Output Prediction',
+            'matching': 'Matching Pairs'
         };
 
         // =============================================
@@ -1423,6 +1440,7 @@
             document.getElementById('spotErrorOptions').classList.add('hidden');
             document.getElementById('dragDropOptions').classList.add('hidden');
             document.getElementById('outputPredictOptions').classList.add('hidden');
+            document.getElementById('matchingPairsOptions').classList.add('hidden');
 
             switch (question.type) {
                 case 'mcq':
@@ -1442,6 +1460,9 @@
                     break;
                 case 'outputpredict':
                     renderOutputPredictOptions(question);
+                    break;
+                case 'matching':
+                    renderMatchingPairsOptions(question);
                     break;
                 default:
                     renderMcqOptions(question);
@@ -1596,6 +1617,179 @@
             });
         }
 
+        // State for matching pairs
+        let matchingPairsState = {
+            selectedLeft: null,    // Currently selected left item index
+            matches: new Map(),    // leftIndex -> rightValue
+            leftItems: [],         // Original left items
+            rightItems: []         // Original right items
+        };
+
+        function renderMatchingPairsOptions(question) {
+            const container = document.getElementById('matchingPairsOptions');
+            container.classList.remove('hidden');
+
+            const leftContainer = document.getElementById('matchingPairsLeft');
+            const rightContainer = document.getElementById('matchingPairsRight');
+            const statusContainer = document.getElementById('matchingPairsStatus');
+
+            // Parse left and right items
+            const leftItems = typeof question.left_items === 'string' ? JSON.parse(question.left_items) : question.left_items;
+            const rightItems = typeof question.right_items === 'string' ? JSON.parse(question.right_items) : question.right_items;
+
+            // Shuffle right items for display
+            const shuffledRight = [...rightItems].sort(() => Math.random() - 0.5);
+
+            // Reset matching state
+            matchingPairsState = {
+                selectedLeft: null,
+                matches: new Map(),
+                leftItems: leftItems,
+                rightItems: rightItems
+            };
+
+            // Render left items (concepts/terms)
+            leftContainer.innerHTML = leftItems.map((item, index) => `
+                <div class="answer-option rounded-lg p-3 flex items-center gap-3 cursor-pointer" data-left-index="${index}">
+                    <span class="w-6 h-6 flex items-center justify-center bg-slate-600 rounded text-xs font-bold">${index + 1}</span>
+                    <span class="flex-1 text-sm">${escapeHtml(item)}</span>
+                    <span class="match-indicator w-6 h-6 flex items-center justify-center rounded bg-slate-700 text-xs" data-match-for="${index}">?</span>
+                </div>
+            `).join('');
+
+            // Render right items (definitions/matches)
+            rightContainer.innerHTML = shuffledRight.map((item, index) => `
+                <div class="answer-option rounded-lg p-3 flex items-center gap-3 cursor-pointer" data-right-value="${escapeHtml(item)}">
+                    <span class="w-6 h-6 flex items-center justify-center bg-slate-600 rounded text-xs font-bold">${String.fromCharCode(65 + index)}</span>
+                    <span class="flex-1 text-sm">${escapeHtml(item)}</span>
+                </div>
+            `).join('');
+
+            // Add click handlers for left items
+            leftContainer.querySelectorAll('.answer-option').forEach(option => {
+                option.addEventListener('click', () => {
+                    if (answered) return;
+                    handleMatchingLeftClick(parseInt(option.dataset.leftIndex));
+                });
+            });
+
+            // Add click handlers for right items
+            rightContainer.querySelectorAll('.answer-option').forEach(option => {
+                option.addEventListener('click', () => {
+                    if (answered) return;
+                    handleMatchingRightClick(option.dataset.rightValue);
+                });
+            });
+
+            // Update status display
+            updateMatchingStatus();
+        }
+
+        function handleMatchingLeftClick(leftIndex) {
+            const leftContainer = document.getElementById('matchingPairsLeft');
+
+            // Clear previous left selection
+            leftContainer.querySelectorAll('.answer-option').forEach(opt => {
+                opt.classList.remove('selected');
+            });
+
+            // If clicking already selected, deselect
+            if (matchingPairsState.selectedLeft === leftIndex) {
+                matchingPairsState.selectedLeft = null;
+                return;
+            }
+
+            // Select this left item
+            matchingPairsState.selectedLeft = leftIndex;
+            const selectedElement = leftContainer.querySelector(`[data-left-index="${leftIndex}"]`);
+            if (selectedElement) {
+                selectedElement.classList.add('selected');
+            }
+        }
+
+        function handleMatchingRightClick(rightValue) {
+            // Must have a left item selected first
+            if (matchingPairsState.selectedLeft === null) {
+                showToast('Select an item on the left first', 'info');
+                return;
+            }
+
+            const leftIndex = matchingPairsState.selectedLeft;
+
+            // Check if this right value is already matched to another left
+            for (const [existingLeft, existingRight] of matchingPairsState.matches) {
+                if (existingRight === rightValue && existingLeft !== leftIndex) {
+                    // Remove the existing match
+                    matchingPairsState.matches.delete(existingLeft);
+                    break;
+                }
+            }
+
+            // Create the match
+            matchingPairsState.matches.set(leftIndex, rightValue);
+
+            // Clear selection
+            matchingPairsState.selectedLeft = null;
+            document.getElementById('matchingPairsLeft').querySelectorAll('.answer-option').forEach(opt => {
+                opt.classList.remove('selected');
+            });
+
+            // Update visual display
+            updateMatchingDisplay();
+            updateMatchingStatus();
+        }
+
+        function updateMatchingDisplay() {
+            const leftContainer = document.getElementById('matchingPairsLeft');
+            const rightContainer = document.getElementById('matchingPairsRight');
+
+            // Reset all indicators
+            leftContainer.querySelectorAll('.match-indicator').forEach(indicator => {
+                indicator.textContent = '?';
+                indicator.classList.remove('bg-yellow-600');
+                indicator.classList.add('bg-slate-700');
+            });
+
+            // Reset right item styling
+            rightContainer.querySelectorAll('.answer-option').forEach(opt => {
+                opt.classList.remove('selected');
+            });
+
+            // Show current matches
+            for (const [leftIndex, rightValue] of matchingPairsState.matches) {
+                // Update left indicator
+                const indicator = leftContainer.querySelector(`[data-match-for="${leftIndex}"]`);
+                if (indicator) {
+                    // Find the letter for this right value
+                    const rightItems = rightContainer.querySelectorAll('.answer-option');
+                    let matchLetter = '?';
+                    rightItems.forEach((item, index) => {
+                        if (item.dataset.rightValue === rightValue) {
+                            matchLetter = String.fromCharCode(65 + index);
+                            item.classList.add('selected');
+                        }
+                    });
+                    indicator.textContent = matchLetter;
+                    indicator.classList.remove('bg-slate-700');
+                    indicator.classList.add('bg-yellow-600');
+                }
+            }
+        }
+
+        function updateMatchingStatus() {
+            const statusContainer = document.getElementById('matchingPairsStatus');
+            const totalPairs = matchingPairsState.leftItems.length;
+            const matchedPairs = matchingPairsState.matches.size;
+
+            if (matchedPairs === 0) {
+                statusContainer.innerHTML = `<span class="text-gray-500">Select an item on the left, then click its match on the right</span>`;
+            } else if (matchedPairs < totalPairs) {
+                statusContainer.innerHTML = `<span class="text-yellow-400">${matchedPairs}/${totalPairs} pairs matched</span>`;
+            } else {
+                statusContainer.innerHTML = `<span class="text-green-400">All ${totalPairs} pairs matched! Click Submit to check your answer.</span>`;
+            }
+        }
+
         function selectAnswer(answer, element) {
             selectedAnswer = answer;
 
@@ -1631,6 +1825,17 @@
                 case 'dragdrop':
                     const items = document.querySelectorAll('#dragDropItems .answer-option');
                     answer = Array.from(items).map(item => item.dataset.value).join(',');
+                    break;
+                case 'matching':
+                    // Build answer from matches: right values in order of left indices
+                    const matchedValues = [];
+                    for (let i = 0; i < matchingPairsState.leftItems.length; i++) {
+                        const matchedRight = matchingPairsState.matches.get(i);
+                        if (matchedRight) {
+                            matchedValues.push(matchedRight);
+                        }
+                    }
+                    answer = matchedValues.join(',');
                     break;
             }
 
@@ -1732,6 +1937,49 @@
                         opt.classList.add('correct');
                     } else if (opt.classList.contains('selected') && !isCorrect) {
                         opt.classList.add('wrong');
+                    }
+                });
+            }
+
+            // Mark matching pairs correct/wrong visually
+            if (question.type === 'matching') {
+                const correctPairs = String(question.correct_answer || '').split(',').map(p => p.trim());
+                const leftContainer = document.getElementById('matchingPairsLeft');
+                const rightContainer = document.getElementById('matchingPairsRight');
+
+                // Mark each left item's match as correct or wrong
+                leftContainer.querySelectorAll('.answer-option').forEach((leftOpt, index) => {
+                    const indicator = leftOpt.querySelector('.match-indicator');
+                    const playerMatch = matchingPairsState.matches.get(index);
+                    const correctMatch = correctPairs[index];
+
+                    if (playerMatch && playerMatch.toLowerCase().trim() === correctMatch.toLowerCase()) {
+                        leftOpt.classList.add('correct');
+                        if (indicator) {
+                            indicator.classList.remove('bg-yellow-600', 'bg-slate-700');
+                            indicator.classList.add('bg-green-600');
+                        }
+                    } else {
+                        leftOpt.classList.add('wrong');
+                        if (indicator) {
+                            indicator.classList.remove('bg-yellow-600', 'bg-slate-700');
+                            indicator.classList.add('bg-red-600');
+                        }
+                    }
+                });
+
+                // Mark right items based on whether they're correctly matched
+                rightContainer.querySelectorAll('.answer-option').forEach(rightOpt => {
+                    const rightValue = rightOpt.dataset.rightValue;
+                    const isCorrectlyMatched = correctPairs.some((correct, index) => {
+                        const playerMatch = matchingPairsState.matches.get(index);
+                        return playerMatch === rightValue && playerMatch.toLowerCase().trim() === correct.toLowerCase();
+                    });
+
+                    if (isCorrectlyMatched) {
+                        rightOpt.classList.add('correct');
+                    } else if (rightOpt.classList.contains('selected')) {
+                        rightOpt.classList.add('wrong');
                     }
                 });
             }

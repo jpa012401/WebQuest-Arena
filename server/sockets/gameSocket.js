@@ -1193,6 +1193,23 @@ function checkAnswer(question, givenAnswer) {
     return correctAnswer === playerAnswer;
   }
 
+  // For matching pairs, check if all pairs are correctly matched
+  // Answer format: "leftIndex:rightValue,leftIndex:rightValue,..." (sorted by leftIndex)
+  if (question.type === 'matching') {
+    // Parse correct answer - stored as comma-separated right values in order of left items
+    const correctPairs = correctAnswer.split(',').map(p => p.trim());
+    // Parse player answer - same format
+    const playerPairs = playerAnswer.split(',').map(p => p.trim());
+
+    // Must have same number of pairs
+    if (correctPairs.length !== playerPairs.length) {
+      return false;
+    }
+
+    // Check if each pair matches in order
+    return correctPairs.every((correct, index) => playerPairs[index] === correct);
+  }
+
   // Standard comparison (MCQ, true/false)
   return correctAnswer === playerAnswer;
 }

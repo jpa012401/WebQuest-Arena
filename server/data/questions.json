@@ -750,5 +750,53 @@
     "explanation": "Image compression often has the biggest impact as images are usually the largest resources. Order may vary by site.",
     "xp_value": 20,
     "time_limit": 45
+  },
+  {
+    "realm": 1,
+    "type": "matching",
+    "difficulty": 2,
+    "question": "Match each HTML element with its purpose:",
+    "left_items": ["<header>", "<nav>", "<main>", "<footer>"],
+    "right_items": ["Site header/banner area", "Navigation links", "Primary page content", "Page footer information"],
+    "correct_answer": "Site header/banner area,Navigation links,Primary page content,Page footer information",
+    "explanation": "HTML5 semantic elements help structure content meaningfully. <header> is for introductory content, <nav> for navigation, <main> for the main content, and <footer> for footer information.",
+    "xp_value": 20,
+    "time_limit": 45
+  },
+  {
+    "realm": 2,
+    "type": "matching",
+    "difficulty": 2,
+    "question": "Match each CSS property with what it controls:",
+    "left_items": ["font-size", "line-height", "letter-spacing", "text-transform"],
+    "right_items": ["Size of text characters", "Space between lines", "Space between characters", "Uppercase/lowercase conversion"],
+    "correct_answer": "Size of text characters,Space between lines,Space between characters,Uppercase/lowercase conversion",
+    "explanation": "These typography properties control different aspects of text display. font-size sets character size, line-height controls vertical spacing between lines, letter-spacing adjusts horizontal character spacing, and text-transform changes case.",
+    "xp_value": 20,
+    "time_limit": 45
+  },
+  {
+    "realm": 4,
+    "type": "matching",
+    "difficulty": 2,
+    "question": "Match Tailwind CSS classes with their effects:",
+    "left_items": ["flex", "grid", "hidden", "block"],
+    "right_items": ["Creates a flexbox container", "Creates a grid container", "Hides the element completely", "Makes element a block element"],
+    "correct_answer": "Creates a flexbox container,Creates a grid container,Hides the element completely,Makes element a block element",
+    "explanation": "Tailwind provides utility classes for common display values. 'flex' enables flexbox, 'grid' enables CSS grid, 'hidden' sets display:none, and 'block' sets display:block.",
+    "xp_value": 20,
+    "time_limit": 45
+  },
+  {
+    "realm": 6,
+    "type": "matching",
+    "difficulty": 2,
+    "question": "Match JavaScript array methods with their return values:",
+    "left_items": ["map()", "filter()", "find()", "reduce()"],
+    "right_items": ["New array with transformed elements", "New array with matching elements", "First matching element or undefined", "Single accumulated value"],
+    "correct_answer": "New array with transformed elements,New array with matching elements,First matching element or undefined,Single accumulated value",
+    "explanation": "Array methods have different return types: map() transforms each element into a new array, filter() creates a new array with elements that pass a test, find() returns the first match, and reduce() accumulates values into a single result.",
+    "xp_value": 25,
+    "time_limit": 50
   }
 ]

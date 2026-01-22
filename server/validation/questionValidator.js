@@ -569,28 +569,31 @@ function validateMatching(question, errors, warnings, isUpdate) {
     }
   }
 
-  // Correct answer should be comma-separated pairs (e.g., "0-2,1-0,2-1")
-  if (question.correct_answer !== undefined) {
-    const pairPattern = /^(\d+-\d+)(,\d+-\d+)*$/;
-    if (!pairPattern.test(question.correct_answer.replace(/\s/g, ''))) {
-      errors.push('Matching correct answer must be comma-separated pairs (e.g., "0-2,1-0,2-1")');
-    } else if (question.left_items && Array.isArray(question.left_items)) {
-      // Validate pair indices
-      const pairs = question.correct_answer.replace(/\s/g, '').split(',');
-      const leftIndices = new Set();
-      for (const pair of pairs) {
-        const [leftIdx, rightIdx] = pair.split('-').map(Number);
-        if (leftIdx >= question.left_items.length) {
-          errors.push(`Invalid left index ${leftIdx} in matching answer`);
-        }
-        if (question.right_items && rightIdx >= question.right_items.length) {
-          errors.push(`Invalid right index ${rightIdx} in matching answer`);
-        }
-        if (leftIndices.has(leftIdx)) {
-          warnings.push(`Left item ${leftIdx} is matched multiple times`);
-        }
-        leftIndices.add(leftIdx);
+  // Correct answer should be comma-separated right values in order of left items
+  // e.g., if left_items = ["A", "B", "C"] and right_items = ["X", "Y", "Z"]
+  // and A matches X, B matches Z, C matches Y, then correct_answer = "X,Z,Y"
+  if (question.correct_answer !== undefined && question.right_items && Array.isArray(question.right_items)) {
+    const answerParts = question.correct_answer.split(',').map(p => p.trim());
+
+    // Check that answer has same number of parts as left items
+    if (question.left_items && Array.isArray(question.left_items)) {
+      if (answerParts.length !== question.left_items.length) {
+        errors.push(`Matching answer must have ${question.left_items.length} parts (one for each left item), got ${answerParts.length}`);
       }
+    }
+
+    // Validate that each answer part is a valid right item
+    for (const part of answerParts) {
+      if (!question.right_items.includes(part)) {
+        errors.push(`Matching answer "${part}" is not in right_items`);
+        break; // Only report first error
+      }
+    }
+
+    // Check for duplicate matches (same right item matched to multiple left items)
+    const uniqueAnswers = new Set(answerParts);
+    if (uniqueAnswers.size !== answerParts.length) {
+      warnings.push('Some right items are matched to multiple left items');
     }
   }
 }
