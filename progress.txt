@@ -341,3 +341,73 @@ Step 3b: Improved drag & drop with HTML5 API + touch support
 
 ### Next Step:
 Step 3c: Multi-select spot error support
+
+---
+
+## 2026-01-22 - Step 3c: Multi-Select Spot Error Support Complete
+
+### Completed Tasks:
+
+1. **Frontend State Management** (`public/player/game.html`)
+   - Added `spotErrorState` object to track multi-select mode, selected lines, and total errors
+   - Added `spotErrorInstruction` element with dynamic instruction text
+   - Added `spotErrorStatus` element showing selection progress (e.g., "2/3 lines selected")
+
+2. **Frontend Rendering** (`public/player/game.html`)
+   - Updated `renderSpotErrorOptions()` to detect multi_select flag
+   - Added checkbox indicators for multi-select mode
+   - Implemented `toggleSpotErrorLine()` for selecting/deselecting error lines
+   - Implemented `updateSpotErrorStatus()` for real-time selection feedback
+   - Updated `showFeedback()` to visually mark:
+     - Correctly identified errors (green)
+     - Incorrectly selected non-error lines (red)
+     - Missed error lines (orange with "← error line" label)
+
+3. **CSS Styles** (`public/player/game.html`)
+   - Added `.multi-select-indicator` styles for checkbox-like visual
+   - Added `.missed-error` style for highlighting missed error lines
+
+4. **Backend Validation** (`server/validation/questionValidator.js`)
+   - Updated `validateSpotError()` to handle comma-separated line numbers
+   - Added validation for multi-select mode (checks for duplicate lines, valid line numbers)
+   - Extended VALID_DIFFICULTIES to include level 4
+   - Added warning suggestion for partial_credit on multi-select questions
+
+5. **Sample Questions** (`server/data/questions.json`)
+   - Added 4 multi-select spot error questions:
+     - Realm 1: HTML form with 2 errors (missing label for, wrong button type)
+     - Realm 2: CSS with 2 errors (flexbox typo, missing semicolon)
+     - Realm 6: JavaScript with 2 errors (typo, wrong function call syntax)
+     - Realm 6: Async code with 3 errors (missing await keywords, undefined error)
+
+### UI/UX Features:
+- Multi-select questions show checkbox indicators next to each line
+- Instruction text dynamically changes: "Click on the lines with errors (X errors to find)"
+- Real-time selection status: "2/3 lines selected - select 1 more"
+- Yellow highlight for selected lines
+- Visual feedback after submission:
+  - Green checkmarks for correct identifications
+  - Red X marks for incorrect selections
+  - Orange "!" marks with labels for missed errors
+- Supports partial credit scoring (50% XP for partial answers)
+
+### Backend Features:
+- Already implemented in gameSocket.js (lines 1244-1271):
+  - Parses comma-separated answer strings
+  - Compares sorted arrays for correct matching
+  - Calculates partial credit with penalty for wrong selections
+  - adjustedCorrect = correctCount - wrongSelections (prevents gaming)
+
+### Verification:
+- `questionValidator.js` passes Node.js syntax check
+- `gameSocket.js` passes Node.js syntax check
+- `questions.json` is valid JSON (84 questions)
+- All 84 questions pass validation
+- Answer checking logic tested:
+  - All correct: isCorrect=true, partialCredit=1
+  - One correct of two: partialCredit=0.5
+  - One correct + one wrong: partialCredit=0 (penalty applied)
+  - Different order: still correct (answers are sorted)
+
+### Next Step:
+Step 4: Gamification - Combo system with streak multipliers
