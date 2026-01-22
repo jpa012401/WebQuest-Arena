@@ -3,7 +3,7 @@
 
 const express = require('express');
 const router = express.Router();
-const { sessions, players, analytics } = require('../database/queries');
+const { sessions, players, analytics, answers } = require('../database/queries');
 
 // GET /api/analytics - List available endpoints
 router.get('/', (req, res) => {
@@ -322,6 +322,9 @@ router.get('/player/:id', (req, res) => {
       accuracy: r.total > 0 ? Math.round((r.correct / r.total) * 100) : 0
     }));
 
+    // Get player's answers with question details
+    const playerAnswers = answers.getPlayerReview(id) || [];
+
     res.json({
       success: true,
       player: {
@@ -329,23 +332,30 @@ router.get('/player/:id', (req, res) => {
         nickname: stats.player.nickname,
         avatar: stats.player.avatar,
         status: stats.player.status,
-        totalXp: stats.player.total_xp,
-        currentRealm: stats.player.current_realm,
-        currentQuestion: stats.player.current_question,
-        joinedAt: stats.player.joined_at,
-        finishedAt: stats.player.finished_at
+        total_xp: stats.player.total_xp,
+        current_realm: stats.player.current_realm,
+        current_question: stats.player.current_question,
+        joined_at: stats.player.joined_at,
+        finished_at: stats.player.finished_at
       },
-      performance: {
-        totalAnswers: stats.total_answers || 0,
-        correctAnswers: stats.correct_answers || 0,
-        accuracy: stats.total_answers > 0
-          ? Math.round((stats.correct_answers / stats.total_answers) * 100)
-          : 0,
-        avgTimePerQuestion: Math.round(stats.avg_time || 0),
-        totalXpEarned: stats.total_xp_earned || 0
+      stats: {
+        total_answers: stats.total_answers || 0,
+        correct_answers: stats.correct_answers || 0,
+        avg_time: Math.round(stats.avg_time || 0),
+        total_xp_earned: stats.total_xp_earned || 0
       },
       realmStats: realmStatsWithNames,
-      badges: stats.badges
+      badges: stats.badges,
+      answers: playerAnswers.map(a => ({
+        question_id: a.question_id,
+        question: a.question,
+        realm: a.realm,
+        is_correct: a.is_correct,
+        given_answer: a.given_answer,
+        correct_answer: a.correct_answer,
+        time_taken: a.time_taken,
+        xp_earned: a.xp_earned
+      }))
     });
   } catch (error) {
     console.error('Error fetching player analytics:', error);
