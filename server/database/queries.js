@@ -147,11 +147,12 @@ const players = {
 
   getLeaderboard: (sessionId, limit = 10) => {
     const db = getDb();
+    // SQLite doesn't support NULLS LAST, so we use CASE WHEN to sort NULLs last
     const stmt = db.prepare(`
       SELECT id, nickname, avatar, current_realm, current_question, total_xp, status
       FROM players
       WHERE session_id = ?
-      ORDER BY total_xp DESC, finished_at ASC NULLS LAST
+      ORDER BY total_xp DESC, CASE WHEN finished_at IS NULL THEN 1 ELSE 0 END, finished_at ASC
       LIMIT ?
     `);
     return stmt.all(sessionId, limit);

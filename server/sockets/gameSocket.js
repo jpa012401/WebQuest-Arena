@@ -63,6 +63,51 @@ const LEADERBOARD_THROTTLE_MS = 500; // Max update frequency: 2 per second
 const leaderboardTimers = new Map(); // sessionId -> { timer, dirty }
 const leaderboardCache = new Map(); // sessionId -> { data, timestamp }
 
+// Session cleanup interval (every 5 minutes, clean sessions completed more than 1 hour ago)
+const SESSION_CLEANUP_INTERVAL_MS = 5 * 60 * 1000; // 5 minutes
+const SESSION_MAX_AGE_MS = 60 * 60 * 1000; // 1 hour after completion
+
+/**
+ * Clean up stale session data from memory maps
+ * Removes sessions that have been completed for more than SESSION_MAX_AGE_MS
+ */
+function cleanupStaleSessions() {
+  const now = Date.now();
+  let cleanedCount = 0;
+
+  for (const [sessionId, sessionData] of activeSessions.entries()) {
+    // Check if session has been ended/completed
+    const session = sessions.getById(sessionId);
+    if (session && session.status === 'completed' && session.ended_at) {
+      const endedAt = new Date(session.ended_at).getTime();
+      if (now - endedAt > SESSION_MAX_AGE_MS) {
+        // Clean up all associated memory
+        activeSessions.delete(sessionId);
+        leaderboardCache.delete(sessionId);
+
+        const timerData = leaderboardTimers.get(sessionId);
+        if (timerData?.timer) {
+          clearTimeout(timerData.timer);
+        }
+        leaderboardTimers.delete(sessionId);
+
+        // Clean up player streaks for this session
+        const sessionPlayers = players.getBySessionId(sessionId);
+        sessionPlayers.forEach(p => playerStreaks.delete(p.id));
+
+        cleanedCount++;
+      }
+    }
+  }
+
+  if (cleanedCount > 0) {
+    console.log(`[Socket] Cleaned up ${cleanedCount} stale session(s) from memory`);
+  }
+}
+
+// Start periodic cleanup (will be initialized when socket is set up)
+let cleanupInterval = null;
+
 /**
  * Throttled leaderboard broadcast - batches updates to reduce socket traffic
  * @param {Server} io - Socket.io server instance
@@ -463,6 +508,11 @@ function initializeGameSocket(io) {
       try {
         const { playerId, sessionId, questionId, answer, timeTaken } = data;
 
+        // Validate required fields
+        if (!playerId || !sessionId || !questionId) {
+          return callback?.({ error: 'Missing required fields: playerId, sessionId, or questionId' });
+        }
+
         const player = players.getById(playerId);
         if (!player) {
           return callback?.({ error: 'Player not found' });
@@ -471,6 +521,13 @@ function initializeGameSocket(io) {
         const question = questions.getById(questionId);
         if (!question) {
           return callback?.({ error: 'Question not found' });
+        }
+
+        // Check for duplicate answer submission
+        const existingAnswers = answers.getByPlayer(playerId);
+        const alreadyAnswered = existingAnswers.some(a => a.question_id === questionId);
+        if (alreadyAnswered) {
+          return callback?.({ error: 'Question already answered', duplicate: true });
         }
 
         // Check if answer is correct
@@ -960,11 +1017,22 @@ function initializeGameSocket(io) {
 
         // Initialize session data if not exists
         if (!activeSessions.has(sessionId)) {
+          // Safely parse session settings with error handling
+          let parsedSettings = {};
+          if (session.settings) {
+            try {
+              parsedSettings = typeof session.settings === 'string'
+                ? JSON.parse(session.settings)
+                : session.settings;
+            } catch (parseError) {
+              console.warn(`[Socket] Failed to parse session settings for ${sessionId}:`, parseError.message);
+            }
+          }
           activeSessions.set(sessionId, {
             players: new Map(),
             startTime: null,
             realmStartTimes: new Map(),
-            settings: session.settings ? JSON.parse(session.settings) : {}
+            settings: parsedSettings
           });
         }
 
@@ -1030,7 +1098,49 @@ function initializeGameSocket(io) {
     });
   });
 
+  // Start periodic session cleanup
+  if (cleanupInterval) {
+    clearInterval(cleanupInterval);
+  }
+  cleanupInterval = setInterval(cleanupStaleSessions, SESSION_CLEANUP_INTERVAL_MS);
+  console.log('[Socket] Session cleanup scheduled every 5 minutes');
+
   console.log('[Socket] Game socket events initialized');
+}
+
+/**
+ * Shutdown cleanup - clears intervals and memory
+ * Call this during graceful shutdown
+ */
+function shutdownGameSocket() {
+  if (cleanupInterval) {
+    clearInterval(cleanupInterval);
+    cleanupInterval = null;
+  }
+
+  // Clear all timers
+  for (const [, timerData] of leaderboardTimers.entries()) {
+    if (timerData?.timer) {
+      clearTimeout(timerData.timer);
+    }
+  }
+  leaderboardTimers.clear();
+
+  // Clear all timeout handles from disconnected players
+  for (const [, data] of disconnectedPlayers.entries()) {
+    if (data.reconnectTimeout) {
+      clearTimeout(data.reconnectTimeout);
+    }
+  }
+  disconnectedPlayers.clear();
+
+  // Clear other maps
+  activeSessions.clear();
+  playerSockets.clear();
+  playerStreaks.clear();
+  leaderboardCache.clear();
+
+  console.log('[Socket] Game socket shutdown complete');
 }
 
 /**
@@ -1079,11 +1189,12 @@ function checkAndAwardBadges(playerId, player, answerData, realmTime, realmStats
         }
       }
     } catch (e) {
-      // Badge check failed, continue
+      // Badge check failed, log for debugging and continue
+      console.warn(`[Badge] Check failed for ${badgeId} on player ${playerId}:`, e.message);
     }
   }
 
   return earnedBadges;
 }
 
-module.exports = { initializeGameSocket };
+module.exports = { initializeGameSocket, shutdownGameSocket };
