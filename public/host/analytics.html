@@ -108,6 +108,134 @@
             background: rgba(74, 222, 128, 0.2);
             border-bottom: 3px solid #4ade80;
         }
+
+        /* Player Review Modal Styles */
+        .question-dot {
+            transition: all 0.2s;
+            cursor: pointer;
+        }
+        .question-dot:hover {
+            transform: scale(1.2);
+        }
+        .question-dot.active {
+            transform: scale(1.3);
+            box-shadow: 0 0 10px currentColor;
+        }
+        .question-dot.correct {
+            background: #22c55e;
+            border-color: #22c55e;
+        }
+        .question-dot.incorrect {
+            background: #ef4444;
+            border-color: #ef4444;
+        }
+        .realm-tab {
+            transition: all 0.2s;
+            cursor: pointer;
+        }
+        .realm-tab:hover {
+            background: rgba(255,255,255,0.1);
+        }
+        .realm-tab.active {
+            background: rgba(74, 222, 128, 0.2);
+            border-bottom: 3px solid #4ade80;
+        }
+        .code-block {
+            background: #0d1117;
+            border: 2px solid #30363d;
+            font-family: 'Fira Code', 'Monaco', monospace;
+        }
+        .option-card {
+            transition: all 0.2s;
+        }
+        .option-card.selected-wrong {
+            background: rgba(239, 68, 68, 0.3);
+            border-color: #ef4444;
+        }
+        .option-card.correct-answer {
+            background: rgba(34, 197, 94, 0.3);
+            border-color: #22c55e;
+        }
+        .option-card.selected-correct {
+            background: rgba(34, 197, 94, 0.3);
+            border-color: #22c55e;
+        }
+        .topic-breakdown-container {
+            background: rgba(30, 41, 59, 0.95);
+            border: 3px solid #8b5cf6;
+            box-shadow: 0 0 20px rgba(139, 92, 246, 0.3);
+        }
+        .topic-card {
+            background: rgba(15, 23, 42, 0.6);
+            border: 2px solid rgba(148, 163, 184, 0.2);
+            border-radius: 12px;
+            transition: all 0.3s ease;
+        }
+        .topic-card:hover {
+            border-color: rgba(148, 163, 184, 0.4);
+        }
+        .topic-card.strength {
+            border-color: rgba(34, 197, 94, 0.5);
+        }
+        .topic-card.weakness {
+            border-color: rgba(239, 68, 68, 0.5);
+        }
+        .stat-pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            padding: 4px 10px;
+            border-radius: 20px;
+            font-size: 12px;
+            background: rgba(100, 116, 139, 0.2);
+            border: 1px solid rgba(148, 163, 184, 0.2);
+        }
+        .breakdown-toggle {
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        .breakdown-toggle:hover {
+            background: rgba(139, 92, 246, 0.2);
+        }
+        .breakdown-content {
+            max-height: 0;
+            overflow: hidden;
+            transition: max-height 0.3s ease-out;
+        }
+        .breakdown-content.expanded {
+            max-height: 2000px;
+        }
+        .type-bar {
+            height: 8px;
+            border-radius: 4px;
+            background: rgba(100, 116, 139, 0.3);
+            overflow: hidden;
+        }
+        .type-bar-fill {
+            height: 100%;
+            border-radius: 4px;
+            transition: width 0.5s ease;
+        }
+        .explanation-container {
+            background: linear-gradient(135deg, rgba(30, 58, 138, 0.3) 0%, rgba(30, 41, 59, 0.95) 100%);
+            border: 2px solid #3b82f6;
+            border-radius: 12px;
+        }
+        .key-concept {
+            background: linear-gradient(90deg, rgba(34, 197, 94, 0.2) 0%, transparent 100%);
+            border-left: 3px solid #22c55e;
+            padding: 12px 16px;
+            margin: 8px 0;
+            border-radius: 0 8px 8px 0;
+        }
+        @keyframes pop-in {
+            0% { transform: scale(0.8); opacity: 0; }
+            50% { transform: scale(1.05); }
+            100% { transform: scale(1); opacity: 1; }
+        }
+        .pop-in {
+            animation: pop-in 0.3s ease-out;
+        }
     </style>
 </head>
 <body class="text-gray-100">
@@ -318,15 +446,15 @@
         </div>
     </main>
 
-    <!-- Player Detail Modal -->
-    <div id="playerDetailModal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4" style="background: rgba(0,0,0,0.8);">
-        <div class="retro-card rounded-lg w-full max-w-3xl max-h-[90vh] overflow-hidden">
+    <!-- Player Detail Modal - Full Review Experience -->
+    <div id="playerDetailModal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4" style="background: rgba(0,0,0,0.9);">
+        <div class="retro-card rounded-lg w-full max-w-6xl max-h-[95vh] overflow-hidden">
             <div class="flex items-center justify-between px-6 py-4 border-b border-slate-700">
-                <h2 class="pixel-title text-lg text-green-400">PLAYER ANALYTICS</h2>
+                <h2 class="pixel-title text-lg text-green-400">PLAYER QUEST REVIEW</h2>
                 <button onclick="closePlayerModal()" class="text-gray-400 hover:text-white text-2xl">&times;</button>
             </div>
 
-            <div class="p-6 overflow-y-auto max-h-[calc(90vh-80px)]">
+            <div class="p-6 overflow-y-auto max-h-[calc(95vh-80px)]">
                 <!-- Loading State -->
                 <div id="playerModalLoading" class="text-center py-8">
                     <div class="loading-spinner mx-auto mb-4"></div>
@@ -335,24 +463,43 @@
 
                 <!-- Player Content -->
                 <div id="playerModalContent" class="hidden space-y-6">
-                    <!-- Player Header -->
-                    <div class="flex items-center gap-4 pb-4 border-b border-slate-700">
-                        <div id="playerModalAvatar" class="w-16 h-16 bg-gradient-to-br from-green-500 to-blue-500 rounded-full flex items-center justify-center text-3xl">
-                            🧙
-                        </div>
-                        <div class="flex-1">
-                            <h3 id="playerModalName" class="text-2xl font-bold text-white">Player Name</h3>
-                            <div class="flex items-center gap-4 text-gray-400 mt-1">
-                                <span id="playerModalStatus" class="px-2 py-1 rounded text-xs bg-green-600">PLAYING</span>
-                                <span>XP: <span id="playerModalXp" class="text-green-400 font-bold">0</span></span>
-                                <span>Realm: <span id="playerModalRealm" class="text-yellow-400">1</span>/7</span>
+                    <!-- Player Header with Summary -->
+                    <div class="flex flex-wrap items-center justify-between gap-4 pb-4 border-b border-slate-700">
+                        <div class="flex items-center gap-4">
+                            <div id="playerModalAvatar" class="w-16 h-16 bg-gradient-to-br from-green-500 to-blue-500 rounded-full flex items-center justify-center text-3xl">
+                                🧙
                             </div>
-                            <div id="playerModalJoined" class="text-sm text-gray-500 mt-1">Joined: -</div>
+                            <div>
+                                <h3 id="playerModalName" class="text-2xl font-bold text-white">Player Name</h3>
+                                <div class="flex items-center gap-4 text-gray-400 mt-1">
+                                    <span id="playerModalStatus" class="px-2 py-1 rounded text-xs bg-green-600">PLAYING</span>
+                                    <span>XP: <span id="playerModalXp" class="text-green-400 font-bold">0</span></span>
+                                    <span>Realm: <span id="playerModalRealm" class="text-yellow-400">1</span>/7</span>
+                                </div>
+                            </div>
+                        </div>
+                        <!-- Score Summary -->
+                        <div class="flex items-center gap-6">
+                            <div class="text-center">
+                                <div class="text-4xl font-bold" id="playerModalAccuracyBig">0%</div>
+                                <div class="text-gray-400 text-sm">Accuracy</div>
+                            </div>
+                            <div class="h-12 w-px bg-slate-600"></div>
+                            <div class="grid grid-cols-2 gap-4 text-center">
+                                <div>
+                                    <div class="text-2xl font-bold text-green-400" id="playerModalCorrect">0</div>
+                                    <div class="text-xs text-gray-500">Correct</div>
+                                </div>
+                                <div>
+                                    <div class="text-2xl font-bold text-red-400" id="playerModalIncorrect">0</div>
+                                    <div class="text-xs text-gray-500">Incorrect</div>
+                                </div>
+                            </div>
                         </div>
                     </div>
 
-                    <!-- Stats Cards -->
-                    <div class="grid grid-cols-3 gap-4">
+                    <!-- Stats Cards Row -->
+                    <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
                         <div class="bg-slate-800/50 rounded-lg p-4 text-center border border-slate-700">
                             <div id="playerModalAccuracy" class="text-3xl font-bold text-green-400">0%</div>
                             <div class="text-sm text-gray-400">Accuracy</div>
@@ -365,29 +512,140 @@
                             <div id="playerModalAvgTime" class="text-3xl font-bold text-yellow-400">0s</div>
                             <div class="text-sm text-gray-400">Avg Time</div>
                         </div>
-                    </div>
-
-                    <!-- Realm Performance -->
-                    <div>
-                        <h4 class="pixel-text text-sm text-purple-400 mb-3">REALM PERFORMANCE</h4>
-                        <div id="playerModalRealms" class="space-y-2">
-                            <!-- Realm bars will be inserted here -->
+                        <div class="bg-slate-800/50 rounded-lg p-4 text-center border border-slate-700">
+                            <div id="playerModalTotalXp" class="text-3xl font-bold text-purple-400">0</div>
+                            <div class="text-sm text-gray-400">Total XP</div>
                         </div>
                     </div>
 
-                    <!-- Badges -->
-                    <div>
-                        <h4 class="pixel-text text-sm text-yellow-400 mb-3">BADGES EARNED</h4>
-                        <div id="playerModalBadges" class="flex flex-wrap gap-2">
-                            <span class="text-gray-500">No badges earned yet</span>
+                    <!-- Topic Breakdown Section -->
+                    <div class="topic-breakdown-container rounded-lg p-4">
+                        <div class="breakdown-toggle flex items-center justify-between p-2 rounded-lg -m-2 mb-2" onclick="togglePlayerTopicBreakdown()">
+                            <div class="flex items-center gap-3">
+                                <span class="text-xl">📊</span>
+                                <h4 class="pixel-text text-sm text-purple-400">DETAILED TOPIC BREAKDOWN</h4>
+                            </div>
+                            <div class="flex items-center gap-3">
+                                <span class="stat-pill text-green-400">
+                                    <span>💪</span>
+                                    <span id="playerModalStrengths">0</span> Strengths
+                                </span>
+                                <span class="stat-pill text-red-400">
+                                    <span>⚠️</span>
+                                    <span id="playerModalWeaknesses">0</span> Weak Areas
+                                </span>
+                                <span id="playerBreakdownIcon" class="text-purple-400">▼</span>
+                            </div>
+                        </div>
+                        <div id="playerTopicBreakdown" class="breakdown-content expanded pt-4 border-t border-slate-700">
+                            <!-- Question Type Performance -->
+                            <div class="mb-4">
+                                <h5 class="text-sm text-gray-400 mb-2 flex items-center gap-2">
+                                    <span>🎯</span> Performance by Question Type
+                                </h5>
+                                <div id="playerModalTypeStats" class="grid grid-cols-2 md:grid-cols-5 gap-2">
+                                    <!-- Filled dynamically -->
+                                </div>
+                            </div>
+                            <!-- Realm Performance Cards -->
+                            <div id="playerModalRealmCards" class="grid grid-cols-1 md:grid-cols-2 gap-3">
+                                <!-- Realm cards will be inserted here -->
+                            </div>
                         </div>
                     </div>
 
-                    <!-- Recent Answers -->
-                    <div>
-                        <h4 class="pixel-text text-sm text-cyan-400 mb-3">RECENT ANSWERS</h4>
-                        <div id="playerModalAnswers" class="space-y-2 max-h-48 overflow-y-auto">
-                            <!-- Answers will be inserted here -->
+                    <!-- Main Review Area - Question Navigation + Details -->
+                    <div class="grid grid-cols-1 lg:grid-cols-4 gap-6">
+                        <!-- Left: Question Navigation -->
+                        <div class="lg:col-span-1">
+                            <div class="retro-card-blue rounded-lg p-4">
+                                <h4 class="pixel-text text-sm text-blue-400 mb-3">QUESTIONS</h4>
+
+                                <!-- Realm Tabs -->
+                                <div id="playerModalRealmTabs" class="flex flex-wrap gap-1 mb-3">
+                                    <!-- Filled dynamically -->
+                                </div>
+
+                                <!-- Question Dots -->
+                                <div id="playerModalQuestionDots" class="grid grid-cols-5 gap-2">
+                                    <!-- Filled dynamically -->
+                                </div>
+
+                                <!-- Legend -->
+                                <div class="mt-3 text-center text-xs text-gray-500">
+                                    <span class="inline-block w-2 h-2 rounded-full bg-green-500 mr-1"></span> Correct
+                                    <span class="inline-block w-2 h-2 rounded-full bg-red-500 ml-2 mr-1"></span> Wrong
+                                </div>
+                            </div>
+
+                            <!-- Badges Section -->
+                            <div class="retro-card-yellow rounded-lg p-4 mt-4">
+                                <h4 class="pixel-text text-sm text-yellow-400 mb-3">BADGES EARNED</h4>
+                                <div id="playerModalBadges" class="flex flex-wrap gap-2">
+                                    <span class="text-gray-500 text-sm">No badges earned yet</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Right: Question Detail Card -->
+                        <div class="lg:col-span-3">
+                            <div id="playerQuestionCard" class="retro-card rounded-lg p-5">
+                                <!-- Question Header -->
+                                <div class="flex items-center justify-between mb-4">
+                                    <div class="flex items-center gap-3">
+                                        <span id="playerQRealm" class="text-2xl">🏠</span>
+                                        <div>
+                                            <div class="pixel-text text-xs text-gray-400" id="playerQRealmName">Realm 1</div>
+                                            <div class="text-gray-300">Question <span id="playerQIndex">1</span> of <span id="playerQTotal">0</span></div>
+                                        </div>
+                                    </div>
+                                    <div id="playerQResult" class="flex items-center gap-2">
+                                        <!-- Correct/Incorrect badge -->
+                                    </div>
+                                </div>
+
+                                <!-- Question Text -->
+                                <div class="mb-4">
+                                    <h3 class="text-xl text-white mb-2" id="playerQText">Select a question to view details</h3>
+                                    <span id="playerQType" class="px-2 py-1 bg-slate-700 rounded text-xs text-gray-300">MCQ</span>
+                                    <span id="playerQTime" class="px-2 py-1 bg-slate-700 rounded text-xs text-gray-300 ml-2">Time: 0s</span>
+                                    <span id="playerQXp" class="px-2 py-1 bg-slate-700 rounded text-xs text-yellow-400 ml-2">+0 XP</span>
+                                </div>
+
+                                <!-- Code Snippet (if applicable) -->
+                                <div id="playerQCodeContainer" class="hidden mb-4">
+                                    <div class="code-block rounded-lg p-3 overflow-x-auto">
+                                        <pre id="playerQCode" class="text-sm text-gray-300"></pre>
+                                    </div>
+                                </div>
+
+                                <!-- Answer Section -->
+                                <div id="playerQAnswerSection" class="mb-4">
+                                    <!-- Filled dynamically based on question type -->
+                                </div>
+
+                                <!-- Explanation Section -->
+                                <div id="playerQExplanation" class="explanation-container p-4 hidden">
+                                    <div class="flex items-center gap-2 mb-2">
+                                        <span class="text-lg">💡</span>
+                                        <h4 class="text-blue-400 font-bold">Explanation</h4>
+                                    </div>
+                                    <div class="key-concept">
+                                        <p id="playerQExplanationText" class="text-gray-200"></p>
+                                    </div>
+                                </div>
+
+                                <!-- Navigation -->
+                                <div class="flex justify-between items-center mt-4 pt-4 border-t border-slate-700">
+                                    <button onclick="playerModalPrevQuestion()" class="retro-btn bg-slate-700 hover:bg-slate-600 text-white px-4 py-2 rounded border-slate-500 flex items-center gap-2">
+                                        <span>◀</span> Prev
+                                    </button>
+                                    <span class="text-gray-500 text-sm">Use ← → keys to navigate</span>
+                                    <button onclick="playerModalNextQuestion()" class="retro-btn bg-slate-700 hover:bg-slate-600 text-white px-4 py-2 rounded border-slate-500 flex items-center gap-2">
+                                        Next <span>▶</span>
+                                    </button>
+                                </div>
+                            </div>
                         </div>
                     </div>
                 </div>
@@ -954,6 +1212,19 @@
             return div.innerHTML;
         }
 
+        // Player Detail Modal State
+        let playerModalData = null;
+        let playerModalCurrentQuestion = 0;
+        let playerModalCurrentRealm = null;
+
+        const TYPE_LABELS = {
+            mcq: 'Multiple Choice',
+            truefalse: 'True/False',
+            code: 'Code Completion',
+            dragdrop: 'Ordering',
+            spoterror: 'Spot the Error'
+        };
+
         // Player Detail Modal Functions
         async function showPlayerDetail(playerId) {
             const modal = document.getElementById('playerDetailModal');
@@ -969,6 +1240,9 @@
                 const data = await response.json();
 
                 if (data.success) {
+                    playerModalData = data;
+                    playerModalCurrentQuestion = 0;
+                    playerModalCurrentRealm = null;
                     renderPlayerModal(data);
                     loading.classList.add('hidden');
                     content.classList.remove('hidden');
@@ -990,6 +1264,12 @@
             const badges = data.badges || [];
             const answers = data.answers || [];
 
+            // Calculate stats
+            const accuracy = stats.total_answers > 0
+                ? Math.round((stats.correct_answers / stats.total_answers) * 100)
+                : 0;
+            const incorrectAnswers = stats.total_answers - stats.correct_answers;
+
             // Player header
             document.getElementById('playerModalAvatar').textContent = player.avatar || '🧙';
             document.getElementById('playerModalName').textContent = player.nickname;
@@ -1000,43 +1280,37 @@
             statusEl.textContent = (player.status || 'waiting').toUpperCase();
             statusEl.className = `px-2 py-1 rounded text-xs ${STATUS_COLORS[player.status] || 'bg-gray-600'}`;
 
-            document.getElementById('playerModalJoined').textContent = player.joined_at
-                ? `Joined: ${new Date(player.joined_at).toLocaleString()}`
-                : 'Joined: -';
+            // Big accuracy display
+            const accuracyColor = accuracy >= 70 ? 'text-green-400' : accuracy >= 50 ? 'text-yellow-400' : 'text-red-400';
+            document.getElementById('playerModalAccuracyBig').textContent = `${accuracy}%`;
+            document.getElementById('playerModalAccuracyBig').className = `text-4xl font-bold ${accuracyColor}`;
+            document.getElementById('playerModalCorrect').textContent = stats.correct_answers;
+            document.getElementById('playerModalIncorrect').textContent = incorrectAnswers;
 
             // Stats cards
-            const accuracy = stats.total_answers > 0
-                ? Math.round((stats.correct_answers / stats.total_answers) * 100)
-                : 0;
             document.getElementById('playerModalAccuracy').textContent = `${accuracy}%`;
-            document.getElementById('playerModalAccuracy').className = `text-3xl font-bold ${accuracy >= 70 ? 'text-green-400' : accuracy >= 50 ? 'text-yellow-400' : 'text-red-400'}`;
+            document.getElementById('playerModalAccuracy').className = `text-3xl font-bold ${accuracyColor}`;
             document.getElementById('playerModalQuestions').textContent = `${stats.correct_answers}/${stats.total_answers}`;
             document.getElementById('playerModalAvgTime').textContent = `${stats.avg_time || 0}s`;
+            document.getElementById('playerModalTotalXp').textContent = stats.total_xp_earned || player.total_xp || 0;
 
-            // Realm performance
-            const realmsContainer = document.getElementById('playerModalRealms');
-            if (realmStats.length > 0) {
-                realmsContainer.innerHTML = realmStats.map(realm => {
-                    const realmAccuracy = realm.accuracy || 0;
-                    const color = REALM_COLORS[realm.realm] || '#4ade80';
-                    const icon = REALM_ICONS[realm.realm] || '🎯';
-                    const name = REALM_NAMES[realm.realm] || `Realm ${realm.realm}`;
+            // Calculate strengths/weaknesses
+            const strengths = realmStats.filter(r => r.accuracy >= 70).length;
+            const weaknesses = realmStats.filter(r => r.accuracy < 70).length;
+            document.getElementById('playerModalStrengths').textContent = strengths;
+            document.getElementById('playerModalWeaknesses').textContent = weaknesses;
 
-                    return `
-                        <div class="flex items-center gap-3">
-                            <span class="text-lg w-8">${icon}</span>
-                            <span class="w-40 text-sm text-gray-300 truncate" title="${name}">${name}</span>
-                            <div class="flex-1 h-4 bg-slate-700 rounded-full overflow-hidden">
-                                <div class="h-full rounded-full transition-all duration-500" style="width: ${realmAccuracy}%; background: ${color};"></div>
-                            </div>
-                            <span class="w-16 text-right text-sm ${realmAccuracy >= 70 ? 'text-green-400' : realmAccuracy >= 50 ? 'text-yellow-400' : 'text-red-400'}">${realmAccuracy}%</span>
-                            <span class="w-16 text-right text-xs text-gray-500">(${realm.correct}/${realm.total})</span>
-                        </div>
-                    `;
-                }).join('');
-            } else {
-                realmsContainer.innerHTML = '<div class="text-gray-500 text-center py-2">No realm data available</div>';
-            }
+            // Render question type stats
+            renderPlayerTypeStats(answers);
+
+            // Render realm cards
+            renderPlayerRealmCards(realmStats);
+
+            // Render realm tabs
+            renderPlayerRealmTabs(answers);
+
+            // Render question dots
+            renderPlayerQuestionDots(answers);
 
             // Badges
             const badgesContainer = document.getElementById('playerModalBadges');
@@ -1048,44 +1322,338 @@
                     </div>
                 `).join('');
             } else {
-                badgesContainer.innerHTML = '<span class="text-gray-500">No badges earned yet</span>';
+                badgesContainer.innerHTML = '<span class="text-gray-500 text-sm">No badges earned yet</span>';
             }
 
-            // Recent answers
-            const answersContainer = document.getElementById('playerModalAnswers');
+            // Show first question
             if (answers.length > 0) {
-                answersContainer.innerHTML = answers.slice(0, 20).map(answer => {
-                    const icon = answer.is_correct ? '✓' : '✗';
-                    const colorClass = answer.is_correct ? 'text-green-400' : 'text-red-400';
-                    const bgClass = answer.is_correct ? 'bg-green-900/20' : 'bg-red-900/20';
-                    const realmIcon = REALM_ICONS[answer.realm] || '🎯';
-
-                    return `
-                        <div class="flex items-start gap-3 p-2 rounded ${bgClass}">
-                            <span class="${colorClass} text-lg font-bold">${icon}</span>
-                            <div class="flex-1 min-w-0">
-                                <div class="flex items-center gap-2">
-                                    <span>${realmIcon}</span>
-                                    <span class="text-sm text-gray-300 truncate">${escapeHtml(answer.question || 'Question')}</span>
-                                </div>
-                                ${!answer.is_correct ? `<div class="text-xs text-gray-500 mt-1">Your answer: ${escapeHtml(answer.given_answer || '-')}</div>` : ''}
-                            </div>
-                            <span class="text-xs text-gray-500 whitespace-nowrap">${answer.time_taken || 0}s</span>
-                        </div>
-                    `;
-                }).join('');
+                showPlayerQuestion(0);
             } else {
-                answersContainer.innerHTML = '<div class="text-gray-500 text-center py-2">No answers recorded</div>';
+                document.getElementById('playerQText').textContent = 'No questions answered yet';
+                document.getElementById('playerQAnswerSection').innerHTML = '';
             }
+        }
+
+        function renderPlayerTypeStats(answers) {
+            const container = document.getElementById('playerModalTypeStats');
+
+            // Calculate stats by type
+            const typeStats = {};
+            answers.forEach(a => {
+                const type = a.type || 'mcq';
+                if (!typeStats[type]) {
+                    typeStats[type] = { total: 0, correct: 0 };
+                }
+                typeStats[type].total++;
+                if (a.is_correct) typeStats[type].correct++;
+            });
+
+            const types = ['mcq', 'truefalse', 'code', 'dragdrop', 'spoterror'];
+
+            container.innerHTML = types.map(type => {
+                const stat = typeStats[type] || { total: 0, correct: 0 };
+                const accuracy = stat.total > 0 ? Math.round((stat.correct / stat.total) * 100) : 0;
+                const color = accuracy >= 70 ? '#22c55e' : accuracy >= 50 ? '#eab308' : '#ef4444';
+
+                return `
+                    <div class="bg-slate-800/50 rounded-lg p-3 border border-slate-700">
+                        <div class="text-xs text-gray-400 mb-1">${TYPE_LABELS[type] || type}</div>
+                        <div class="flex items-center justify-between">
+                            <span class="text-lg font-bold" style="color: ${color}">${accuracy}%</span>
+                            <span class="text-xs text-gray-500">${stat.correct}/${stat.total}</span>
+                        </div>
+                        <div class="type-bar mt-2">
+                            <div class="type-bar-fill" style="width: ${accuracy}%; background: ${color};"></div>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function renderPlayerRealmCards(realmStats) {
+            const container = document.getElementById('playerModalRealmCards');
+
+            if (!realmStats || realmStats.length === 0) {
+                container.innerHTML = '<div class="text-gray-500 text-center py-4 col-span-2">No realm data available</div>';
+                return;
+            }
+
+            container.innerHTML = realmStats.map(realm => {
+                const accuracy = realm.accuracy || 0;
+                const color = REALM_COLORS[realm.realm] || '#4ade80';
+                const icon = REALM_ICONS[realm.realm] || '🎯';
+                const name = REALM_NAMES[realm.realm] || `Realm ${realm.realm}`;
+                const cardClass = accuracy >= 70 ? 'strength' : 'weakness';
+
+                return `
+                    <div class="topic-card ${cardClass} p-4">
+                        <div class="flex items-center justify-between mb-2">
+                            <div class="flex items-center gap-2">
+                                <span class="text-xl">${icon}</span>
+                                <span class="font-bold text-gray-200">${name}</span>
+                            </div>
+                            <span class="text-lg font-bold ${accuracy >= 70 ? 'text-green-400' : accuracy >= 50 ? 'text-yellow-400' : 'text-red-400'}">${accuracy}%</span>
+                        </div>
+                        <div class="flex items-center gap-2 mb-2">
+                            <div class="flex-1 h-2 bg-slate-700 rounded-full overflow-hidden">
+                                <div class="h-full rounded-full" style="width: ${accuracy}%; background: ${color};"></div>
+                            </div>
+                            <span class="text-xs text-gray-500">${realm.correct}/${realm.total}</span>
+                        </div>
+                        <div class="flex justify-between text-xs text-gray-500">
+                            <span>${accuracy >= 70 ? '💪 Strength' : '⚠️ Needs Practice'}</span>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function renderPlayerRealmTabs(answers) {
+            const container = document.getElementById('playerModalRealmTabs');
+            const realms = [...new Set(answers.map(a => a.realm))].sort((a, b) => a - b);
+
+            container.innerHTML = realms.map(realm => {
+                const icon = REALM_ICONS[realm] || '🎯';
+                const isActive = playerModalCurrentRealm === realm || (playerModalCurrentRealm === null && realm === realms[0]);
+
+                return `
+                    <button onclick="filterPlayerModalByRealm(${realm})"
+                            class="realm-tab px-3 py-2 rounded text-sm ${isActive ? 'active' : ''}"
+                            title="${REALM_NAMES[realm] || 'Realm ' + realm}">
+                        ${icon}
+                    </button>
+                `;
+            }).join('') + `
+                <button onclick="filterPlayerModalByRealm(null)"
+                        class="realm-tab px-3 py-2 rounded text-xs ${playerModalCurrentRealm === null ? 'active' : ''}"
+                        title="All Realms">
+                    ALL
+                </button>
+            `;
+        }
+
+        function renderPlayerQuestionDots(answers) {
+            const container = document.getElementById('playerModalQuestionDots');
+
+            // Filter by current realm if set
+            const filteredAnswers = playerModalCurrentRealm
+                ? answers.filter(a => a.realm === playerModalCurrentRealm)
+                : answers;
+
+            if (filteredAnswers.length === 0) {
+                container.innerHTML = '<div class="text-gray-500 text-center col-span-5 py-2">No questions</div>';
+                return;
+            }
+
+            container.innerHTML = filteredAnswers.map((answer, idx) => {
+                // Find the global index
+                const globalIdx = answers.indexOf(answer);
+                const isActive = globalIdx === playerModalCurrentQuestion;
+                const statusClass = answer.is_correct ? 'correct' : 'incorrect';
+
+                return `
+                    <button onclick="showPlayerQuestion(${globalIdx})"
+                            class="question-dot w-8 h-8 rounded-full border-2 flex items-center justify-center text-xs font-bold
+                                   ${statusClass} ${isActive ? 'active' : ''}"
+                            title="Q${globalIdx + 1}: ${answer.is_correct ? 'Correct' : 'Incorrect'}">
+                        ${globalIdx + 1}
+                    </button>
+                `;
+            }).join('');
+
+            // Update total count
+            document.getElementById('playerQTotal').textContent = answers.length;
+        }
+
+        function filterPlayerModalByRealm(realm) {
+            playerModalCurrentRealm = realm;
+            const answers = playerModalData?.answers || [];
+
+            // Re-render tabs to update active state
+            renderPlayerRealmTabs(answers);
+            renderPlayerQuestionDots(answers);
+
+            // Show first question in filtered set
+            if (realm !== null) {
+                const firstInRealm = answers.findIndex(a => a.realm === realm);
+                if (firstInRealm >= 0) {
+                    showPlayerQuestion(firstInRealm);
+                }
+            }
+        }
+
+        function showPlayerQuestion(index) {
+            const answers = playerModalData?.answers || [];
+            if (index < 0 || index >= answers.length) return;
+
+            playerModalCurrentQuestion = index;
+            const answer = answers[index];
+
+            // Update active dot
+            document.querySelectorAll('#playerModalQuestionDots .question-dot').forEach((dot, i) => {
+                dot.classList.toggle('active', false);
+            });
+            // Find and activate the correct dot
+            const dots = document.querySelectorAll('#playerModalQuestionDots .question-dot');
+            dots.forEach(dot => {
+                const dotIndex = parseInt(dot.textContent) - 1;
+                if (dotIndex === index) {
+                    dot.classList.add('active');
+                }
+            });
+
+            // Update question card
+            document.getElementById('playerQRealm').textContent = REALM_ICONS[answer.realm] || '🎯';
+            document.getElementById('playerQRealmName').textContent = REALM_NAMES[answer.realm] || `Realm ${answer.realm}`;
+            document.getElementById('playerQIndex').textContent = index + 1;
+            document.getElementById('playerQText').textContent = answer.question || 'Question text not available';
+            document.getElementById('playerQType').textContent = (TYPE_LABELS[answer.type] || answer.type || 'MCQ').toUpperCase();
+            document.getElementById('playerQTime').textContent = `Time: ${answer.time_taken || 0}s`;
+            document.getElementById('playerQXp').textContent = `+${answer.xp_earned || 0} XP`;
+
+            // Result badge
+            const resultContainer = document.getElementById('playerQResult');
+            if (answer.is_correct) {
+                resultContainer.innerHTML = `
+                    <span class="px-3 py-1 bg-green-600/30 text-green-400 rounded-full text-sm font-bold flex items-center gap-1">
+                        <span>✓</span> CORRECT
+                    </span>
+                `;
+            } else {
+                resultContainer.innerHTML = `
+                    <span class="px-3 py-1 bg-red-600/30 text-red-400 rounded-full text-sm font-bold flex items-center gap-1">
+                        <span>✗</span> INCORRECT
+                    </span>
+                `;
+            }
+
+            // Code snippet (if available)
+            const codeContainer = document.getElementById('playerQCodeContainer');
+            if (answer.code_snippet) {
+                document.getElementById('playerQCode').textContent = answer.code_snippet;
+                codeContainer.classList.remove('hidden');
+            } else {
+                codeContainer.classList.add('hidden');
+            }
+
+            // Answer section
+            renderPlayerAnswerSection(answer);
+
+            // Explanation
+            const explanationSection = document.getElementById('playerQExplanation');
+            if (answer.explanation) {
+                document.getElementById('playerQExplanationText').textContent = answer.explanation;
+                explanationSection.classList.remove('hidden');
+            } else {
+                explanationSection.classList.add('hidden');
+            }
+        }
+
+        function renderPlayerAnswerSection(answer) {
+            const container = document.getElementById('playerQAnswerSection');
+
+            // Handle different question types
+            if (answer.options && Array.isArray(answer.options)) {
+                // MCQ / True-False with options
+                let options;
+                try {
+                    options = typeof answer.options === 'string' ? JSON.parse(answer.options) : answer.options;
+                } catch (e) {
+                    options = answer.options;
+                }
+
+                container.innerHTML = `
+                    <div class="space-y-2">
+                        ${options.map((opt, i) => {
+                            const optionLetter = String.fromCharCode(65 + i);
+                            const isGiven = String(answer.given_answer).toLowerCase() === optionLetter.toLowerCase() ||
+                                           String(answer.given_answer).toLowerCase() === String(opt).toLowerCase();
+                            const isCorrect = String(answer.correct_answer).toLowerCase() === optionLetter.toLowerCase() ||
+                                             String(answer.correct_answer).toLowerCase() === String(opt).toLowerCase();
+
+                            let cardClass = 'bg-slate-800/50 border-slate-600';
+                            if (isCorrect) {
+                                cardClass = 'correct-answer';
+                            } else if (isGiven && !answer.is_correct) {
+                                cardClass = 'selected-wrong';
+                            }
+
+                            return `
+                                <div class="option-card p-3 rounded-lg border-2 ${cardClass}">
+                                    <span class="font-bold mr-2">${optionLetter}.</span>
+                                    ${escapeHtml(opt)}
+                                    ${isCorrect ? '<span class="ml-2 text-green-400">✓ Correct</span>' : ''}
+                                    ${isGiven && !isCorrect ? '<span class="ml-2 text-red-400">✗ Your answer</span>' : ''}
+                                    ${isGiven && isCorrect ? '<span class="ml-2 text-green-400">✓ Your answer</span>' : ''}
+                                </div>
+                            `;
+                        }).join('')}
+                    </div>
+                `;
+            } else {
+                // Code completion, drag-drop, or other types
+                container.innerHTML = `
+                    <div class="space-y-3">
+                        <div class="p-3 rounded-lg border-2 ${answer.is_correct ? 'correct-answer' : 'selected-wrong'}">
+                            <div class="text-xs text-gray-400 mb-1">Player's Answer:</div>
+                            <div class="font-mono">${escapeHtml(answer.given_answer || '-')}</div>
+                        </div>
+                        ${!answer.is_correct ? `
+                            <div class="p-3 rounded-lg border-2 correct-answer">
+                                <div class="text-xs text-gray-400 mb-1">Correct Answer:</div>
+                                <div class="font-mono">${escapeHtml(answer.correct_answer || '-')}</div>
+                            </div>
+                        ` : ''}
+                    </div>
+                `;
+            }
+        }
+
+        function playerModalPrevQuestion() {
+            const answers = playerModalData?.answers || [];
+            if (playerModalCurrentQuestion > 0) {
+                showPlayerQuestion(playerModalCurrentQuestion - 1);
+            }
+        }
+
+        function playerModalNextQuestion() {
+            const answers = playerModalData?.answers || [];
+            if (playerModalCurrentQuestion < answers.length - 1) {
+                showPlayerQuestion(playerModalCurrentQuestion + 1);
+            }
+        }
+
+        function togglePlayerTopicBreakdown() {
+            const content = document.getElementById('playerTopicBreakdown');
+            const icon = document.getElementById('playerBreakdownIcon');
+            content.classList.toggle('expanded');
+            icon.textContent = content.classList.contains('expanded') ? '▼' : '▶';
         }
 
         function closePlayerModal() {
             document.getElementById('playerDetailModal').classList.add('hidden');
+            playerModalData = null;
+            playerModalCurrentQuestion = 0;
+            playerModalCurrentRealm = null;
         }
 
         // Close modal on background click
         document.getElementById('playerDetailModal').addEventListener('click', (e) => {
             if (e.target === e.currentTarget) {
+                closePlayerModal();
+            }
+        });
+
+        // Keyboard navigation for player modal
+        document.addEventListener('keydown', (e) => {
+            const modal = document.getElementById('playerDetailModal');
+            if (modal.classList.contains('hidden')) return;
+
+            if (e.key === 'ArrowLeft') {
+                playerModalPrevQuestion();
+            } else if (e.key === 'ArrowRight') {
+                playerModalNextQuestion();
+            } else if (e.key === 'Escape') {
                 closePlayerModal();
             }
         });
