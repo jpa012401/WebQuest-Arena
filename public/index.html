@@ -459,7 +459,7 @@
                         id: data.session.id,
                         name: data.session.name,
                         status: data.session.status,
-                        settings: data.session.settings ? JSON.parse(data.session.settings) : {}
+                        settings: data.session.settings || {}
                     };
 
                     // Check if session is joinable

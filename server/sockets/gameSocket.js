@@ -413,6 +413,9 @@ function initializeGameSocket(io) {
 
         // Add player to session tracking
         const sessionData = activeSessions.get(sessionId);
+        if (!sessionData) {
+          return callback?.({ error: 'Session not found' });
+        }
         sessionData.players.set(playerId, {
           socketId: socket.id,
           nickname,
@@ -1038,6 +1041,9 @@ function initializeGameSocket(io) {
 
         // Update session tracking - mark as connected
         const sessionData = activeSessions.get(sessionId);
+        if (!sessionData) {
+          return callback?.({ error: 'Session not found' });
+        }
         sessionData.players.set(playerId, {
           socketId: socket.id,
           nickname: player.nickname,
@@ -1147,8 +1153,8 @@ function shutdownGameSocket() {
  * Check if player answer is correct
  */
 function checkAnswer(question, givenAnswer) {
-  const correctAnswer = question.correct_answer.toLowerCase().trim();
-  const playerAnswer = String(givenAnswer).toLowerCase().trim();
+  const correctAnswer = String(question.correct_answer || '').toLowerCase().trim();
+  const playerAnswer = String(givenAnswer || '').toLowerCase().trim();
 
   // For code completion questions, may have multiple parts
   if (question.type === 'code') {
