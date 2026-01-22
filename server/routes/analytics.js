@@ -350,9 +350,14 @@ router.get('/player/:id', (req, res) => {
         question_id: a.question_id,
         question: a.question,
         realm: a.realm,
+        type: a.type,
+        difficulty: a.difficulty,
         is_correct: a.is_correct,
         given_answer: a.given_answer,
         correct_answer: a.correct_answer,
+        options: a.options,
+        explanation: a.explanation,
+        code_snippet: a.code_snippet,
         time_taken: a.time_taken,
         xp_earned: a.xp_earned
       }))
