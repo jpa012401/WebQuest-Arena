@@ -533,8 +533,9 @@ function initializeGameSocket(io) {
           return callback?.({ error: 'Question already answered', duplicate: true });
         }
 
-        // Check if answer is correct
-        const isCorrect = checkAnswer(question, answer);
+        // Check if answer is correct (now returns object with partial credit info)
+        const answerResult = checkAnswer(question, answer);
+        const { isCorrect, partialCredit, correctCount, totalCount } = answerResult;
 
         // Calculate XP
         let xpEarned = 0;
@@ -544,9 +545,10 @@ function initializeGameSocket(io) {
         // Track bonus calculations for client display
         let speedBonus = 0;
         let streakMultiplier = 1;
+        let isPartiallyCorrect = !isCorrect && partialCredit > 0;
 
         if (isCorrect) {
-          // Base XP
+          // Base XP for fully correct answer
           xpEarned = question.xp_value || 10;
 
           // Speed bonus (+5 XP for fast answers - under half the time limit)
@@ -562,13 +564,22 @@ function initializeGameSocket(io) {
             xpEarned = Math.floor(xpEarned * streakMultiplier);
           }
           playerStreaks.set(playerId, streak);
+        } else if (isPartiallyCorrect) {
+          // Partial credit: award 25-50% of base XP based on correctness
+          // partialCredit is 0-1, we scale to 25-50% of base XP
+          const baseXp = question.xp_value || 10;
+          const partialXpPercent = 0.25 + (partialCredit * 0.25); // 25% minimum, up to 50% at near-complete
+          xpEarned = Math.floor(baseXp * partialXpPercent);
+
+          // Partial answers don't continue streak but don't reset it either
+          // Keep streak as is
         } else {
-          // Reset streak on wrong answer
+          // Reset streak on completely wrong answer
           streak = 0;
           playerStreaks.set(playerId, 0);
         }
 
-        // Save answer to database
+        // Save answer to database (store as correct if fully or partially correct for XP tracking)
         answers.create(sessionId, playerId, questionId, answer, isCorrect, timeTaken, xpEarned);
 
         // Update player XP
@@ -624,6 +635,10 @@ function initializeGameSocket(io) {
           xpEarned,
           streak,
           isCorrect,
+          isPartiallyCorrect,
+          partialCredit,
+          correctCount,
+          totalCount,
           correctAnswer: isCorrect ? null : question.correct_answer,
           explanation: question.explanation,
           badges: newBadges
@@ -632,10 +647,15 @@ function initializeGameSocket(io) {
         // Update leaderboard for all players (throttled for performance during rapid answers)
         broadcastLeaderboard(io, sessionId);
 
-        console.log(`[Socket] Answer: ${player.nickname} - Q${questionId} - ${isCorrect ? 'Correct' : 'Wrong'} (+${xpEarned} XP)`);
+        const answerStatus = isCorrect ? 'Correct' : (isPartiallyCorrect ? 'Partial' : 'Wrong');
+        console.log(`[Socket] Answer: ${player.nickname} - Q${questionId} - ${answerStatus} (+${xpEarned} XP)`);
         callback?.({
           success: true,
           isCorrect,
+          isPartiallyCorrect,
+          partialCredit,
+          correctCount,
+          totalCount,
           xpEarned,
           streak,
           speedBonus,
@@ -1166,48 +1186,120 @@ function shutdownGameSocket() {
 
 /**
  * Check if player answer is correct
+ * Returns: { isCorrect: boolean, partialCredit: number (0-1), correctCount: number, totalCount: number }
+ * For simple types: isCorrect is true/false, partialCredit is 1 or 0
+ * For partial credit types: partialCredit is the percentage (0-1) of correct items
  */
 function checkAnswer(question, givenAnswer) {
   const correctAnswer = String(question.correct_answer || '').toLowerCase().trim();
   const playerAnswer = String(givenAnswer || '').toLowerCase().trim();
+  const supportsPartialCredit = question.partial_credit === 1 || question.partial_credit === true;
 
   // For code completion questions, may have multiple parts
   if (question.type === 'code') {
     const correctParts = correctAnswer.split(',').map(p => p.trim());
     const answerParts = playerAnswer.split(',').map(p => p.trim());
-    return correctParts.every((part, i) => answerParts[i] === part);
+
+    if (supportsPartialCredit) {
+      let correctCount = 0;
+      correctParts.forEach((part, i) => {
+        if (answerParts[i] === part) correctCount++;
+      });
+      const partialCredit = correctParts.length > 0 ? correctCount / correctParts.length : 0;
+      return {
+        isCorrect: partialCredit === 1,
+        partialCredit,
+        correctCount,
+        totalCount: correctParts.length
+      };
+    }
+
+    const isCorrect = correctParts.every((part, i) => answerParts[i] === part);
+    return { isCorrect, partialCredit: isCorrect ? 1 : 0, correctCount: isCorrect ? correctParts.length : 0, totalCount: correctParts.length };
   }
 
-  // For drag-drop, check order
+  // For drag-drop, check order with optional partial credit
   if (question.type === 'dragdrop') {
-    return correctAnswer === playerAnswer;
+    if (supportsPartialCredit) {
+      const correctParts = correctAnswer.split(',').map(p => p.trim());
+      const playerParts = playerAnswer.split(',').map(p => p.trim());
+      let correctCount = 0;
+      correctParts.forEach((part, i) => {
+        if (playerParts[i] === part) correctCount++;
+      });
+      const partialCredit = correctParts.length > 0 ? correctCount / correctParts.length : 0;
+      return {
+        isCorrect: partialCredit === 1,
+        partialCredit,
+        correctCount,
+        totalCount: correctParts.length
+      };
+    }
+    const isCorrect = correctAnswer === playerAnswer;
+    return { isCorrect, partialCredit: isCorrect ? 1 : 0, correctCount: isCorrect ? 1 : 0, totalCount: 1 };
   }
 
   // For spot-error, compare line numbers (both should be numeric strings)
+  // With multi_select, supports multiple error lines
   if (question.type === 'spoterror') {
-    return correctAnswer === playerAnswer;
+    if (question.multi_select) {
+      const correctLines = correctAnswer.split(',').map(p => p.trim()).sort();
+      const playerLines = playerAnswer.split(',').map(p => p.trim()).sort();
+
+      if (supportsPartialCredit) {
+        let correctCount = 0;
+        playerLines.forEach(line => {
+          if (correctLines.includes(line)) correctCount++;
+        });
+        // Penalize for extra wrong selections
+        const wrongSelections = playerLines.filter(line => !correctLines.includes(line)).length;
+        const adjustedCorrect = Math.max(0, correctCount - wrongSelections);
+        const partialCredit = correctLines.length > 0 ? adjustedCorrect / correctLines.length : 0;
+        return {
+          isCorrect: partialCredit === 1,
+          partialCredit: Math.max(0, Math.min(1, partialCredit)),
+          correctCount,
+          totalCount: correctLines.length
+        };
+      }
+
+      const isCorrect = correctLines.join(',') === playerLines.join(',');
+      return { isCorrect, partialCredit: isCorrect ? 1 : 0, correctCount: isCorrect ? correctLines.length : 0, totalCount: correctLines.length };
+    }
+    const isCorrect = correctAnswer === playerAnswer;
+    return { isCorrect, partialCredit: isCorrect ? 1 : 0, correctCount: isCorrect ? 1 : 0, totalCount: 1 };
   }
 
   // For output prediction, standard comparison (player selects the expected output)
   if (question.type === 'outputpredict') {
-    return correctAnswer === playerAnswer;
+    const isCorrect = correctAnswer === playerAnswer;
+    return { isCorrect, partialCredit: isCorrect ? 1 : 0, correctCount: isCorrect ? 1 : 0, totalCount: 1 };
   }
 
   // For matching pairs, check if all pairs are correctly matched
-  // Answer format: "leftIndex:rightValue,leftIndex:rightValue,..." (sorted by leftIndex)
+  // Answer format: comma-separated right values in order of left items
   if (question.type === 'matching') {
-    // Parse correct answer - stored as comma-separated right values in order of left items
     const correctPairs = correctAnswer.split(',').map(p => p.trim());
-    // Parse player answer - same format
     const playerPairs = playerAnswer.split(',').map(p => p.trim());
 
-    // Must have same number of pairs
-    if (correctPairs.length !== playerPairs.length) {
-      return false;
+    // Count correct matches
+    let correctCount = 0;
+    correctPairs.forEach((correct, index) => {
+      if (playerPairs[index] === correct) correctCount++;
+    });
+
+    if (supportsPartialCredit) {
+      const partialCredit = correctPairs.length > 0 ? correctCount / correctPairs.length : 0;
+      return {
+        isCorrect: partialCredit === 1,
+        partialCredit,
+        correctCount,
+        totalCount: correctPairs.length
+      };
     }
 
-    // Check if each pair matches in order
-    return correctPairs.every((correct, index) => playerPairs[index] === correct);
+    const isCorrect = correctCount === correctPairs.length;
+    return { isCorrect, partialCredit: isCorrect ? 1 : 0, correctCount, totalCount: correctPairs.length };
   }
 
   // For multi-blanks, check each blank answer
@@ -1216,22 +1308,35 @@ function checkAnswer(question, givenAnswer) {
     const correctParts = correctAnswer.split(',').map(p => p.trim());
     const playerParts = playerAnswer.split(',').map(p => p.trim());
 
-    // Must have same number of answers as blanks
-    if (correctParts.length !== playerParts.length) {
-      return false;
+    // Count correct blanks
+    let correctCount = 0;
+    correctParts.forEach((correct, index) => {
+      if (playerParts[index] === correct) correctCount++;
+    });
+
+    if (supportsPartialCredit) {
+      const partialCredit = correctParts.length > 0 ? correctCount / correctParts.length : 0;
+      return {
+        isCorrect: partialCredit === 1,
+        partialCredit,
+        correctCount,
+        totalCount: correctParts.length
+      };
     }
 
-    // Check if all parts match
-    return correctParts.every((correct, index) => playerParts[index] === correct);
+    const isCorrect = correctCount === correctParts.length;
+    return { isCorrect, partialCredit: isCorrect ? 1 : 0, correctCount, totalCount: correctParts.length };
   }
 
   // For visual match, standard comparison (player selects the CSS option that matches the visual)
   if (question.type === 'visualmatch') {
-    return correctAnswer === playerAnswer;
+    const isCorrect = correctAnswer === playerAnswer;
+    return { isCorrect, partialCredit: isCorrect ? 1 : 0, correctCount: isCorrect ? 1 : 0, totalCount: 1 };
   }
 
   // Standard comparison (MCQ, true/false)
-  return correctAnswer === playerAnswer;
+  const isCorrect = correctAnswer === playerAnswer;
+  return { isCorrect, partialCredit: isCorrect ? 1 : 0, correctCount: isCorrect ? 1 : 0, totalCount: 1 };
 }
 
 /**
