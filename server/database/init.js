@@ -48,7 +48,7 @@ function initializeDatabase() {
       id INTEGER PRIMARY KEY AUTOINCREMENT,
       realm INTEGER NOT NULL CHECK(realm BETWEEN 1 AND 7),
       type TEXT NOT NULL CHECK(type IN ('mcq', 'truefalse', 'code', 'dragdrop', 'spoterror', 'outputpredict', 'matching', 'multiblanks', 'visualmatch')),
-      difficulty INTEGER DEFAULT 1 CHECK(difficulty BETWEEN 1 AND 3),
+      difficulty INTEGER DEFAULT 1 CHECK(difficulty BETWEEN 1 AND 4),
       question TEXT NOT NULL,
       options TEXT,
       correct_answer TEXT NOT NULL,
