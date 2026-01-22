@@ -1,2 +1,853 @@
-/* RPG theme styles */
-/* TODO: Implement in Phase 4 */
+/* =============================================================================
+   WebQuest Arena - Pixel Art RPG Theme
+   8-bit/16-bit aesthetic styling for avatars, badges, and realm icons
+   ============================================================================= */
+
+/* =============================================================================
+   CSS Variables
+   ============================================================================= */
+:root {
+    /* Pixel art font */
+    --pixel-font: 'Press Start 2P', cursive;
+    --retro-font: 'VT323', monospace;
+
+    /* Retro color palette */
+    --pixel-black: #0f0f23;
+    --pixel-dark: #1a1a2e;
+    --pixel-gray: #2d2d44;
+    --pixel-light: #4a4a68;
+
+    /* Primary colors */
+    --pixel-green: #4ade80;
+    --pixel-green-dark: #22c55e;
+    --pixel-blue: #3b82f6;
+    --pixel-blue-dark: #1d4ed8;
+    --pixel-purple: #a855f7;
+    --pixel-purple-dark: #7c3aed;
+    --pixel-yellow: #facc15;
+    --pixel-yellow-dark: #eab308;
+    --pixel-red: #ef4444;
+    --pixel-red-dark: #dc2626;
+    --pixel-cyan: #22d3ee;
+    --pixel-cyan-dark: #06b6d4;
+    --pixel-orange: #fb923c;
+    --pixel-orange-dark: #f97316;
+    --pixel-pink: #f472b6;
+    --pixel-pink-dark: #ec4899;
+
+    /* Realm colors */
+    --realm-1-color: #22c55e; /* Foundation Village - green */
+    --realm-2-color: #3b82f6; /* Style Sanctuary - blue */
+    --realm-3-color: #a855f7; /* Box Kingdom - purple */
+    --realm-4-color: #facc15; /* Wind Temple - yellow */
+    --realm-5-color: #ef4444; /* Responsive Realm - red */
+    --realm-6-color: #06b6d4; /* Script Citadel - cyan */
+    --realm-7-color: #f97316; /* Experience Peak - orange */
+}
+
+/* =============================================================================
+   Pixel Art Base Styles
+   ============================================================================= */
+
+/* Pixelated rendering for crisp edges */
+.pixel-art {
+    image-rendering: pixelated;
+    image-rendering: -moz-crisp-edges;
+    image-rendering: crisp-edges;
+}
+
+/* CRT scanline effect overlay (optional) */
+.crt-effect::after {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background: repeating-linear-gradient(
+        0deg,
+        transparent,
+        transparent 2px,
+        rgba(0, 0, 0, 0.1) 2px,
+        rgba(0, 0, 0, 0.1) 4px
+    );
+    pointer-events: none;
+    z-index: 100;
+}
+
+/* =============================================================================
+   Pixel Art Avatars
+   CSS-based 8-bit character icons with pixel styling
+   ============================================================================= */
+
+.pixel-avatar {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 2rem;
+    border-radius: 8px;
+    background: linear-gradient(180deg, var(--pixel-gray) 0%, var(--pixel-dark) 100%);
+    border: 3px solid var(--pixel-light);
+    box-shadow:
+        inset 0 2px 0 rgba(255, 255, 255, 0.1),
+        inset 0 -2px 0 rgba(0, 0, 0, 0.3),
+        0 4px 0 var(--pixel-black);
+    position: relative;
+    transition: transform 0.1s, box-shadow 0.1s;
+}
+
+.pixel-avatar::before {
+    content: '';
+    position: absolute;
+    top: 2px;
+    left: 2px;
+    right: 2px;
+    height: 30%;
+    background: linear-gradient(180deg, rgba(255, 255, 255, 0.15) 0%, transparent 100%);
+    border-radius: 4px 4px 0 0;
+    pointer-events: none;
+}
+
+.pixel-avatar:hover {
+    transform: translateY(-2px);
+    box-shadow:
+        inset 0 2px 0 rgba(255, 255, 255, 0.1),
+        inset 0 -2px 0 rgba(0, 0, 0, 0.3),
+        0 6px 0 var(--pixel-black);
+}
+
+.pixel-avatar:active {
+    transform: translateY(2px);
+    box-shadow:
+        inset 0 2px 0 rgba(255, 255, 255, 0.1),
+        inset 0 -2px 0 rgba(0, 0, 0, 0.3),
+        0 2px 0 var(--pixel-black);
+}
+
+/* Avatar sizes */
+.pixel-avatar-sm { width: 32px; height: 32px; font-size: 1rem; }
+.pixel-avatar-md { width: 48px; height: 48px; font-size: 1.5rem; }
+.pixel-avatar-lg { width: 64px; height: 64px; font-size: 2rem; }
+.pixel-avatar-xl { width: 80px; height: 80px; font-size: 2.5rem; }
+
+/* Avatar selection state */
+.pixel-avatar.selected {
+    border-color: var(--pixel-green);
+    box-shadow:
+        inset 0 2px 0 rgba(255, 255, 255, 0.1),
+        inset 0 -2px 0 rgba(0, 0, 0, 0.3),
+        0 4px 0 var(--pixel-black),
+        0 0 20px rgba(74, 222, 128, 0.5);
+}
+
+/* Avatar frame decorations */
+.pixel-avatar-frame {
+    position: relative;
+    padding: 4px;
+    background: linear-gradient(135deg, var(--pixel-yellow) 0%, var(--pixel-orange) 100%);
+    border-radius: 12px;
+}
+
+.pixel-avatar-frame .pixel-avatar {
+    border-color: var(--pixel-yellow-dark);
+}
+
+/* =============================================================================
+   Pixel Art Realm Icons
+   CSS-styled realm indicators with 8-bit aesthetic
+   ============================================================================= */
+
+.pixel-realm-icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 48px;
+    height: 48px;
+    font-size: 1.5rem;
+    border-radius: 8px;
+    position: relative;
+    box-shadow:
+        inset 0 2px 0 rgba(255, 255, 255, 0.2),
+        inset 0 -2px 0 rgba(0, 0, 0, 0.3),
+        0 3px 0 rgba(0, 0, 0, 0.5);
+    transition: transform 0.2s, box-shadow 0.2s;
+}
+
+/* Realm-specific colors */
+.pixel-realm-icon.realm-1 {
+    background: linear-gradient(180deg, #4ade80 0%, #22c55e 100%);
+    border: 3px solid #16a34a;
+}
+.pixel-realm-icon.realm-2 {
+    background: linear-gradient(180deg, #60a5fa 0%, #3b82f6 100%);
+    border: 3px solid #2563eb;
+}
+.pixel-realm-icon.realm-3 {
+    background: linear-gradient(180deg, #c084fc 0%, #a855f7 100%);
+    border: 3px solid #9333ea;
+}
+.pixel-realm-icon.realm-4 {
+    background: linear-gradient(180deg, #fde047 0%, #facc15 100%);
+    border: 3px solid #ca8a04;
+}
+.pixel-realm-icon.realm-5 {
+    background: linear-gradient(180deg, #f87171 0%, #ef4444 100%);
+    border: 3px solid #dc2626;
+}
+.pixel-realm-icon.realm-6 {
+    background: linear-gradient(180deg, #22d3ee 0%, #06b6d4 100%);
+    border: 3px solid #0891b2;
+}
+.pixel-realm-icon.realm-7 {
+    background: linear-gradient(180deg, #fb923c 0%, #f97316 100%);
+    border: 3px solid #ea580c;
+}
+
+.pixel-realm-icon:hover {
+    transform: translateY(-2px) scale(1.05);
+    box-shadow:
+        inset 0 2px 0 rgba(255, 255, 255, 0.2),
+        inset 0 -2px 0 rgba(0, 0, 0, 0.3),
+        0 6px 0 rgba(0, 0, 0, 0.5),
+        0 0 15px currentColor;
+}
+
+/* Realm icon sizes */
+.pixel-realm-icon-sm { width: 32px; height: 32px; font-size: 1rem; }
+.pixel-realm-icon-lg { width: 64px; height: 64px; font-size: 2rem; }
+
+/* Realm icon with glow for active state */
+.pixel-realm-icon.active {
+    animation: realm-pulse 1.5s ease-in-out infinite;
+}
+
+@keyframes realm-pulse {
+    0%, 100% { box-shadow: 0 0 10px currentColor, inset 0 2px 0 rgba(255, 255, 255, 0.2); }
+    50% { box-shadow: 0 0 25px currentColor, inset 0 2px 0 rgba(255, 255, 255, 0.3); }
+}
+
+/* Locked realm overlay */
+.pixel-realm-icon.locked::after {
+    content: '🔒';
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    font-size: 1.2rem;
+    text-shadow: 0 2px 4px rgba(0, 0, 0, 0.8);
+}
+
+.pixel-realm-icon.locked {
+    filter: grayscale(80%) brightness(0.6);
+}
+
+/* Completed realm checkmark */
+.pixel-realm-icon.completed::after {
+    content: '✓';
+    position: absolute;
+    top: -4px;
+    right: -4px;
+    width: 20px;
+    height: 20px;
+    background: var(--pixel-green);
+    border-radius: 50%;
+    font-size: 0.75rem;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border: 2px solid var(--pixel-green-dark);
+    box-shadow: 0 2px 4px rgba(0, 0, 0, 0.3);
+}
+
+/* =============================================================================
+   Pixel Art Badges
+   Achievement badges with 8-bit styling
+   ============================================================================= */
+
+.pixel-badge {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 56px;
+    height: 56px;
+    font-size: 1.75rem;
+    border-radius: 50%;
+    position: relative;
+    background: linear-gradient(180deg, var(--pixel-gray) 0%, var(--pixel-dark) 100%);
+    border: 4px solid var(--pixel-light);
+    box-shadow:
+        inset 0 3px 0 rgba(255, 255, 255, 0.15),
+        inset 0 -3px 0 rgba(0, 0, 0, 0.3),
+        0 4px 0 var(--pixel-black),
+        0 6px 12px rgba(0, 0, 0, 0.4);
+    transition: transform 0.2s, box-shadow 0.2s;
+}
+
+.pixel-badge::before {
+    content: '';
+    position: absolute;
+    top: 4px;
+    left: 15%;
+    width: 70%;
+    height: 30%;
+    background: linear-gradient(180deg, rgba(255, 255, 255, 0.2) 0%, transparent 100%);
+    border-radius: 50% 50% 0 0;
+    pointer-events: none;
+}
+
+.pixel-badge:hover {
+    transform: translateY(-3px) rotate(5deg);
+    box-shadow:
+        inset 0 3px 0 rgba(255, 255, 255, 0.15),
+        inset 0 -3px 0 rgba(0, 0, 0, 0.3),
+        0 8px 0 var(--pixel-black),
+        0 10px 20px rgba(0, 0, 0, 0.4);
+}
+
+/* Badge tiers/rarities */
+.pixel-badge.common {
+    border-color: #9ca3af;
+    background: linear-gradient(180deg, #6b7280 0%, #4b5563 100%);
+}
+
+.pixel-badge.uncommon {
+    border-color: var(--pixel-green);
+    background: linear-gradient(180deg, #4ade80 0%, #22c55e 100%);
+}
+
+.pixel-badge.rare {
+    border-color: var(--pixel-blue);
+    background: linear-gradient(180deg, #60a5fa 0%, #3b82f6 100%);
+}
+
+.pixel-badge.epic {
+    border-color: var(--pixel-purple);
+    background: linear-gradient(180deg, #c084fc 0%, #a855f7 100%);
+}
+
+.pixel-badge.legendary {
+    border-color: var(--pixel-yellow);
+    background: linear-gradient(180deg, #fde047 0%, #facc15 100%);
+    animation: legendary-glow 2s ease-in-out infinite;
+}
+
+@keyframes legendary-glow {
+    0%, 100% { box-shadow: 0 0 10px var(--pixel-yellow), 0 4px 0 var(--pixel-black); }
+    50% { box-shadow: 0 0 25px var(--pixel-yellow), 0 4px 0 var(--pixel-black); }
+}
+
+/* Badge sizes */
+.pixel-badge-sm { width: 40px; height: 40px; font-size: 1.25rem; border-width: 3px; }
+.pixel-badge-md { width: 56px; height: 56px; font-size: 1.75rem; }
+.pixel-badge-lg { width: 72px; height: 72px; font-size: 2.25rem; border-width: 5px; }
+.pixel-badge-xl { width: 96px; height: 96px; font-size: 3rem; border-width: 6px; }
+
+/* Specific badge icons (CSS emoji representations) */
+.pixel-badge[data-badge="first-blood"]::after { content: '⚔️'; }
+.pixel-badge[data-badge="speed-demon"]::after { content: '⚡'; }
+.pixel-badge[data-badge="perfectionist"]::after { content: '💯'; }
+.pixel-badge[data-badge="html-hero"]::after { content: '🏠'; }
+.pixel-badge[data-badge="css-sorcerer"]::after { content: '🎨'; }
+.pixel-badge[data-badge="box-maven"]::after { content: '📦'; }
+.pixel-badge[data-badge="tailwind-titan"]::after { content: '🌀'; }
+.pixel-badge[data-badge="responsive-ranger"]::after { content: '📱'; }
+.pixel-badge[data-badge="js-warrior"]::after { content: '⚡'; }
+.pixel-badge[data-badge="ux-sage"]::after { content: '✨'; }
+.pixel-badge[data-badge="full-stack-knight"]::after { content: '🛡️'; }
+.pixel-badge[data-badge="speedrunner"]::after { content: '🏃'; }
+.pixel-badge[data-badge="streak-master"]::after { content: '🔥'; }
+
+/* Unearned/locked badge */
+.pixel-badge.locked {
+    filter: grayscale(100%) brightness(0.5);
+    opacity: 0.6;
+}
+
+.pixel-badge.locked::before {
+    content: '🔒';
+    position: absolute;
+    font-size: 1rem;
+    z-index: 10;
+}
+
+/* Badge earned animation */
+.pixel-badge.earned-animation {
+    animation: badge-earned 0.6s ease-out;
+}
+
+@keyframes badge-earned {
+    0% { transform: scale(0) rotate(-180deg); opacity: 0; }
+    50% { transform: scale(1.3) rotate(10deg); }
+    100% { transform: scale(1) rotate(0); opacity: 1; }
+}
+
+/* =============================================================================
+   Pixel Art XP & Level Display
+   ============================================================================= */
+
+.pixel-xp-bar {
+    height: 16px;
+    background: var(--pixel-dark);
+    border: 3px solid var(--pixel-light);
+    border-radius: 4px;
+    overflow: hidden;
+    position: relative;
+    box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.5);
+}
+
+.pixel-xp-bar-fill {
+    height: 100%;
+    background: linear-gradient(180deg, var(--pixel-green) 0%, var(--pixel-green-dark) 50%, var(--pixel-green) 100%);
+    border-radius: 2px;
+    transition: width 0.5s ease-out;
+    position: relative;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.3);
+}
+
+.pixel-xp-bar-fill::after {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 50%;
+    background: linear-gradient(180deg, rgba(255, 255, 255, 0.3) 0%, transparent 100%);
+}
+
+/* Shimmer effect on XP bar */
+.pixel-xp-bar-fill.shimmer::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: -100%;
+    width: 50%;
+    height: 100%;
+    background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.4), transparent);
+    animation: xp-shimmer 2s infinite;
+}
+
+@keyframes xp-shimmer {
+    0% { left: -100%; }
+    100% { left: 200%; }
+}
+
+/* Level badge */
+.pixel-level-badge {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 4px 12px;
+    background: linear-gradient(180deg, var(--pixel-purple) 0%, var(--pixel-purple-dark) 100%);
+    border: 3px solid var(--pixel-pink);
+    border-radius: 6px;
+    font-family: var(--pixel-font);
+    font-size: 0.7rem;
+    color: white;
+    text-shadow: 1px 1px 0 rgba(0, 0, 0, 0.5);
+    box-shadow:
+        inset 0 2px 0 rgba(255, 255, 255, 0.2),
+        0 3px 0 var(--pixel-purple-dark);
+}
+
+/* =============================================================================
+   Pixel Art Buttons
+   ============================================================================= */
+
+.pixel-btn {
+    font-family: var(--retro-font);
+    font-size: 1.25rem;
+    padding: 12px 24px;
+    border: none;
+    border-radius: 6px;
+    cursor: pointer;
+    position: relative;
+    transition: transform 0.1s, box-shadow 0.1s;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+}
+
+.pixel-btn-primary {
+    background: linear-gradient(180deg, #4ade80 0%, #22c55e 100%);
+    color: #0f0f23;
+    box-shadow:
+        inset 0 2px 0 rgba(255, 255, 255, 0.3),
+        inset 0 -2px 0 rgba(0, 0, 0, 0.2),
+        0 4px 0 #16a34a,
+        0 6px 12px rgba(0, 0, 0, 0.3);
+}
+
+.pixel-btn-secondary {
+    background: linear-gradient(180deg, #60a5fa 0%, #3b82f6 100%);
+    color: white;
+    box-shadow:
+        inset 0 2px 0 rgba(255, 255, 255, 0.3),
+        inset 0 -2px 0 rgba(0, 0, 0, 0.2),
+        0 4px 0 #2563eb,
+        0 6px 12px rgba(0, 0, 0, 0.3);
+}
+
+.pixel-btn-warning {
+    background: linear-gradient(180deg, #fde047 0%, #facc15 100%);
+    color: #0f0f23;
+    box-shadow:
+        inset 0 2px 0 rgba(255, 255, 255, 0.3),
+        inset 0 -2px 0 rgba(0, 0, 0, 0.2),
+        0 4px 0 #ca8a04,
+        0 6px 12px rgba(0, 0, 0, 0.3);
+}
+
+.pixel-btn-danger {
+    background: linear-gradient(180deg, #f87171 0%, #ef4444 100%);
+    color: white;
+    box-shadow:
+        inset 0 2px 0 rgba(255, 255, 255, 0.3),
+        inset 0 -2px 0 rgba(0, 0, 0, 0.2),
+        0 4px 0 #dc2626,
+        0 6px 12px rgba(0, 0, 0, 0.3);
+}
+
+.pixel-btn:hover {
+    transform: translateY(-2px);
+}
+
+.pixel-btn:active {
+    transform: translateY(2px);
+    box-shadow:
+        inset 0 2px 0 rgba(255, 255, 255, 0.3),
+        inset 0 -2px 0 rgba(0, 0, 0, 0.2),
+        0 1px 0 currentColor;
+}
+
+.pixel-btn:disabled {
+    filter: grayscale(60%) brightness(0.7);
+    cursor: not-allowed;
+    transform: none;
+}
+
+/* =============================================================================
+   Pixel Art Cards
+   ============================================================================= */
+
+.pixel-card {
+    background: linear-gradient(180deg, rgba(30, 41, 59, 0.95) 0%, rgba(15, 23, 42, 0.98) 100%);
+    border: 4px solid var(--pixel-green);
+    border-radius: 8px;
+    box-shadow:
+        inset 0 0 30px rgba(0, 0, 0, 0.3),
+        0 6px 0 rgba(0, 0, 0, 0.3),
+        0 0 30px rgba(74, 222, 128, 0.2);
+    position: relative;
+}
+
+.pixel-card::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 4px;
+    background: linear-gradient(90deg,
+        transparent,
+        rgba(255, 255, 255, 0.2),
+        transparent
+    );
+}
+
+.pixel-card-blue { border-color: var(--pixel-blue); box-shadow: 0 0 30px rgba(59, 130, 246, 0.2); }
+.pixel-card-purple { border-color: var(--pixel-purple); box-shadow: 0 0 30px rgba(168, 85, 247, 0.2); }
+.pixel-card-yellow { border-color: var(--pixel-yellow); box-shadow: 0 0 30px rgba(250, 204, 21, 0.2); }
+.pixel-card-red { border-color: var(--pixel-red); box-shadow: 0 0 30px rgba(239, 68, 68, 0.2); }
+
+/* =============================================================================
+   Quest Map Styling
+   ============================================================================= */
+
+.pixel-quest-path {
+    background: linear-gradient(90deg, var(--pixel-dark), var(--pixel-gray), var(--pixel-dark));
+    height: 8px;
+    border-radius: 4px;
+    position: relative;
+    box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.5);
+}
+
+.pixel-quest-node {
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.25rem;
+    position: relative;
+    z-index: 10;
+    box-shadow:
+        inset 0 2px 0 rgba(255, 255, 255, 0.2),
+        0 3px 0 rgba(0, 0, 0, 0.4);
+    transition: transform 0.2s, box-shadow 0.2s;
+}
+
+.pixel-quest-node:hover {
+    transform: scale(1.15);
+    z-index: 20;
+}
+
+.pixel-quest-node.current {
+    animation: node-bounce 0.5s ease-in-out infinite alternate;
+}
+
+@keyframes node-bounce {
+    0% { transform: translateY(0); }
+    100% { transform: translateY(-4px); }
+}
+
+/* =============================================================================
+   Leaderboard Styling
+   ============================================================================= */
+
+.pixel-leaderboard-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 8px 12px;
+    background: rgba(30, 41, 59, 0.8);
+    border: 2px solid var(--pixel-light);
+    border-radius: 6px;
+    margin-bottom: 8px;
+    transition: transform 0.2s, background 0.2s;
+}
+
+.pixel-leaderboard-row:hover {
+    background: rgba(45, 55, 72, 0.9);
+    transform: translateX(4px);
+}
+
+.pixel-leaderboard-row.current-player {
+    border-color: var(--pixel-yellow);
+    background: rgba(250, 204, 21, 0.1);
+}
+
+.pixel-leaderboard-rank {
+    width: 32px;
+    height: 32px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-family: var(--pixel-font);
+    font-size: 0.8rem;
+    border-radius: 50%;
+    background: var(--pixel-gray);
+    border: 2px solid var(--pixel-light);
+}
+
+.pixel-leaderboard-rank.gold {
+    background: linear-gradient(180deg, #fde047 0%, #facc15 100%);
+    border-color: #ca8a04;
+    color: #0f0f23;
+}
+
+.pixel-leaderboard-rank.silver {
+    background: linear-gradient(180deg, #e5e7eb 0%, #9ca3af 100%);
+    border-color: #6b7280;
+    color: #0f0f23;
+}
+
+.pixel-leaderboard-rank.bronze {
+    background: linear-gradient(180deg, #fbbf24 0%, #b45309 100%);
+    border-color: #92400e;
+    color: white;
+}
+
+/* =============================================================================
+   Timer Styling
+   ============================================================================= */
+
+.pixel-timer {
+    font-family: var(--pixel-font);
+    font-size: 1.5rem;
+    padding: 8px 16px;
+    background: var(--pixel-dark);
+    border: 3px solid var(--pixel-light);
+    border-radius: 6px;
+    display: inline-block;
+    box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.5);
+}
+
+.pixel-timer.warning {
+    border-color: var(--pixel-red);
+    color: var(--pixel-red);
+    animation: timer-warning 0.5s ease-in-out infinite;
+}
+
+@keyframes timer-warning {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.5; }
+}
+
+.pixel-timer-bar {
+    height: 8px;
+    background: var(--pixel-dark);
+    border: 2px solid var(--pixel-light);
+    border-radius: 4px;
+    overflow: hidden;
+}
+
+.pixel-timer-bar-fill {
+    height: 100%;
+    background: linear-gradient(90deg, var(--pixel-green), var(--pixel-yellow), var(--pixel-red));
+    transition: width 1s linear;
+}
+
+/* =============================================================================
+   Streak & Combo Display
+   ============================================================================= */
+
+.pixel-streak {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 6px 16px;
+    background: linear-gradient(180deg, #fb923c 0%, #f97316 100%);
+    border: 3px solid #ea580c;
+    border-radius: 20px;
+    font-family: var(--pixel-font);
+    font-size: 0.7rem;
+    color: white;
+    text-shadow: 1px 1px 0 rgba(0, 0, 0, 0.5);
+    box-shadow: 0 3px 0 #c2410c;
+}
+
+.pixel-streak.on-fire {
+    background: linear-gradient(180deg, #f87171 0%, #ef4444 100%);
+    border-color: #dc2626;
+    animation: streak-fire 0.3s ease-in-out infinite alternate;
+}
+
+@keyframes streak-fire {
+    0% { transform: scale(1); }
+    100% { transform: scale(1.05); }
+}
+
+/* =============================================================================
+   Toast Notifications
+   ============================================================================= */
+
+.pixel-toast {
+    position: fixed;
+    bottom: 24px;
+    right: 24px;
+    padding: 16px 24px;
+    border-radius: 8px;
+    font-family: var(--retro-font);
+    font-size: 1.25rem;
+    z-index: 1000;
+    transform: translateX(120%);
+    transition: transform 0.3s ease-out;
+    box-shadow:
+        0 4px 0 rgba(0, 0, 0, 0.3),
+        0 6px 20px rgba(0, 0, 0, 0.4);
+}
+
+.pixel-toast.show {
+    transform: translateX(0);
+}
+
+.pixel-toast.success {
+    background: linear-gradient(180deg, #4ade80 0%, #22c55e 100%);
+    border: 3px solid #16a34a;
+    color: #0f0f23;
+}
+
+.pixel-toast.error {
+    background: linear-gradient(180deg, #f87171 0%, #ef4444 100%);
+    border: 3px solid #dc2626;
+    color: white;
+}
+
+.pixel-toast.info {
+    background: linear-gradient(180deg, #60a5fa 0%, #3b82f6 100%);
+    border: 3px solid #2563eb;
+    color: white;
+}
+
+/* =============================================================================
+   Modal/Overlay Styling
+   ============================================================================= */
+
+.pixel-modal-overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(0, 0, 0, 0.8);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 1000;
+    backdrop-filter: blur(4px);
+}
+
+.pixel-modal {
+    background: linear-gradient(180deg, var(--pixel-gray) 0%, var(--pixel-dark) 100%);
+    border: 4px solid var(--pixel-green);
+    border-radius: 12px;
+    padding: 24px;
+    max-width: 90vw;
+    max-height: 90vh;
+    overflow: auto;
+    box-shadow:
+        0 0 50px rgba(74, 222, 128, 0.3),
+        0 10px 0 rgba(0, 0, 0, 0.3);
+    animation: modal-appear 0.3s ease-out;
+}
+
+@keyframes modal-appear {
+    0% { transform: scale(0.8) translateY(20px); opacity: 0; }
+    100% { transform: scale(1) translateY(0); opacity: 1; }
+}
+
+/* =============================================================================
+   Loading/Spinner
+   ============================================================================= */
+
+.pixel-spinner {
+    width: 48px;
+    height: 48px;
+    border: 6px solid var(--pixel-gray);
+    border-top-color: var(--pixel-green);
+    border-radius: 50%;
+    animation: spin 1s linear infinite;
+}
+
+@keyframes spin {
+    to { transform: rotate(360deg); }
+}
+
+.pixel-loading-dots {
+    display: inline-flex;
+    gap: 8px;
+}
+
+.pixel-loading-dots span {
+    width: 12px;
+    height: 12px;
+    background: var(--pixel-green);
+    border-radius: 50%;
+    animation: loading-bounce 0.6s ease-in-out infinite;
+}
+
+.pixel-loading-dots span:nth-child(2) { animation-delay: 0.1s; }
+.pixel-loading-dots span:nth-child(3) { animation-delay: 0.2s; }
+
+@keyframes loading-bounce {
+    0%, 100% { transform: translateY(0); }
+    50% { transform: translateY(-12px); }
+}
+
+/* =============================================================================
+   Responsive Adjustments
+   ============================================================================= */
+
+@media (max-width: 640px) {
+    .pixel-avatar-lg { width: 48px; height: 48px; font-size: 1.5rem; }
+    .pixel-badge-lg { width: 56px; height: 56px; font-size: 1.75rem; }
+    .pixel-realm-icon { width: 40px; height: 40px; font-size: 1.25rem; }
+    .pixel-btn { font-size: 1rem; padding: 10px 18px; }
+}

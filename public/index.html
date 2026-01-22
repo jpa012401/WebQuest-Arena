@@ -6,6 +6,7 @@
     <title>WebQuest Arena - Join the Quest!</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=VT323&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="/css/theme.css">
     <style>
         :root {
             --pixel-font: 'Press Start 2P', cursive;
@@ -113,23 +114,13 @@
         .avatar-option {
             width: 64px;
             height: 64px;
-            border: 3px solid #475569;
-            border-radius: 50%;
             cursor: pointer;
-            transition: all 0.3s;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            font-size: 2rem;
-            background: #1e293b;
+            transition: all 0.2s;
         }
         .avatar-option:hover {
-            border-color: #60a5fa;
-            transform: scale(1.1);
+            transform: scale(1.1) translateY(-2px);
         }
         .avatar-option.selected {
-            border-color: #4ade80;
-            box-shadow: 0 0 20px rgba(74, 222, 128, 0.5);
             transform: scale(1.15);
         }
         .step-indicator {
@@ -392,7 +383,7 @@
         function populateAvatars() {
             const grid = document.getElementById('avatarGrid');
             grid.innerHTML = AVATARS.map((avatar, index) => `
-                <div class="avatar-option ${index === 0 ? 'selected' : ''}"
+                <div class="avatar-option pixel-avatar pixel-avatar-lg ${index === 0 ? 'selected' : ''}"
                      data-avatar="${avatar.emoji}"
                      title="${avatar.name}"
                      onclick="selectAvatar('${avatar.emoji}', this)">
