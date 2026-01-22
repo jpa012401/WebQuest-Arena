@@ -495,6 +495,38 @@
             padding: 0.25rem 0.5rem;
             border-radius: 0.25rem;
         }
+
+        /* Hint System Styles */
+        .hint-btn {
+            background: linear-gradient(135deg, #7c3aed, #6366f1);
+            transition: all 0.2s;
+        }
+        .hint-btn:hover:not(:disabled) {
+            transform: scale(1.05);
+            box-shadow: 0 0 15px rgba(124, 58, 237, 0.5);
+        }
+        .hint-btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+            background: #475569;
+        }
+        .hint-btn.used {
+            background: #374151;
+            border-color: #6b7280;
+        }
+        .hint-display {
+            background: rgba(124, 58, 237, 0.15);
+            border: 2px solid #7c3aed;
+            animation: hint-reveal 0.4s ease-out;
+        }
+        @keyframes hint-reveal {
+            0% { opacity: 0; transform: translateY(-10px); }
+            100% { opacity: 1; transform: translateY(0); }
+        }
+        .hint-penalty-warning {
+            color: #f59e0b;
+            font-size: 0.75rem;
+        }
     </style>
 </head>
 <body class="text-gray-100 relative overflow-x-hidden">
@@ -810,6 +842,19 @@
                         </div>
                     </div>
 
+                    <!-- Hint Area -->
+                    <div id="hintArea" class="mb-6 hidden">
+                        <div id="hintDisplay" class="hint-display rounded-lg p-4 hidden">
+                            <div class="flex items-start gap-3">
+                                <span class="text-2xl">💡</span>
+                                <div>
+                                    <p class="font-bold text-purple-400 text-sm mb-1">HINT</p>
+                                    <p class="text-gray-200" id="hintText"></p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
                     <!-- Feedback Area -->
                     <div id="feedbackArea" class="hidden mb-6 p-4 rounded-lg">
                         <div class="flex items-start gap-3">
@@ -823,13 +868,18 @@
                     </div>
 
                     <!-- Submit / Next Button -->
-                    <div class="flex justify-end gap-4">
-                        <button id="btnSubmit" class="retro-btn px-8 py-3 bg-green-600 hover:bg-green-500 text-white text-lg rounded-lg border-green-400">
-                            SUBMIT
+                    <div class="flex justify-between items-center gap-4">
+                        <button id="btnHint" class="hint-btn retro-btn px-4 py-2 text-white text-sm rounded-lg border-purple-400 hidden" title="Use a hint">
+                            💡 HINT <span id="hintPenaltyText" class="hint-penalty-warning ml-1">(-25% XP)</span>
                         </button>
-                        <button id="btnNext" class="retro-btn px-8 py-3 bg-blue-600 hover:bg-blue-500 text-white text-lg rounded-lg border-blue-400 hidden">
-                            NEXT
-                        </button>
+                        <div class="flex gap-4 ml-auto">
+                            <button id="btnSubmit" class="retro-btn px-8 py-3 bg-green-600 hover:bg-green-500 text-white text-lg rounded-lg border-green-400">
+                                SUBMIT
+                            </button>
+                            <button id="btnNext" class="retro-btn px-8 py-3 bg-blue-600 hover:bg-blue-500 text-white text-lg rounded-lg border-blue-400 hidden">
+                                NEXT
+                            </button>
+                        </div>
                     </div>
                 </div>
 
@@ -905,6 +955,10 @@
         let reconnectAttempts = 0;
         let maxReconnectAttempts = 10;
         let gameInitialized = false; // Track if questions have been filtered/sorted
+
+        // Hint system state
+        let hintUsed = false;          // Whether hint was used for current question
+        let currentHintPenalty = 25;   // XP penalty percentage for current question
 
         // Level thresholds - XP required to reach each level
         const LEVEL_THRESHOLDS = [
@@ -1031,6 +1085,9 @@
                     selectAnswer(btn.dataset.answer, btn);
                 });
             });
+
+            // Hint button
+            document.getElementById('btnHint').addEventListener('click', useHint);
         }
 
         // =============================================
@@ -1488,6 +1545,9 @@
 
             // Render answer area based on question type
             renderAnswerArea(question);
+
+            // Initialize hint system for this question
+            initializeHint(question);
 
             // Start timer if enabled
             if (gameSettings.questionTimeLimit && question.time_limit) {
@@ -2424,6 +2484,151 @@
         }
 
         // =============================================
+        // HINT SYSTEM
+        // =============================================
+        function initializeHint(question) {
+            // Reset hint state for new question
+            hintUsed = false;
+            currentHintPenalty = question.hint_penalty || 25;
+
+            const hintBtn = document.getElementById('btnHint');
+            const hintArea = document.getElementById('hintArea');
+            const hintDisplay = document.getElementById('hintDisplay');
+            const hintPenaltyText = document.getElementById('hintPenaltyText');
+
+            // Reset hint display
+            hintDisplay.classList.add('hidden');
+            hintArea.classList.add('hidden');
+
+            // Check if hint is available (either from question or can be auto-generated)
+            const hasHint = question.hint || canAutoGenerateHint(question);
+
+            if (hasHint) {
+                hintBtn.classList.remove('hidden', 'used');
+                hintBtn.disabled = false;
+                hintPenaltyText.textContent = `(-${currentHintPenalty}% XP)`;
+            } else {
+                hintBtn.classList.add('hidden');
+            }
+        }
+
+        function canAutoGenerateHint(question) {
+            // Auto-generate hints for most question types
+            return ['mcq', 'truefalse', 'code', 'spoterror', 'outputpredict', 'matching', 'multiblanks', 'visualmatch', 'dragdrop'].includes(question.type);
+        }
+
+        function generateAutoHint(question) {
+            // Generate hints based on question type
+            const type = question.type;
+            const correctAnswer = question.correct_answer || '';
+
+            switch (type) {
+                case 'mcq':
+                case 'outputpredict':
+                case 'visualmatch':
+                    // Give first letter hint for MCQ-style questions
+                    if (correctAnswer.length > 0) {
+                        const firstChar = correctAnswer.charAt(0);
+                        return `The correct answer starts with "${firstChar.toUpperCase()}"`;
+                    }
+                    return 'Look carefully at each option and consider what makes sense in this context.';
+
+                case 'truefalse':
+                    // Give a reasoning hint
+                    return 'Think about the exact definition or rule being tested here.';
+
+                case 'code':
+                    // Give hint about the type of code needed
+                    const answerLower = correctAnswer.toLowerCase();
+                    if (answerLower.includes('=')) {
+                        return 'The answer involves an assignment or comparison operator.';
+                    } else if (answerLower.length <= 10) {
+                        return `The answer is ${correctAnswer.length} character(s) long.`;
+                    }
+                    return 'Check the syntax requirements for this type of statement.';
+
+                case 'spoterror':
+                    // Give hint about error type
+                    const correctLines = correctAnswer.split(',');
+                    if (correctLines.length === 1) {
+                        return 'Focus on checking each line for syntax errors, missing attributes, or typos.';
+                    } else {
+                        return `There are ${correctLines.length} errors to find. Check for common issues like typos, missing syntax, or incorrect attribute names.`;
+                    }
+
+                case 'matching':
+                    // Give one correct pair hint
+                    const leftItems = typeof question.left_items === 'string' ? JSON.parse(question.left_items) : question.left_items;
+                    const rightItems = typeof question.right_items === 'string' ? JSON.parse(question.right_items) : question.right_items;
+                    const correctPairs = correctAnswer.split(',').map(p => p.trim());
+                    if (leftItems && leftItems.length > 0 && correctPairs.length > 0) {
+                        const hintIndex = Math.floor(Math.random() * leftItems.length);
+                        return `"${leftItems[hintIndex]}" matches with "${correctPairs[hintIndex]}"`;
+                    }
+                    return 'Think about how each item on the left relates to the options on the right.';
+
+                case 'multiblanks':
+                    // Give hint about first blank
+                    const blanks = correctAnswer.split(',');
+                    if (blanks.length > 0) {
+                        const firstBlank = blanks[0].trim();
+                        return `The first blank is "${firstBlank.charAt(0)}..." (${firstBlank.length} characters)`;
+                    }
+                    return 'Read the code carefully and think about what values would make it work correctly.';
+
+                case 'dragdrop':
+                    // Give hint about first item
+                    const correctOrder = correctAnswer.split(',');
+                    if (correctOrder.length > 0) {
+                        return `The first item in the correct order starts with "${correctOrder[0].trim().charAt(0).toUpperCase()}..."`;
+                    }
+                    return 'Think about the logical sequence or execution order.';
+
+                default:
+                    return 'Review the question carefully and consider each option.';
+            }
+        }
+
+        function useHint() {
+            if (hintUsed || answered) return;
+
+            const question = questions[currentQuestionIndex];
+            if (!question) return;
+
+            hintUsed = true;
+
+            const hintBtn = document.getElementById('btnHint');
+            const hintArea = document.getElementById('hintArea');
+            const hintDisplay = document.getElementById('hintDisplay');
+            const hintText = document.getElementById('hintText');
+
+            // Disable and mark button as used
+            hintBtn.disabled = true;
+            hintBtn.classList.add('used');
+
+            // Get hint text (from question or auto-generate)
+            const hintContent = question.hint || generateAutoHint(question);
+
+            // Show hint
+            hintText.textContent = hintContent;
+            hintArea.classList.remove('hidden');
+            hintDisplay.classList.remove('hidden');
+
+            // Notify server that hint was used (for XP penalty calculation)
+            socket.emit('player:hint', {
+                playerId: playerData.playerId,
+                sessionId: playerData.sessionId,
+                questionId: question.id,
+                hintPenalty: currentHintPenalty
+            });
+
+            // Play a subtle sound effect
+            soundManager.playCorrect(); // Reuse sound, could be replaced with hint-specific sound
+
+            showToast(`Hint used! XP reduced by ${currentHintPenalty}%`, 'warning');
+        }
+
+        // =============================================
         // ANSWER SUBMISSION
         // =============================================
         function submitAnswer() {
@@ -2497,14 +2702,16 @@
                         const breakdown = {
                             base: question.xp_value || 10,
                             speed: response.speedBonus || 0,
-                            streak: response.streakMultiplier || 1
+                            streak: response.streakMultiplier || 1,
+                            hint: response.hintPenalty || 0
                         };
                         showXpFloat(response.xpEarned, breakdown);
                     } else if (response.isPartiallyCorrect && response.xpEarned > 0) {
                         // Show partial XP earned
                         const breakdown = {
                             base: question.xp_value || 10,
-                            partial: response.partialCredit || 0
+                            partial: response.partialCredit || 0,
+                            hint: response.hintPenalty || 0
                         };
                         showXpFloat(response.xpEarned, breakdown);
                     }
@@ -3148,6 +3355,12 @@
             }
             if (breakdown.streak && breakdown.streak > 1) {
                 breakdownHtml += `<div class="text-orange-700">🔥 Streak: x${breakdown.streak.toFixed(1)}</div>`;
+            }
+            if (breakdown.hint && breakdown.hint > 0) {
+                breakdownHtml += `<div class="text-purple-700">💡 Hint: -${breakdown.hint}%</div>`;
+            }
+            if (breakdown.partial) {
+                breakdownHtml += `<div class="text-yellow-700">◐ Partial: ${Math.round(breakdown.partial * 100)}%</div>`;
             }
             breakdownEl.innerHTML = breakdownHtml;
 

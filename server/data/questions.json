@@ -7,6 +7,8 @@
     "options": ["<navigate>", "<nav>", "<navigation>", "<links>"],
     "correct_answer": "<nav>",
     "explanation": "The <nav> element defines a set of navigation links. It's a semantic HTML5 element that helps screen readers and search engines understand the page structure.",
+    "hint": "Think of a short abbreviation for 'navigation'.",
+    "hint_penalty": 25,
     "xp_value": 10,
     "time_limit": 20
   },
@@ -51,6 +53,8 @@
     "code_snippet": "<a href=\"https://example.com\" ______=\"_blank\">Visit</a>",
     "correct_answer": "target",
     "explanation": "The target=\"_blank\" attribute opens the link in a new browser tab or window.",
+    "hint": "This attribute specifies where to open the linked document - think about what '_blank' is the value of.",
+    "hint_penalty": 20,
     "xp_value": 15,
     "time_limit": 30
   },

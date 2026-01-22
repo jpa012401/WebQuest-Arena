@@ -53,6 +53,7 @@ const BADGE_CONDITIONS = {
 const activeSessions = new Map(); // sessionId -> { players: Map, startTime, realmStartTimes }
 const playerSockets = new Map(); // socketId -> { playerId, sessionId }
 const playerStreaks = new Map(); // playerId -> streak count
+const playerHintUsage = new Map(); // `${playerId}_${questionId}` -> hintPenalty (percentage)
 const disconnectedPlayers = new Map(); // playerId -> { sessionId, disconnectedAt, reconnectTimeout }
 
 // Grace period for reconnection (30 seconds)
@@ -545,7 +546,17 @@ function initializeGameSocket(io) {
         // Track bonus calculations for client display
         let speedBonus = 0;
         let streakMultiplier = 1;
+        let hintPenalty = 0;
         let isPartiallyCorrect = !isCorrect && partialCredit > 0;
+
+        // Check if hint was used for this question
+        const hintKey = `${playerId}_${questionId}`;
+        const usedHintPenalty = playerHintUsage.get(hintKey);
+        if (usedHintPenalty) {
+          hintPenalty = usedHintPenalty;
+          // Clean up hint usage after answer
+          playerHintUsage.delete(hintKey);
+        }
 
         if (isCorrect) {
           // Base XP for fully correct answer
@@ -566,12 +577,24 @@ function initializeGameSocket(io) {
             xpEarned = Math.floor(xpEarned * streakMultiplier);
           }
           playerStreaks.set(playerId, streak);
+
+          // Apply hint penalty if hint was used (reduces XP by percentage)
+          if (hintPenalty > 0) {
+            const penaltyMultiplier = 1 - (hintPenalty / 100);
+            xpEarned = Math.floor(xpEarned * penaltyMultiplier);
+          }
         } else if (isPartiallyCorrect) {
           // Partial credit: award 25-50% of base XP based on correctness
           // partialCredit is 0-1, we scale to 25-50% of base XP
           const baseXp = question.xp_value || 10;
           const partialXpPercent = 0.25 + (partialCredit * 0.25); // 25% minimum, up to 50% at near-complete
           xpEarned = Math.floor(baseXp * partialXpPercent);
+
+          // Apply hint penalty for partial credit too
+          if (hintPenalty > 0) {
+            const penaltyMultiplier = 1 - (hintPenalty / 100);
+            xpEarned = Math.floor(xpEarned * penaltyMultiplier);
+          }
 
           // Partial answers don't continue streak but don't reset it either
           // Keep streak as is
@@ -662,10 +685,36 @@ function initializeGameSocket(io) {
           streak,
           speedBonus,
           streakMultiplier,
+          hintPenalty,
           totalXp: updatedPlayer.total_xp
         });
       } catch (error) {
         console.error('[Socket] player:answer error:', error);
+        callback?.({ error: error.message });
+      }
+    });
+
+    /**
+     * Player uses a hint for the current question
+     * Records hint usage for XP penalty calculation
+     */
+    socket.on('player:hint', (data, callback) => {
+      try {
+        const { playerId, sessionId, questionId, hintPenalty } = data;
+
+        // Validate required fields
+        if (!playerId || !sessionId || !questionId) {
+          return callback?.({ error: 'Missing required fields' });
+        }
+
+        // Store hint usage with penalty percentage
+        const hintKey = `${playerId}_${questionId}`;
+        playerHintUsage.set(hintKey, hintPenalty || 25);
+
+        console.log(`[Socket] Hint used: player=${playerId}, question=${questionId}, penalty=${hintPenalty}%`);
+        callback?.({ success: true, hintPenalty: hintPenalty || 25 });
+      } catch (error) {
+        console.error('[Socket] player:hint error:', error);
         callback?.({ error: error.message });
       }
     });
@@ -1181,6 +1230,7 @@ function shutdownGameSocket() {
   activeSessions.clear();
   playerSockets.clear();
   playerStreaks.clear();
+  playerHintUsage.clear();
   leaderboardCache.clear();
 
   console.log('[Socket] Game socket shutdown complete');
