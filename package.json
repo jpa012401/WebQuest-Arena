@@ -9,7 +9,11 @@
     "db:init": "node server/database/init.js",
     "db:seed": "node server/database/seed.js",
     "db:reset": "node server/database/init.js && node server/database/seed.js",
-    "test": "echo \"Error: no test specified\" && exit 1"
+    "test": "echo \"Error: no test specified\" && exit 1",
+    "test:load": "node test/load-test.js",
+    "test:load:5": "node test/load-test.js 5",
+    "test:load:10": "node test/load-test.js 10",
+    "test:load:15": "node test/load-test.js 15"
   },
   "keywords": [
     "education",
@@ -28,6 +32,7 @@
     "cors": "^2.8.5"
   },
   "devDependencies": {
-    "nodemon": "^3.0.3"
+    "nodemon": "^3.0.3",
+    "socket.io-client": "^4.6.1"
   }
 }
