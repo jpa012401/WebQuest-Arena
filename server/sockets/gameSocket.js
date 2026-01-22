@@ -661,16 +661,31 @@ function initializeGameSocket(io) {
           return callback?.({ error: 'Player not found' });
         }
 
+        // Get session settings to check enabled realms
+        const sessionData = activeSessions.get(sessionId);
+        const session = sessions.getById(sessionId);
+        const settings = sessionData?.settings || session?.settings || {};
+        const enabledRealms = settings.enabledRealms || [1, 2, 3, 4, 5, 6, 7];
+
         // Realm completion bonus XP
         const bonusXp = 50;
         players.addXp(playerId, bonusXp);
 
-        // Update player to next realm
-        const nextRealm = realm + 1;
-        const isFinished = nextRealm > 7;
+        // Find the next enabled realm after the current one
+        // Ensure realm is a number for comparison
+        const currentRealmNum = Number(realm);
+        const sortedEnabledRealms = [...enabledRealms].map(Number).sort((a, b) => a - b);
+        const currentRealmIndex = sortedEnabledRealms.indexOf(currentRealmNum);
+
+        // If realm not found in enabled realms, treat as last realm
+        const nextRealmIndex = currentRealmIndex >= 0 ? currentRealmIndex + 1 : sortedEnabledRealms.length;
+        const nextRealm = nextRealmIndex < sortedEnabledRealms.length ? sortedEnabledRealms[nextRealmIndex] : null;
+        const isFinished = nextRealm === null;
+
+        console.log(`[Socket] Realm complete: realm=${currentRealmNum}, enabledRealms=${JSON.stringify(sortedEnabledRealms)}, nextRealm=${nextRealm}, isFinished=${isFinished}`);
 
         players.updateProgress(playerId, {
-          currentRealm: isFinished ? 7 : nextRealm,
+          currentRealm: isFinished ? realm : nextRealm,
           currentQuestion: 0,
           status: isFinished ? 'finished' : 'playing'
         });

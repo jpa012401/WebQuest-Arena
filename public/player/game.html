@@ -805,6 +805,7 @@
         let isReconnecting = false;
         let reconnectAttempts = 0;
         let maxReconnectAttempts = 10;
+        let gameInitialized = false; // Track if questions have been filtered/sorted
 
         // Level thresholds - XP required to reach each level
         const LEVEL_THRESHOLDS = [
@@ -876,6 +877,23 @@
             if (storedSettings) {
                 gameSettings = JSON.parse(storedSettings);
                 enabledRealms = gameSettings.enabledRealms || [1, 2, 3, 4, 5, 6, 7];
+            }
+
+            // Load saved game state (for reconnection/refresh recovery)
+            const savedState = loadGameState();
+            if (savedState) {
+                console.log('[Game] Restoring saved state:', savedState);
+                console.log('[Game] Questions loaded from sessionStorage:', questions.length);
+                currentQuestionIndex = savedState.currentQuestionIndex || 0;
+                currentRealm = savedState.currentRealm || 1;
+                totalXp = savedState.totalXp || 0;
+                streak = savedState.streak || 0;
+                currentLevel = savedState.currentLevel || 1;
+                realmQuestionsCorrect = savedState.realmQuestionsCorrect || 0;
+                realmQuestionsTotal = savedState.realmQuestionsTotal || 0;
+                gameInitialized = savedState.gameInitialized || false;
+            } else {
+                console.log('[Game] No saved state found, starting fresh');
             }
 
             // Initialize socket and fetch questions if not available
@@ -985,7 +1003,8 @@
                     sessionId: playerData.sessionId
                 }, (response) => {
                     if (response.success) {
-                        console.log('[Socket] Reconnected to game');
+                        console.log('[Socket] Reconnected to game', response);
+                        console.log('[Socket] Server player data:', response.player);
 
                         // Hide reconnecting overlay and show success notification
                         hideReconnectingOverlay();
@@ -998,23 +1017,32 @@
                         isReconnecting = false;
                         reconnectAttempts = 0;
 
-                        // If we don't have questions, use the ones from reconnect
-                        if (!questions || questions.length === 0) {
-                            questions = response.questions || [];
-                            sessionStorage.setItem('gameQuestions', JSON.stringify(questions));
-                        }
-
-                        // Update settings
+                        // Update settings first (needed for filtering)
                         if (response.settings) {
                             gameSettings = response.settings;
                             enabledRealms = gameSettings.enabledRealms || [1, 2, 3, 4, 5, 6, 7];
                             sessionStorage.setItem('gameSettings', JSON.stringify(gameSettings));
                         }
 
+                        // If we don't have questions or they weren't initialized, use ones from reconnect
+                        // Also verify questions are properly filtered (check if they match enabled realms)
+                        const questionsNeedRefresh = !questions || questions.length === 0 || !gameInitialized ||
+                            (questions.length > 0 && !questions.every(q => enabledRealms.includes(q.realm)));
+
+                        if (questionsNeedRefresh) {
+                            console.log('[Socket] Refreshing questions from server');
+                            questions = response.questions || [];
+                            // Mark as not initialized so startGame will filter/sort
+                            gameInitialized = false;
+                        } else {
+                            console.log('[Socket] Using cached questions, count:', questions.length);
+                        }
+
                         // Update player progress
+                        const playerRealm = response.player?.current_realm || 1;
+                        const playerQuestionInRealm = response.player?.current_question || 0;
+
                         if (response.player) {
-                            currentRealm = response.player.current_realm || 1;
-                            currentQuestionIndex = findQuestionIndex(currentRealm, response.player.current_question || 0);
                             totalXp = response.player.total_xp || 0;
                             streak = response.player.currentStreak || 0;
                         }
@@ -1022,12 +1050,6 @@
                         // Update leaderboard
                         if (response.leaderboard) {
                             leaderboard = response.leaderboard;
-                            renderLeaderboard();
-                        }
-
-                        // Update race positions
-                        if (response.racePositions) {
-                            response.racePositions.forEach(pos => updateRacePosition(pos));
                         }
 
                         // Check game status
@@ -1039,14 +1061,51 @@
                             return;
                         }
 
-                        // Start/resume the game
-                        startGame();
+                        // Start/resume the game (will filter/sort if needed)
+                        startGame(true); // Pass true for isReconnect
+
+                        // NOW find the correct question index (after questions are filtered/sorted)
+                        currentRealm = playerRealm;
+                        currentQuestionIndex = findQuestionIndex(playerRealm, playerQuestionInRealm);
+                        realmQuestionsTotal = countQuestionsInRealm(currentRealm);
+
+                        console.log('[Socket] Reconnect restored state:', {
+                            realm: currentRealm,
+                            questionInRealm: playerQuestionInRealm,
+                            globalIndex: currentQuestionIndex,
+                            totalQuestions: questions.length,
+                            realmQuestionsTotal: realmQuestionsTotal
+                        });
+
+                        // Update the mini quest map with correct realm
+                        renderMiniQuestMap();
+
+                        // Render the correct question
+                        renderQuestion();
+
+                        // Update race positions
+                        if (response.racePositions) {
+                            response.racePositions.forEach(pos => updateRacePosition(pos));
+                        }
+
+                        // Render leaderboard
+                        renderLeaderboard();
 
                         // Save current state
                         saveGameState();
                     } else {
                         console.error('[Socket] Reconnection failed:', response.error);
                         showToast('Failed to reconnect: ' + (response.error || 'Unknown error'), 'error');
+
+                        // Fall back to saved state if available
+                        if (questions && questions.length > 0 && gameInitialized) {
+                            console.log('[Socket] Falling back to saved state');
+                            realmQuestionsTotal = countQuestionsInRealm(currentRealm);
+                            renderMiniQuestMap();
+                            renderQuestion();
+                            updateXpDisplay(false);
+                            updateStreakDisplay();
+                        }
                     }
                 });
             });
@@ -1119,6 +1178,7 @@
             });
 
             socket.on('realm:complete', (data) => {
+                console.log('[Game] Received realm:complete event:', data);
                 showRealmComplete(data);
             });
 
@@ -1181,50 +1241,71 @@
         }
 
         function findQuestionIndex(realm, questionInRealm) {
+            console.log(`[Game] findQuestionIndex: looking for realm=${realm}, questionInRealm=${questionInRealm}, total questions=${questions.length}`);
             let count = 0;
             for (let i = 0; i < questions.length; i++) {
                 if (questions[i].realm === realm) {
+                    console.log(`[Game] Found question ${i} in realm ${realm}, count=${count}`);
                     if (count === questionInRealm) {
+                        console.log(`[Game] Match! Returning index ${i}`);
                         return i;
                     }
                     count++;
                 }
             }
+            console.log(`[Game] No match found, returning 0`);
             return 0;
         }
 
         // =============================================
         // GAME LOGIC
         // =============================================
-        function startGame() {
+        function startGame(isReconnect = false) {
             if (!questions || questions.length === 0) {
                 showToast('No questions available', 'error');
                 return;
             }
 
-            // Filter questions by enabled realms
-            questions = questions.filter(q => enabledRealms.includes(q.realm));
+            // Only filter and sort questions on first initialization
+            // On reconnect, questions are already filtered/sorted
+            if (!gameInitialized) {
+                // Filter questions by enabled realms
+                questions = questions.filter(q => enabledRealms.includes(q.realm));
 
-            // Sort questions by realm
-            questions.sort((a, b) => a.realm - b.realm);
+                // Sort questions by realm
+                questions.sort((a, b) => a.realm - b.realm);
 
-            // Initialize realm tracking
-            if (questions[currentQuestionIndex]) {
+                // Save the filtered/sorted questions
+                sessionStorage.setItem('gameQuestions', JSON.stringify(questions));
+                gameInitialized = true;
+            }
+
+            // Initialize realm tracking (skip on reconnect - will be set after index is restored)
+            if (!isReconnect && questions[currentQuestionIndex]) {
                 currentRealm = questions[currentQuestionIndex].realm;
             }
-            realmStartTime = Date.now();
-            realmQuestionsCorrect = 0;
-            realmQuestionsTotal = countQuestionsInRealm(currentRealm);
+
+            // Only reset realm timing on first start, not reconnect
+            if (!isReconnect) {
+                realmStartTime = Date.now();
+                realmQuestionsCorrect = 0;
+                realmQuestionsTotal = countQuestionsInRealm(currentRealm);
+            }
 
             // Initialize level from current XP
             currentLevel = calculateLevel(totalXp);
 
-            // Play game start sound
-            soundManager.playGameStart();
+            // Play game start sound only on first start
+            if (!isReconnect) {
+                soundManager.playGameStart();
+            }
 
             // Render UI
             renderMiniQuestMap();
-            renderQuestion();
+            // Skip initial question render on reconnect - it will be rendered after index is restored
+            if (!isReconnect) {
+                renderQuestion();
+            }
             updateXpDisplay(false); // Don't animate on initial load
             updateStreakDisplay();
             renderLeaderboard();
@@ -1488,6 +1569,11 @@
             if (answered) return;
 
             const question = questions[currentQuestionIndex];
+            if (!question) {
+                console.error('[Game] submitAnswer: No question at index', currentQuestionIndex);
+                showToast('Error: Question not found', 'error');
+                return;
+            }
             let answer = selectedAnswer;
 
             // Get answer based on question type
@@ -1544,6 +1630,12 @@
         }
 
         function showFeedback(isCorrect, question, response) {
+            // Safeguard against undefined question
+            if (!question) {
+                console.error('[Game] showFeedback called with undefined question');
+                question = { correct_answer: 'N/A', explanation: '', type: 'unknown' };
+            }
+
             const feedbackArea = document.getElementById('feedbackArea');
             const feedbackIcon = document.getElementById('feedbackIcon');
             const feedbackTitle = document.getElementById('feedbackTitle');
@@ -1574,7 +1666,7 @@
                 feedbackTitle.textContent = 'Wrong!';
                 feedbackTitle.className = 'font-bold text-lg text-red-400';
                 correctAnswerDisplay.classList.remove('hidden');
-                correctAnswerDisplay.innerHTML = `<span class="text-gray-400">Correct answer:</span> <span class="text-green-400">${escapeHtml(question.correct_answer)}</span>`;
+                correctAnswerDisplay.innerHTML = `<span class="text-gray-400">Correct answer:</span> <span class="text-green-400">${escapeHtml(question.correct_answer || 'N/A')}</span>`;
                 document.body.classList.add('wrong-flash');
                 setTimeout(() => document.body.classList.remove('wrong-flash'), 500);
 
@@ -1586,9 +1678,10 @@
 
             // Mark correct/wrong options visually
             if (question.type === 'mcq' || question.type === 'truefalse') {
+                const correctAnswer = String(question.correct_answer || '').toLowerCase();
                 document.querySelectorAll('.answer-option').forEach(opt => {
-                    const optAnswer = opt.dataset.answer;
-                    if (optAnswer.toLowerCase() === question.correct_answer.toLowerCase()) {
+                    const optAnswer = String(opt.dataset.answer || '').toLowerCase();
+                    if (optAnswer === correctAnswer) {
                         opt.classList.add('correct');
                     } else if (opt.classList.contains('selected') && !isCorrect) {
                         opt.classList.add('wrong');
@@ -1604,27 +1697,52 @@
         function nextQuestion() {
             currentQuestionIndex++;
 
-            // Check if realm changed
-            if (currentQuestionIndex < questions.length) {
-                const nextRealm = questions[currentQuestionIndex].realm;
-                if (nextRealm !== currentRealm) {
-                    // Emit realm complete
-                    const realmTime = Math.round((Date.now() - realmStartTime) / 1000);
-                    socket.emit('player:realm:complete', {
-                        playerId: playerData.playerId,
-                        sessionId: playerData.sessionId,
-                        realm: currentRealm,
-                        score: Math.round((realmQuestionsCorrect / realmQuestionsTotal) * 100),
-                        totalQuestions: realmQuestionsTotal,
-                        correctAnswers: realmQuestionsCorrect,
-                        timeTaken: realmTime
-                    });
+            // Check if we've finished all questions
+            if (currentQuestionIndex >= questions.length) {
+                // Emit final realm completion
+                const realmTime = Math.round((Date.now() - realmStartTime) / 1000);
+                const score = realmQuestionsTotal > 0 ? Math.round((realmQuestionsCorrect / realmQuestionsTotal) * 100) : 0;
 
-                    // Reset realm tracking
-                    realmStartTime = Date.now();
-                    realmQuestionsCorrect = 0;
-                    realmQuestionsTotal = countQuestionsInRealm(nextRealm);
-                }
+                console.log('[Game] Finished all questions, emitting realm:complete for realm', currentRealm);
+
+                socket.emit('player:realm:complete', {
+                    playerId: playerData.playerId,
+                    sessionId: playerData.sessionId,
+                    realm: currentRealm,
+                    score: score,
+                    totalQuestions: realmQuestionsTotal,
+                    correctAnswers: realmQuestionsCorrect,
+                    timeTaken: realmTime
+                }, (response) => {
+                    console.log('[Game] realm:complete response:', response);
+                    if (response?.error) {
+                        console.error('[Game] Error completing realm:', response.error);
+                        // Fallback: directly finish the quest
+                        finishQuest();
+                    }
+                });
+                // Wait for realm:complete event from server to show overlay
+                return;
+            }
+
+            // Check if realm changed (for multi-realm games)
+            const nextRealm = questions[currentQuestionIndex].realm;
+            if (nextRealm !== currentRealm) {
+                const realmTime = Math.round((Date.now() - realmStartTime) / 1000);
+                socket.emit('player:realm:complete', {
+                    playerId: playerData.playerId,
+                    sessionId: playerData.sessionId,
+                    realm: currentRealm,
+                    score: Math.round((realmQuestionsCorrect / realmQuestionsTotal) * 100),
+                    totalQuestions: realmQuestionsTotal,
+                    correctAnswers: realmQuestionsCorrect,
+                    timeTaken: realmTime
+                });
+
+                // Reset realm tracking
+                realmStartTime = Date.now();
+                realmQuestionsCorrect = 0;
+                realmQuestionsTotal = countQuestionsInRealm(nextRealm);
             }
 
             renderQuestion();
@@ -2146,6 +2264,7 @@
                 realmStartTime,
                 answered,
                 selectedAnswer,
+                gameInitialized,
                 lastSaved: Date.now()
             };
             sessionStorage.setItem('gameState', JSON.stringify(gameState));
