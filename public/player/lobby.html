@@ -6,6 +6,7 @@
     <title>Quest Lobby - WebQuest Arena</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <script src="/socket.io/socket.io.js"></script>
+    <script src="/js/sound-manager.js"></script>
     <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=VT323&display=swap" rel="stylesheet">
     <style>
         :root {
@@ -575,6 +576,10 @@
 
             overlay.classList.remove('hidden');
 
+            // Initialize sound manager and play first tick
+            soundManager.init();
+            soundManager.playCountdownTick();
+
             let count = 3;
             countdownEl.textContent = count;
 
@@ -582,9 +587,14 @@
                 count--;
                 if (count > 0) {
                     countdownEl.textContent = count;
+                    // Play countdown tick sound
+                    soundManager.playCountdownTick();
                 } else {
                     clearInterval(interval);
                     countdownEl.textContent = 'GO!';
+
+                    // Play GO sound
+                    soundManager.playGo();
 
                     // Store questions data if provided
                     if (data.questions) {

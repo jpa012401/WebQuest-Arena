@@ -6,6 +6,7 @@
     <title>Quest - WebQuest Arena</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <script src="/socket.io/socket.io.js"></script>
+    <script src="/js/sound-manager.js"></script>
     <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=VT323&display=swap" rel="stylesheet">
     <style>
         :root {
@@ -416,6 +417,28 @@
             color: #ef4444 !important;
         }
 
+        /* Sound toggle button */
+        .sound-toggle {
+            background: rgba(30, 41, 59, 0.8);
+            border: 2px solid #475569;
+            transition: all 0.2s;
+            cursor: pointer;
+        }
+        .sound-toggle:hover {
+            border-color: #60a5fa;
+            background: rgba(30, 41, 59, 0.95);
+        }
+        .sound-toggle.muted {
+            border-color: #ef4444;
+            opacity: 0.7;
+        }
+        .sound-toggle .sound-icon {
+            transition: transform 0.2s;
+        }
+        .sound-toggle:hover .sound-icon {
+            transform: scale(1.1);
+        }
+
         /* Question type indicators */
         .question-type-badge {
             font-family: var(--pixel-font);
@@ -557,6 +580,10 @@
 
             <!-- Right: XP, Level & Streak -->
             <div class="flex items-center gap-4">
+                <!-- Sound Toggle -->
+                <button id="soundToggle" class="sound-toggle w-10 h-10 rounded-full flex items-center justify-center" title="Toggle Sound">
+                    <span class="sound-icon text-xl" id="soundIcon">🔊</span>
+                </button>
                 <!-- Streak Combo -->
                 <div id="streakDisplay" class="hidden items-center gap-1 streak-combo px-3 py-1.5 rounded-full">
                     <span class="text-white text-lg" id="streakFireIcon">🔥</span>
@@ -812,6 +839,7 @@
             createStars();
             loadGameData();
             setupEventListeners();
+            initializeSoundToggle();
         });
 
         function createStars() {
@@ -885,6 +913,53 @@
                     selectAnswer(btn.dataset.answer, btn);
                 });
             });
+        }
+
+        // =============================================
+        // SOUND MANAGEMENT
+        // =============================================
+        function initializeSoundToggle() {
+            const toggle = document.getElementById('soundToggle');
+            const icon = document.getElementById('soundIcon');
+
+            // Set initial state
+            updateSoundIcon();
+
+            // Toggle on click
+            toggle.addEventListener('click', () => {
+                // Initialize audio context on first interaction
+                soundManager.init();
+                soundManager.toggle();
+                updateSoundIcon();
+
+                // Play a click sound to confirm
+                if (soundManager.isEnabled()) {
+                    soundManager.playClick();
+                }
+            });
+
+            // Initialize audio context on first user interaction
+            document.addEventListener('click', initSoundOnFirstInteraction, { once: true });
+            document.addEventListener('keydown', initSoundOnFirstInteraction, { once: true });
+        }
+
+        function initSoundOnFirstInteraction() {
+            soundManager.init();
+        }
+
+        function updateSoundIcon() {
+            const toggle = document.getElementById('soundToggle');
+            const icon = document.getElementById('soundIcon');
+
+            if (soundManager.isEnabled()) {
+                icon.textContent = '🔊';
+                toggle.classList.remove('muted');
+                toggle.title = 'Sound On (Click to mute)';
+            } else {
+                icon.textContent = '🔇';
+                toggle.classList.add('muted');
+                toggle.title = 'Sound Off (Click to unmute)';
+            }
         }
 
         // =============================================
@@ -1142,6 +1217,9 @@
 
             // Initialize level from current XP
             currentLevel = calculateLevel(totalXp);
+
+            // Play game start sound
+            soundManager.playGameStart();
 
             // Render UI
             renderMiniQuestMap();
@@ -1481,6 +1559,14 @@
                 correctAnswerDisplay.classList.add('hidden');
                 document.body.classList.add('correct-flash');
                 setTimeout(() => document.body.classList.remove('correct-flash'), 500);
+
+                // Play correct sound
+                soundManager.playCorrect();
+
+                // Play streak sound if active
+                if (response.streak && response.streak >= 2) {
+                    setTimeout(() => soundManager.playStreak(response.streakMultiplier || 1.5), 200);
+                }
             } else {
                 feedbackArea.className = 'mb-6 p-4 rounded-lg bg-red-900/30 border-2 border-red-500';
                 feedbackIcon.textContent = '✗';
@@ -1490,6 +1576,9 @@
                 correctAnswerDisplay.innerHTML = `<span class="text-gray-400">Correct answer:</span> <span class="text-green-400">${escapeHtml(question.correct_answer)}</span>`;
                 document.body.classList.add('wrong-flash');
                 setTimeout(() => document.body.classList.remove('wrong-flash'), 500);
+
+                // Play wrong sound
+                soundManager.playWrong();
             }
 
             feedbackExplanation.textContent = question.explanation || '';
@@ -1553,6 +1642,9 @@
 
             overlay.classList.remove('hidden');
 
+            // Play realm complete sound
+            soundManager.playRealmComplete();
+
             // If this was the last realm
             if (!data.nextRealm) {
                 document.getElementById('btnNextRealm').textContent = 'View Results';
@@ -1572,6 +1664,9 @@
                     // Show quest complete overlay
                     document.getElementById('questCompleteOverlay').classList.remove('hidden');
                     document.getElementById('finalScore').textContent = `${response.finalScore} XP`;
+
+                    // Play quest complete fanfare
+                    soundManager.playQuestComplete();
 
                     // Show earned badges
                     const badgesContainer = document.getElementById('finalBadges');
@@ -1611,6 +1706,8 @@
                 if (timeRemaining <= 10) {
                     timerText.classList.add('timer-warning');
                     timerBar.style.background = 'linear-gradient(90deg, #ef4444, #f97316)';
+                    // Play timer warning beep
+                    soundManager.playTimerWarning();
                 }
 
                 // Time's up
@@ -1780,6 +1877,9 @@
             // Show overlay
             overlay.classList.remove('hidden');
 
+            // Play level up sound
+            soundManager.playLevelUp();
+
             // Add glow to header level badge
             levelBadge.classList.add('level-up');
 
@@ -1889,6 +1989,9 @@
             document.getElementById('badgeDescription').textContent = badge.description || '';
 
             popup.classList.remove('hidden');
+
+            // Play badge earned sound
+            soundManager.playBadgeEarned();
 
             setTimeout(() => {
                 popup.classList.add('hidden');
