@@ -130,6 +130,21 @@
             cursor: grabbing;
         }
 
+        /* Multi-select Spot Error Styles */
+        .multi-select-indicator {
+            transition: all 0.2s ease;
+        }
+        #spotErrorLines .answer-option.selected .multi-select-indicator {
+            background-color: #facc15;
+            border-color: #facc15;
+            color: #1e293b;
+            font-weight: bold;
+        }
+        #spotErrorLines .answer-option.missed-error {
+            border-color: #f59e0b;
+            background: rgba(245, 158, 11, 0.1);
+        }
+
         /* Code Editor */
         .code-editor {
             font-family: 'Courier New', monospace;
@@ -731,12 +746,13 @@
                             <input type="text" id="codeAnswer" class="w-full code-editor rounded-lg p-4 text-lg text-green-400" placeholder="Enter your answer...">
                         </div>
 
-                        <!-- Spot Error -->
+                        <!-- Spot Error (supports multi-select) -->
                         <div id="spotErrorOptions" class="hidden space-y-2">
-                            <p class="text-sm text-gray-400 mb-2">Click on the line with the error:</p>
+                            <p id="spotErrorInstruction" class="text-sm text-gray-400 mb-2">Click on the line with the error:</p>
                             <div id="spotErrorLines" class="space-y-1">
                                 <!-- Populated by JS -->
                             </div>
+                            <p id="spotErrorStatus" class="text-sm text-gray-400 mt-2 hidden"></p>
                         </div>
 
                         <!-- Drag & Drop with HTML5 API + Touch + Keyboard -->
@@ -1566,16 +1582,46 @@
             document.getElementById('codeAnswer').focus();
         }
 
+        // State for multi-select spot error
+        let spotErrorState = {
+            multiSelect: false,        // Whether multi-select is enabled for current question
+            selectedLines: new Set(),  // Set of selected line numbers (strings)
+            totalErrors: 0             // Number of errors to find (from correct_answer)
+        };
+
         function renderSpotErrorOptions(question) {
             const container = document.getElementById('spotErrorOptions');
             container.classList.remove('hidden');
 
             const linesContainer = document.getElementById('spotErrorLines');
+            const instructionEl = document.getElementById('spotErrorInstruction');
+            const statusEl = document.getElementById('spotErrorStatus');
             const codeLines = question.code_snippet.split('\n');
+
+            // Check if multi-select mode is enabled
+            const isMultiSelect = question.multi_select === 1 || question.multi_select === true;
+
+            // Reset spot error state
+            spotErrorState = {
+                multiSelect: isMultiSelect,
+                selectedLines: new Set(),
+                totalErrors: isMultiSelect ? String(question.correct_answer || '').split(',').length : 1
+            };
+
+            // Update instruction text based on mode
+            if (isMultiSelect) {
+                instructionEl.textContent = `Click on the lines with errors (${spotErrorState.totalErrors} errors to find):`;
+                statusEl.classList.remove('hidden');
+                updateSpotErrorStatus();
+            } else {
+                instructionEl.textContent = 'Click on the line with the error:';
+                statusEl.classList.add('hidden');
+            }
 
             linesContainer.innerHTML = codeLines.map((line, index) => `
                 <div class="answer-option rounded p-2 font-mono text-sm flex items-center gap-2" data-answer="${index + 1}">
-                    <span class="w-6 text-gray-500">${index + 1}</span>
+                    <span class="line-number w-6 text-gray-500">${index + 1}</span>
+                    ${isMultiSelect ? `<span class="multi-select-indicator w-5 h-5 flex items-center justify-center border border-gray-500 rounded mr-1 text-xs"></span>` : ''}
                     <code class="flex-1">${escapeHtml(line) || ' '}</code>
                 </div>
             `).join('');
@@ -1583,9 +1629,69 @@
             linesContainer.querySelectorAll('.answer-option').forEach(option => {
                 option.addEventListener('click', () => {
                     if (answered) return;
-                    selectAnswer(option.dataset.answer, option);
+
+                    if (spotErrorState.multiSelect) {
+                        // Multi-select mode: toggle selection
+                        toggleSpotErrorLine(option);
+                    } else {
+                        // Single-select mode: use existing behavior
+                        selectAnswer(option.dataset.answer, option);
+                    }
                 });
             });
+        }
+
+        function toggleSpotErrorLine(element) {
+            const lineNum = element.dataset.answer;
+            const indicator = element.querySelector('.multi-select-indicator');
+
+            if (spotErrorState.selectedLines.has(lineNum)) {
+                // Deselect
+                spotErrorState.selectedLines.delete(lineNum);
+                element.classList.remove('selected');
+                if (indicator) indicator.textContent = '';
+            } else {
+                // Select
+                spotErrorState.selectedLines.add(lineNum);
+                element.classList.add('selected');
+                if (indicator) indicator.textContent = '✓';
+            }
+
+            // Update status text
+            updateSpotErrorStatus();
+
+            // Update selectedAnswer for submit validation
+            if (spotErrorState.selectedLines.size > 0) {
+                // Sort and join selected lines for submission
+                selectedAnswer = Array.from(spotErrorState.selectedLines)
+                    .map(n => parseInt(n, 10))
+                    .sort((a, b) => a - b)
+                    .join(',');
+            } else {
+                selectedAnswer = null;
+            }
+        }
+
+        function updateSpotErrorStatus() {
+            const statusEl = document.getElementById('spotErrorStatus');
+            if (!statusEl) return;
+
+            const selected = spotErrorState.selectedLines.size;
+            const total = spotErrorState.totalErrors;
+
+            if (selected === 0) {
+                statusEl.textContent = `Select ${total} line${total > 1 ? 's' : ''} with errors`;
+                statusEl.className = 'text-sm text-gray-400 mt-2';
+            } else if (selected < total) {
+                statusEl.textContent = `${selected}/${total} lines selected - select ${total - selected} more`;
+                statusEl.className = 'text-sm text-yellow-400 mt-2';
+            } else if (selected === total) {
+                statusEl.textContent = `${selected}/${total} lines selected ✓`;
+                statusEl.className = 'text-sm text-green-400 mt-2';
+            } else {
+                statusEl.textContent = `${selected}/${total} lines selected (${selected - total} extra)`;
+                statusEl.className = 'text-sm text-orange-400 mt-2';
+            }
         }
 
         // State for drag & drop
@@ -2580,6 +2686,60 @@
                     item.setAttribute('draggable', 'false');
                     item.removeAttribute('tabindex');
                 });
+            }
+
+            // Mark spot error lines correct/wrong visually
+            if (question.type === 'spoterror') {
+                const correctLines = String(question.correct_answer || '').split(',').map(p => p.trim());
+                const linesContainer = document.getElementById('spotErrorLines');
+
+                linesContainer.querySelectorAll('.answer-option').forEach(lineOpt => {
+                    const lineNum = lineOpt.dataset.answer;
+                    const isCorrectLine = correctLines.includes(lineNum);
+                    const isSelected = lineOpt.classList.contains('selected');
+                    const indicator = lineOpt.querySelector('.multi-select-indicator');
+
+                    if (isCorrectLine) {
+                        // This is an error line
+                        if (isSelected) {
+                            // Correctly identified
+                            lineOpt.classList.add('correct');
+                            lineOpt.classList.remove('selected');
+                            if (indicator) {
+                                indicator.textContent = '✓';
+                                indicator.classList.add('text-green-400', 'border-green-500');
+                            }
+                        } else {
+                            // Missed this error line
+                            lineOpt.classList.add('missed-error');
+                            lineOpt.style.borderColor = '#f59e0b'; // Orange border for missed errors
+                            lineOpt.style.backgroundColor = 'rgba(245, 158, 11, 0.1)';
+                            if (indicator) {
+                                indicator.textContent = '!';
+                                indicator.classList.add('text-yellow-400', 'border-yellow-500');
+                            }
+                            // Add indicator that this was an error line
+                            const missedLabel = document.createElement('span');
+                            missedLabel.className = 'ml-2 text-yellow-400 text-xs';
+                            missedLabel.textContent = '← error line';
+                            lineOpt.appendChild(missedLabel);
+                        }
+                    } else if (isSelected) {
+                        // Incorrectly selected a non-error line
+                        lineOpt.classList.add('wrong');
+                        lineOpt.classList.remove('selected');
+                        if (indicator) {
+                            indicator.textContent = '✗';
+                            indicator.classList.add('text-red-400', 'border-red-500');
+                        }
+                    }
+                });
+
+                // Hide the status text after submission
+                const statusEl = document.getElementById('spotErrorStatus');
+                if (statusEl) {
+                    statusEl.classList.add('hidden');
+                }
             }
 
             // Show next button

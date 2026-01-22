@@ -914,5 +914,57 @@
     "explanation": "The 'box-shadow' property adds shadow effects. The values are: horizontal offset, vertical offset, blur radius, and color. rgba allows setting opacity.",
     "xp_value": 30,
     "time_limit": 40
+  },
+  {
+    "realm": 1,
+    "type": "spoterror",
+    "difficulty": 3,
+    "question": "Find ALL the lines with errors in this HTML form (2 errors):",
+    "code_snippet": "<form action=\"/submit\">\n  <label>Name:</label>\n  <input type=\"text\" id=\"name\" required>\n  <label>Email:</label>\n  <input type=\"email\" id=\"email\">\n  <button type=\"button\">Submit</button>\n</form>",
+    "correct_answer": "2,6",
+    "explanation": "Line 2: The <label> should have a 'for' attribute matching the input's id (for=\"name\"). Line 6: A submit button should use type=\"submit\" not type=\"button\" to properly submit the form.",
+    "xp_value": 25,
+    "time_limit": 60,
+    "multi_select": true,
+    "partial_credit": true
+  },
+  {
+    "realm": 2,
+    "type": "spoterror",
+    "difficulty": 3,
+    "question": "Find ALL the lines with CSS errors (2 errors):",
+    "code_snippet": ".card {\n  display: flexbox;\n  justify-content: center;\n  background-color: #fff;\n  border-radius: 8px\n  padding: 20px;\n}",
+    "correct_answer": "2,5",
+    "explanation": "Line 2: The correct value is 'flex', not 'flexbox'. Line 5: Missing semicolon after '8px'. Each CSS declaration must end with a semicolon.",
+    "xp_value": 25,
+    "time_limit": 60,
+    "multi_select": true,
+    "partial_credit": true
+  },
+  {
+    "realm": 6,
+    "type": "spoterror",
+    "difficulty": 3,
+    "question": "Find ALL the lines with JavaScript errors (2 errors):",
+    "code_snippet": "function greet(name) {\n  const message = 'Hello, ' + name\n  console.log(mesage);\n  return message;\n}\ngreet['World'];",
+    "correct_answer": "3,6",
+    "explanation": "Line 3: Typo - 'mesage' should be 'message'. Line 6: Function call should use parentheses: greet('World'), not square brackets greet['World'].",
+    "xp_value": 30,
+    "time_limit": 60,
+    "multi_select": true,
+    "partial_credit": true
+  },
+  {
+    "realm": 6,
+    "type": "spoterror",
+    "difficulty": 4,
+    "question": "Find ALL the lines with issues in this async code (3 errors):",
+    "code_snippet": "async function fetchData() {\n  const response = fetch('/api/data');\n  const data = response.json();\n  if (data.error) {\n    throw error;\n  }\n  return data;\n}",
+    "correct_answer": "2,3,5",
+    "explanation": "Line 2: Missing 'await' before fetch(). Line 3: Missing 'await' before .json(). Line 5: 'error' is not defined; should be 'data.error' or create a new Error object.",
+    "xp_value": 35,
+    "time_limit": 75,
+    "multi_select": true,
+    "partial_credit": true
   }
 ]

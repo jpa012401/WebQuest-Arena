@@ -3,7 +3,7 @@
 
 const VALID_TYPES = ['mcq', 'truefalse', 'code', 'dragdrop', 'spoterror', 'outputpredict', 'matching', 'multiblanks', 'visualmatch'];
 const VALID_REALMS = [1, 2, 3, 4, 5, 6, 7];
-const VALID_DIFFICULTIES = [1, 2, 3];
+const VALID_DIFFICULTIES = [1, 2, 3, 4];
 
 const REALM_NAMES = {
   1: 'Foundation Village (HTML5)',
@@ -421,6 +421,7 @@ function validateDragDrop(question, errors, warnings, isUpdate) {
 
 /**
  * Validate Spot the Error question format
+ * Supports both single error (default) and multi-select (multiple errors)
  */
 function validateSpotError(question, errors, warnings, isUpdate) {
   // Spot-error requires a code_snippet
@@ -447,16 +448,54 @@ function validateSpotError(question, errors, warnings, isUpdate) {
     warnings.push('Spot-error questions typically do not need options');
   }
 
-  // Correct answer should be a valid line number
+  // Check if multi-select mode (multiple error lines)
+  const isMultiSelect = question.multi_select === true || question.multi_select === 1;
+
+  // Correct answer should be valid line number(s)
   if (question.correct_answer !== undefined) {
-    const lineNum = parseInt(question.correct_answer, 10);
-    if (isNaN(lineNum)) {
-      errors.push('Spot-error correct answer must be a line number (integer)');
-    } else if (lineNum < 1) {
-      errors.push('Spot-error line number must be at least 1');
-    } else if (lineCount > 0 && lineNum > lineCount) {
-      errors.push(`Spot-error line number (${lineNum}) exceeds code snippet line count (${lineCount})`);
+    if (isMultiSelect) {
+      // Multi-select: comma-separated line numbers
+      const lineParts = String(question.correct_answer).split(',').map(p => p.trim());
+
+      if (lineParts.length < 2) {
+        warnings.push('Multi-select spot-error should have at least 2 error lines');
+      }
+
+      for (const part of lineParts) {
+        const lineNum = parseInt(part, 10);
+        if (isNaN(lineNum)) {
+          errors.push(`Spot-error correct answer "${part}" is not a valid line number`);
+          break;
+        } else if (lineNum < 1) {
+          errors.push('Spot-error line numbers must be at least 1');
+          break;
+        } else if (lineCount > 0 && lineNum > lineCount) {
+          errors.push(`Spot-error line number (${lineNum}) exceeds code snippet line count (${lineCount})`);
+          break;
+        }
+      }
+
+      // Check for duplicate line numbers
+      const uniqueLines = new Set(lineParts);
+      if (uniqueLines.size !== lineParts.length) {
+        errors.push('Multi-select spot-error has duplicate line numbers');
+      }
+    } else {
+      // Single-select: single line number
+      const lineNum = parseInt(question.correct_answer, 10);
+      if (isNaN(lineNum)) {
+        errors.push('Spot-error correct answer must be a line number (integer)');
+      } else if (lineNum < 1) {
+        errors.push('Spot-error line number must be at least 1');
+      } else if (lineCount > 0 && lineNum > lineCount) {
+        errors.push(`Spot-error line number (${lineNum}) exceeds code snippet line count (${lineCount})`);
+      }
     }
+  }
+
+  // Multi-select spot-error supports partial credit
+  if (isMultiSelect && question.partial_credit === undefined && !isUpdate) {
+    warnings.push('Consider enabling partial_credit for multi-select spot-error questions');
   }
 }
 
