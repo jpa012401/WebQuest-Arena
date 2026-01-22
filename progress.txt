@@ -650,3 +650,73 @@ Step 4d: New achievement badges
 
 ### Next Step:
 Step 5: Accessibility & Polish - Keyboard navigation, ARIA labels, screen reader support
+
+---
+
+## 2026-01-22 - Step 5: Accessibility & Polish Complete
+
+### Completed Tasks:
+
+1. **Keyboard Navigation** (`public/player/game.html`)
+   - Added global `handleGlobalKeydown()` event listener for keyboard shortcuts
+   - Number keys 1-9 select options by index
+   - Letter keys A-F select MCQ-style options
+   - T/F keys for True/False questions
+   - Enter key submits answer or moves to next question
+   - Space key moves to next question after answering
+   - H key activates hint
+   - Added `handleKeyboardOptionSelect()` for type-specific option selection
+   - Added `handleMatchingKeyboardSelect()` for matching pairs navigation
+
+2. **ARIA Labels & Screen Reader Support** (`public/player/game.html`)
+   - Added `role="radiogroup"` to MCQ, output prediction, and true/false containers
+   - Added `role="radio"` with `aria-checked` to individual options
+   - Added `role="checkbox"` for multi-select spot error lines
+   - Added descriptive `aria-label` attributes including keyboard hints
+   - Created `announceToScreenReader()` utility function
+   - Added `aria-live="polite"` region for dynamic announcements
+   - Screen reader announces selection changes
+   - Screen reader announces feedback (correct/incorrect/partial)
+   - Added skip link for keyboard navigation: "Skip to question"
+
+3. **Focus Indicators** (`public/player/game.html`)
+   - Added `:focus` and `:focus-visible` styles for answer options
+   - Yellow outline (3px solid #facc15) with offset for clear visibility
+   - Added focus styles for buttons and inputs
+   - Added `tabindex="0"` to interactive elements for keyboard focus
+
+4. **Reduced Motion Support** (`public/player/game.html`)
+   - Added `@media (prefers-reduced-motion: reduce)` media query
+   - Disables all animations when user prefers reduced motion
+   - Affects: stars, XP floats, streak fire, slide/pop animations, countdown pulse, shimmer effects
+
+5. **High Contrast Mode** (`public/player/game.html`)
+   - Added `@media (prefers-contrast: high)` media query
+   - Increased border widths for better visibility
+   - Enhanced background colors for correct/wrong states
+
+6. **Visual Keyboard Hints**
+   - Added keyboard shortcut hints section below submit button (desktop only)
+   - Shows: "1-9 or A-F to select • Enter to submit • Space for next • H for hint"
+   - Added (T) and (F) hints to True/False buttons
+
+### CSS Classes Added:
+- `.sr-only` - Screen reader only content
+- `.skip-link` - Skip navigation link (hidden until focused)
+- `.keyboard-shortcut-hint` - Styling for keyboard hints
+- Enhanced `.answer-option:focus` and `.answer-option:focus-visible`
+- Enhanced `.retro-btn:focus` and `.retro-btn:focus-visible`
+
+### HTML Elements Added:
+- Skip link: `<a href="#questionCard" class="skip-link">Skip to question</a>`
+- Screen reader announcer: `<div id="sr-announcer" aria-live="polite" ...>`
+- Keyboard hints bar: `<div id="keyboardHints" ...>`
+
+### Verification:
+- `game.html` JavaScript passes syntax check
+- `gameSocket.js` passes Node.js syntax check
+- `questionValidator.js` passes Node.js syntax check
+- `questions.json` is valid JSON
+
+### Next Step:
+Step 6: Sample Content - Add sample questions for each new type
