@@ -698,12 +698,49 @@
         <div class="retro-card rounded-lg w-full max-w-2xl max-h-[80vh] overflow-hidden">
             <div class="flex items-center justify-between px-6 py-4 border-b border-slate-700">
                 <h2 class="pixel-title text-lg text-green-400">ALL SESSIONS</h2>
-                <button id="btnCloseSessionsList" class="text-gray-400 hover:text-white text-2xl">&times;</button>
+                <div class="flex items-center gap-3">
+                    <button id="btnClearAllSessions" class="px-3 py-1 bg-red-600 hover:bg-red-700 text-white text-sm rounded transition">Clear All</button>
+                    <button id="btnCloseSessionsList" class="text-gray-400 hover:text-white text-2xl">&times;</button>
+                </div>
             </div>
 
             <div class="p-6 overflow-y-auto max-h-[60vh]">
                 <div id="sessionsList" class="space-y-3">
                     <div class="text-gray-500 text-center py-4">Loading sessions...</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Delete Session Confirmation Modal -->
+    <div id="deleteSessionModal" class="hidden fixed inset-0 modal-overlay z-50 flex items-center justify-center p-4">
+        <div class="retro-card rounded-lg w-full max-w-md">
+            <div class="px-6 py-4 border-b border-slate-700">
+                <h2 class="pixel-title text-lg text-red-400">DELETE SESSION</h2>
+            </div>
+            <div class="p-6">
+                <p class="text-gray-300 mb-4">Are you sure you want to delete session <span id="deleteSessionName" class="text-yellow-400 font-bold"></span>?</p>
+                <p class="text-gray-500 text-sm mb-6">This will permanently remove the session and all associated player data.</p>
+                <div class="flex justify-end gap-3">
+                    <button id="btnCancelDelete" class="px-4 py-2 bg-slate-700 hover:bg-slate-600 text-white rounded transition">Cancel</button>
+                    <button id="btnConfirmDelete" class="px-4 py-2 bg-red-600 hover:bg-red-700 text-white rounded transition">Delete</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Clear All Sessions Confirmation Modal -->
+    <div id="clearAllSessionsModal" class="hidden fixed inset-0 modal-overlay z-50 flex items-center justify-center p-4">
+        <div class="retro-card rounded-lg w-full max-w-md">
+            <div class="px-6 py-4 border-b border-slate-700">
+                <h2 class="pixel-title text-lg text-red-400">CLEAR ALL SESSIONS</h2>
+            </div>
+            <div class="p-6">
+                <p class="text-gray-300 mb-4">Are you sure you want to delete <span id="clearAllCount" class="text-yellow-400 font-bold">all</span> sessions?</p>
+                <p class="text-gray-500 text-sm mb-6">This will permanently remove all sessions and associated player data. This action cannot be undone.</p>
+                <div class="flex justify-end gap-3">
+                    <button id="btnCancelClearAll" class="px-4 py-2 bg-slate-700 hover:bg-slate-600 text-white rounded transition">Cancel</button>
+                    <button id="btnConfirmClearAll" class="px-4 py-2 bg-red-600 hover:bg-red-700 text-white rounded transition">Delete All</button>
                 </div>
             </div>
         </div>
@@ -1818,18 +1855,26 @@
                 }
 
                 listContainer.innerHTML = data.sessions.map(session => `
-                    <div class="bg-slate-800/80 border-2 border-slate-600 rounded-lg p-4 hover:border-green-500 cursor-pointer transition"
-                         onclick="selectSession('${session.id}')">
+                    <div class="bg-slate-800/80 border-2 border-slate-600 rounded-lg p-4 hover:border-green-500 transition">
                         <div class="flex items-center justify-between">
-                            <div>
+                            <div class="flex-1 cursor-pointer" onclick="selectSession('${session.id}')">
                                 <div class="font-bold text-lg">${escapeHtml(session.name)}</div>
                                 <div class="text-sm text-gray-400">Code: <span class="text-yellow-400">${session.id}</span></div>
                             </div>
-                            <div class="text-right">
-                                <span class="status-badge ${STATUS_COLORS[session.status]} text-white px-2 py-1 rounded text-xs">
-                                    ${session.status.toUpperCase()}
-                                </span>
-                                <div class="text-xs text-gray-500 mt-1">${formatDate(session.created_at)}</div>
+                            <div class="flex items-center gap-3">
+                                <div class="text-right">
+                                    <span class="status-badge ${STATUS_COLORS[session.status]} text-white px-2 py-1 rounded text-xs">
+                                        ${session.status.toUpperCase()}
+                                    </span>
+                                    <div class="text-xs text-gray-500 mt-1">${formatDate(session.created_at)}</div>
+                                </div>
+                                <button onclick="event.stopPropagation(); confirmDeleteSession('${session.id}', '${escapeHtml(session.name)}')"
+                                        class="p-2 text-red-400 hover:text-red-300 hover:bg-red-900/30 rounded transition"
+                                        title="Delete session">
+                                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/>
+                                    </svg>
+                                </button>
                             </div>
                         </div>
                     </div>
@@ -1880,6 +1925,93 @@
             }
 
             kickTargetPlayer = null;
+        }
+
+        // Session deletion
+        let deleteTargetSession = null;
+        const deleteSessionModal = document.getElementById('deleteSessionModal');
+        const clearAllSessionsModal = document.getElementById('clearAllSessionsModal');
+
+        document.getElementById('btnClearAllSessions').addEventListener('click', () => {
+            const sessionsList = document.getElementById('sessionsList');
+            const count = sessionsList.querySelectorAll('.bg-slate-800\\/80').length;
+            document.getElementById('clearAllCount').textContent = count;
+            clearAllSessionsModal.classList.remove('hidden');
+        });
+
+        document.getElementById('btnCancelClearAll').addEventListener('click', () => {
+            clearAllSessionsModal.classList.add('hidden');
+        });
+
+        document.getElementById('btnConfirmClearAll').addEventListener('click', handleClearAllSessions);
+
+        document.getElementById('btnCancelDelete').addEventListener('click', () => {
+            deleteSessionModal.classList.add('hidden');
+            deleteTargetSession = null;
+        });
+
+        document.getElementById('btnConfirmDelete').addEventListener('click', handleDeleteSession);
+
+        function confirmDeleteSession(sessionId, sessionName) {
+            deleteTargetSession = { id: sessionId, name: sessionName };
+            document.getElementById('deleteSessionName').textContent = sessionName;
+            deleteSessionModal.classList.remove('hidden');
+        }
+
+        async function handleDeleteSession() {
+            if (!deleteTargetSession) return;
+
+            try {
+                const response = await fetch(`${API_BASE}/session/${deleteTargetSession.id}`, {
+                    method: 'DELETE'
+                });
+                const data = await response.json();
+
+                if (data.success) {
+                    showToast(`Session "${deleteTargetSession.name}" deleted`, 'success');
+                    deleteSessionModal.classList.add('hidden');
+
+                    // If we deleted the current session, go back to create view
+                    if (currentSession && currentSession.id === deleteTargetSession.id) {
+                        handleNewSession();
+                    }
+
+                    // Refresh sessions list
+                    showSessionsList();
+                } else {
+                    showToast(data.error || 'Failed to delete session', 'error');
+                }
+            } catch (error) {
+                console.error('Error deleting session:', error);
+                showToast('Failed to delete session', 'error');
+            }
+
+            deleteTargetSession = null;
+        }
+
+        async function handleClearAllSessions() {
+            try {
+                const response = await fetch(`${API_BASE}/sessions`, {
+                    method: 'DELETE'
+                });
+                const data = await response.json();
+
+                if (data.success) {
+                    showToast(data.message || 'All sessions deleted', 'success');
+                    clearAllSessionsModal.classList.add('hidden');
+
+                    // Go back to create view
+                    handleNewSession();
+
+                    // Refresh sessions list
+                    showSessionsList();
+                } else {
+                    showToast(data.error || 'Failed to clear sessions', 'error');
+                }
+            } catch (error) {
+                console.error('Error clearing sessions:', error);
+                showToast('Failed to clear sessions', 'error');
+            }
         }
 
         function copyRoomCode() {

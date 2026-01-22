@@ -133,9 +133,23 @@
         <!-- No Session State -->
         <div id="noSessionState" class="hidden text-center py-16">
             <div class="retro-card rounded-lg p-12 max-w-2xl mx-auto">
-                <h2 class="pixel-title text-2xl text-yellow-400 mb-6">NO SESSION SELECTED</h2>
-                <p class="text-xl text-gray-300 mb-8">Please select a session from the dashboard to view analytics.</p>
-                <a href="dashboard.html" class="retro-btn bg-green-600 hover:bg-green-500 text-white text-xl px-8 py-4 rounded border-green-400 inline-block">
+                <h2 class="pixel-title text-2xl text-yellow-400 mb-6">SELECT A SESSION</h2>
+                <p class="text-xl text-gray-300 mb-8">Choose a session to view its analytics.</p>
+
+                <div id="sessionSelectorLoading" class="mb-6">
+                    <div class="loading-spinner mx-auto mb-2" style="width: 30px; height: 30px;"></div>
+                    <p class="text-gray-400">Loading sessions...</p>
+                </div>
+
+                <div id="sessionSelectorContainer" class="hidden mb-8">
+                    <div id="sessionsList" class="space-y-3 max-h-[400px] overflow-y-auto text-left">
+                    </div>
+                    <div id="noSessionsMessage" class="hidden text-gray-400 py-4">
+                        No sessions found. Create a session from the dashboard first.
+                    </div>
+                </div>
+
+                <a href="dashboard.html" class="retro-btn bg-slate-700 hover:bg-slate-600 text-white text-lg px-6 py-3 rounded border-slate-500 inline-block">
                     Go to Dashboard
                 </a>
             </div>
@@ -418,6 +432,75 @@
             loadingState.classList.add('hidden');
             noSessionState.classList.remove('hidden');
             analyticsContent.classList.add('hidden');
+            loadSessionsList();
+        }
+
+        async function loadSessionsList() {
+            const selectorLoading = document.getElementById('sessionSelectorLoading');
+            const selectorContainer = document.getElementById('sessionSelectorContainer');
+            const sessionsList = document.getElementById('sessionsList');
+            const noSessionsMessage = document.getElementById('noSessionsMessage');
+
+            try {
+                const response = await fetch('/api/host/sessions');
+                const data = await response.json();
+
+                selectorLoading.classList.add('hidden');
+                selectorContainer.classList.remove('hidden');
+
+                if (!data.success || !data.sessions || data.sessions.length === 0) {
+                    sessionsList.classList.add('hidden');
+                    noSessionsMessage.classList.remove('hidden');
+                    return;
+                }
+
+                const STATUS_COLORS = {
+                    waiting: 'bg-yellow-600',
+                    active: 'bg-green-600',
+                    paused: 'bg-orange-600',
+                    completed: 'bg-purple-600'
+                };
+
+                sessionsList.innerHTML = data.sessions.map(session => `
+                    <div class="bg-slate-800/80 border-2 border-slate-600 rounded-lg p-4 hover:border-green-500 cursor-pointer transition"
+                         onclick="selectSession('${session.id}')">
+                        <div class="flex items-center justify-between">
+                            <div>
+                                <div class="font-bold text-lg">${escapeHtml(session.name)}</div>
+                                <div class="text-sm text-gray-400">Code: <span class="text-yellow-400">${session.id}</span></div>
+                            </div>
+                            <div class="text-right">
+                                <span class="${STATUS_COLORS[session.status] || 'bg-gray-600'} text-white px-2 py-1 rounded text-xs">
+                                    ${session.status.toUpperCase()}
+                                </span>
+                                <div class="text-xs text-gray-500 mt-1">${formatDate(session.created_at)}</div>
+                            </div>
+                        </div>
+                    </div>
+                `).join('');
+
+            } catch (error) {
+                console.error('Error loading sessions:', error);
+                selectorLoading.classList.add('hidden');
+                selectorContainer.classList.remove('hidden');
+                sessionsList.innerHTML = '<div class="text-red-400 text-center py-4">Failed to load sessions</div>';
+            }
+        }
+
+        function selectSession(id) {
+            window.location.href = `analytics.html?session=${id}`;
+        }
+
+        function escapeHtml(text) {
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+
+        function formatDate(dateString) {
+            if (!dateString) return '-';
+            const date = new Date(dateString);
+            return date.toLocaleDateString() + ' ' + date.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
         }
 
         function showAnalytics(data) {
