@@ -842,5 +842,73 @@
     "explanation": "getElementById() selects a single element by its ID attribute. The textContent property gets or sets the text content of an element.",
     "xp_value": 30,
     "time_limit": 45
+  },
+  {
+    "realm": 2,
+    "type": "visualmatch",
+    "difficulty": 2,
+    "question": "Which CSS creates a blue background with white text?",
+    "code_snippet": "<div class=\"preview-box\">Button</div>",
+    "options": [
+      "background: blue; color: white; padding: 10px;",
+      "background: white; color: blue; padding: 10px;",
+      "background: red; color: white; padding: 10px;",
+      "background: blue; color: black; padding: 10px;"
+    ],
+    "correct_answer": "background: blue; color: white; padding: 10px;",
+    "explanation": "The 'background' property sets the background color and 'color' sets the text color. Blue background with white text creates good contrast.",
+    "xp_value": 20,
+    "time_limit": 35
+  },
+  {
+    "realm": 2,
+    "type": "visualmatch",
+    "difficulty": 2,
+    "question": "Which CSS creates rounded corners on a box?",
+    "code_snippet": "<div class=\"preview-box\">Card</div>",
+    "options": [
+      "border: 2px solid #333; border-radius: 12px; padding: 15px;",
+      "border: 2px solid #333; padding: 15px;",
+      "border-radius: 0px; border: 2px dashed #333; padding: 15px;",
+      "border: none; padding: 15px;"
+    ],
+    "correct_answer": "border: 2px solid #333; border-radius: 12px; padding: 15px;",
+    "explanation": "The 'border-radius' property rounds the corners of an element. Higher values create more rounded corners.",
+    "xp_value": 20,
+    "time_limit": 35
+  },
+  {
+    "realm": 3,
+    "type": "visualmatch",
+    "difficulty": 2,
+    "question": "Which CSS centers content horizontally and vertically in a flex container?",
+    "code_snippet": "<div class=\"preview-box\">Centered</div>",
+    "options": [
+      "display: flex; justify-content: center; align-items: center; height: 80px; background: #e0e0e0;",
+      "display: flex; justify-content: flex-start; align-items: flex-start; height: 80px; background: #e0e0e0;",
+      "display: block; text-align: left; height: 80px; background: #e0e0e0;",
+      "display: flex; justify-content: flex-end; align-items: flex-end; height: 80px; background: #e0e0e0;"
+    ],
+    "correct_answer": "display: flex; justify-content: center; align-items: center; height: 80px; background: #e0e0e0;",
+    "explanation": "In flexbox, 'justify-content: center' centers items along the main axis (horizontal by default) and 'align-items: center' centers along the cross axis (vertical).",
+    "xp_value": 25,
+    "time_limit": 40
+  },
+  {
+    "realm": 3,
+    "type": "visualmatch",
+    "difficulty": 3,
+    "question": "Which CSS creates a shadow effect on a card element?",
+    "code_snippet": "<div class=\"preview-box\">Shadow Card</div>",
+    "options": [
+      "background: white; padding: 20px; box-shadow: 0 4px 8px rgba(0,0,0,0.3);",
+      "background: white; padding: 20px; border: 1px solid #ccc;",
+      "background: #f0f0f0; padding: 20px;",
+      "background: white; padding: 20px; outline: 2px solid black;"
+    ],
+    "correct_answer": "background: white; padding: 20px; box-shadow: 0 4px 8px rgba(0,0,0,0.3);",
+    "explanation": "The 'box-shadow' property adds shadow effects. The values are: horizontal offset, vertical offset, blur radius, and color. rgba allows setting opacity.",
+    "xp_value": 30,
+    "time_limit": 40
   }
 ]

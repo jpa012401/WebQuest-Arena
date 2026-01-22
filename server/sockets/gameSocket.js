@@ -1225,6 +1225,11 @@ function checkAnswer(question, givenAnswer) {
     return correctParts.every((correct, index) => playerParts[index] === correct);
   }
 
+  // For visual match, standard comparison (player selects the CSS option that matches the visual)
+  if (question.type === 'visualmatch') {
+    return correctAnswer === playerAnswer;
+  }
+
   // Standard comparison (MCQ, true/false)
   return correctAnswer === playerAnswer;
 }

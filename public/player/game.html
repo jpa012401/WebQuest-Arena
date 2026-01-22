@@ -756,6 +756,17 @@
                                 <!-- Status display -->
                             </div>
                         </div>
+
+                        <!-- Visual Match -->
+                        <div id="visualMatchOptions" class="hidden">
+                            <p class="text-sm text-gray-400 mb-3">Select the CSS code that produces this visual result:</p>
+                            <div id="visualMatchTarget" class="mb-6 p-4 bg-slate-900 rounded-lg border-2 border-blue-500">
+                                <!-- Target visual will be rendered here -->
+                            </div>
+                            <div id="visualMatchItems" class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                <!-- CSS option cards populated by JS -->
+                            </div>
+                        </div>
                     </div>
 
                     <!-- Feedback Area -->
@@ -820,7 +831,8 @@
             'spoterror': 'Spot the Error',
             'outputpredict': 'Output Prediction',
             'matching': 'Matching Pairs',
-            'multiblanks': 'Multi-Blanks'
+            'multiblanks': 'Multi-Blanks',
+            'visualmatch': 'Visual Match'
         };
 
         // =============================================
@@ -1454,6 +1466,7 @@
             document.getElementById('outputPredictOptions').classList.add('hidden');
             document.getElementById('matchingPairsOptions').classList.add('hidden');
             document.getElementById('multiBlanksOptions').classList.add('hidden');
+            document.getElementById('visualMatchOptions').classList.add('hidden');
 
             switch (question.type) {
                 case 'mcq':
@@ -1479,6 +1492,9 @@
                     break;
                 case 'multiblanks':
                     renderMultiBlanksOptions(question);
+                    break;
+                case 'visualmatch':
+                    renderVisualMatchOptions(question);
                     break;
                 default:
                     renderMcqOptions(question);
@@ -1909,6 +1925,91 @@
             }
         }
 
+        function renderVisualMatchOptions(question) {
+            const container = document.getElementById('visualMatchOptions');
+            container.classList.remove('hidden');
+
+            const targetContainer = document.getElementById('visualMatchTarget');
+            const itemsContainer = document.getElementById('visualMatchItems');
+
+            // Parse options (CSS code strings)
+            const options = typeof question.options === 'string' ? JSON.parse(question.options) : question.options;
+
+            // Get the visual target (from code_snippet - the HTML element to style)
+            // The code_snippet contains both HTML target and the correct CSS for preview
+            const targetHtml = question.code_snippet || '<div class="preview-box">Sample</div>';
+
+            // Render the target visual preview with correct CSS applied
+            // Use the correct_answer CSS for the target display
+            const correctCss = question.correct_answer || '';
+            targetContainer.innerHTML = `
+                <p class="text-xs text-blue-400 mb-2">TARGET RESULT:</p>
+                <div class="visual-match-preview" id="visualMatchTargetPreview"></div>
+            `;
+
+            // Create shadow DOM for target preview to isolate styles
+            const targetPreviewEl = document.getElementById('visualMatchTargetPreview');
+            const targetShadow = targetPreviewEl.attachShadow({ mode: 'open' });
+            targetShadow.innerHTML = `
+                <style>
+                    :host {
+                        display: block;
+                        padding: 20px;
+                        background: white;
+                        border-radius: 8px;
+                        min-height: 60px;
+                    }
+                    .preview-box {
+                        ${correctCss}
+                    }
+                </style>
+                ${targetHtml}
+            `;
+
+            // Render CSS options with live previews
+            itemsContainer.innerHTML = options.map((cssCode, index) => `
+                <div class="answer-option rounded-lg p-4 cursor-pointer" data-answer="${escapeHtml(cssCode)}">
+                    <div class="flex items-center gap-2 mb-3">
+                        <span class="w-8 h-8 flex items-center justify-center bg-slate-600 rounded text-sm font-bold">
+                            ${String.fromCharCode(65 + index)}
+                        </span>
+                        <span class="text-xs text-gray-400">Option ${String.fromCharCode(65 + index)}</span>
+                    </div>
+                    <pre class="text-xs text-cyan-300 bg-slate-900/50 p-2 rounded mb-3 overflow-x-auto"><code>${escapeHtml(cssCode)}</code></pre>
+                    <div class="visual-match-option-preview" id="visualMatchOption${index}"></div>
+                </div>
+            `).join('');
+
+            // Create shadow DOM for each option preview
+            options.forEach((cssCode, index) => {
+                const previewEl = document.getElementById(`visualMatchOption${index}`);
+                const shadow = previewEl.attachShadow({ mode: 'open' });
+                shadow.innerHTML = `
+                    <style>
+                        :host {
+                            display: block;
+                            padding: 12px;
+                            background: white;
+                            border-radius: 6px;
+                            min-height: 40px;
+                        }
+                        .preview-box {
+                            ${cssCode}
+                        }
+                    </style>
+                    ${targetHtml}
+                `;
+            });
+
+            // Add click handlers
+            itemsContainer.querySelectorAll('.answer-option').forEach(option => {
+                option.addEventListener('click', () => {
+                    if (answered) return;
+                    selectAnswer(option.dataset.answer, option);
+                });
+            });
+        }
+
         function selectAnswer(answer, element) {
             selectedAnswer = answer;
 
@@ -2052,7 +2153,7 @@
             feedbackExplanation.textContent = question.explanation || '';
 
             // Mark correct/wrong options visually
-            if (question.type === 'mcq' || question.type === 'truefalse' || question.type === 'outputpredict') {
+            if (question.type === 'mcq' || question.type === 'truefalse' || question.type === 'outputpredict' || question.type === 'visualmatch') {
                 const correctAnswer = String(question.correct_answer || '').toLowerCase();
                 document.querySelectorAll('.answer-option').forEach(opt => {
                     const optAnswer = String(opt.dataset.answer || '').toLowerCase();
