@@ -46,6 +46,48 @@ const BADGE_CONDITIONS = {
   'speedrunner': (player, answerData, realmTime, realmStats, totalTime) => {
     // Finish entire quest under 15 minutes (900 seconds)
     return player.status === 'finished' && totalTime && totalTime < 900;
+  },
+  // Gamification badges (Step 4d)
+  'combo-master': (player) => {
+    // Reach maximum combo multiplier (streak of 6+)
+    const streak = playerStreaks.get(player.id) || 0;
+    return streak >= 6;
+  },
+  'quick-draw': (player, answerData) => {
+    // Answer a question in under 3 seconds
+    return answerData && answerData.isCorrect && answerData.timeTaken && answerData.timeTaken < 3;
+  },
+  'sharp-shooter': (player) => {
+    // Get 5 correct answers without using hints
+    const noHintsStreak = playerNoHintsStreak.get(player.id) || 0;
+    return noHintsStreak >= 5;
+  },
+  'ice-cold': (player) => {
+    // Use Time Freeze power-up 3 times
+    const counts = playerPowerupCounts.get(player.id) || { timeFreeze: 0, fiftyFifty: 0, skip: 0 };
+    return counts.timeFreeze >= 3;
+  },
+  'fifty-fifty-fan': (player) => {
+    // Use 50/50 power-up 3 times
+    const counts = playerPowerupCounts.get(player.id) || { timeFreeze: 0, fiftyFifty: 0, skip: 0 };
+    return counts.fiftyFifty >= 3;
+  },
+  'skipper': (player) => {
+    // Skip 5 questions using power-up
+    const counts = playerPowerupCounts.get(player.id) || { timeFreeze: 0, fiftyFifty: 0, skip: 0 };
+    return counts.skip >= 5;
+  },
+  'purist': (player, answerData, realmTime, realmStats) => {
+    // Complete a realm without using hints or power-ups
+    if (!realmStats || !realmStats.realm) return false;
+    const key = `${player.id}_${realmStats.realm}`;
+    const assistance = playerRealmAssistance.get(key) || { hints: 0, powerups: 0 };
+    return assistance.hints === 0 && assistance.powerups === 0;
+  },
+  'hint-hunter': (player) => {
+    // Use hints on 10 different questions
+    const hintCount = playerHintCounts.get(player.id) || 0;
+    return hintCount >= 10;
   }
 };
 
@@ -55,6 +97,13 @@ const playerSockets = new Map(); // socketId -> { playerId, sessionId }
 const playerStreaks = new Map(); // playerId -> streak count
 const playerHintUsage = new Map(); // `${playerId}_${questionId}` -> hintPenalty (percentage)
 const disconnectedPlayers = new Map(); // playerId -> { sessionId, disconnectedAt, reconnectTimeout }
+
+// Gamification tracking (Step 4d)
+const playerPowerupCounts = new Map(); // playerId -> { timeFreeze: 0, fiftyFifty: 0, skip: 0 }
+const playerHintCounts = new Map(); // playerId -> total hint usage count
+const playerNoHintsStreak = new Map(); // playerId -> consecutive correct answers without hints
+const playerRealmAssistance = new Map(); // `${playerId}_${realm}` -> { hints: 0, powerups: 0 }
+const playerQuickAnswers = new Map(); // playerId -> fastest answer time in seconds
 
 // Grace period for reconnection (30 seconds)
 const RECONNECT_GRACE_PERIOD = 30000;
@@ -616,11 +665,27 @@ function initializeGameSocket(io) {
         const currentQuestionIndex = player.current_question + 1;
         players.updateProgress(playerId, { currentQuestion: currentQuestionIndex });
 
+        // Track no-hints streak for sharp-shooter badge
+        if (isCorrect) {
+          if (!usedHintPenalty) {
+            // Correct answer without hint - increment no-hints streak
+            const currentNoHintsStreak = playerNoHintsStreak.get(playerId) || 0;
+            playerNoHintsStreak.set(playerId, currentNoHintsStreak + 1);
+          } else {
+            // Used hint - reset no-hints streak
+            playerNoHintsStreak.set(playerId, 0);
+          }
+        } else {
+          // Wrong answer - reset no-hints streak
+          playerNoHintsStreak.set(playerId, 0);
+        }
+
         // Check for badges
         const answerData = {
           questionIndex: player.current_question,
           isCorrect,
-          realm: question.realm
+          realm: question.realm,
+          timeTaken // Include time for quick-draw badge
         };
         newBadges = checkAndAwardBadges(playerId, player, answerData);
 
@@ -711,6 +776,28 @@ function initializeGameSocket(io) {
         const hintKey = `${playerId}_${questionId}`;
         playerHintUsage.set(hintKey, hintPenalty || 25);
 
+        // Track hint count for hint-hunter badge
+        const currentHintCount = playerHintCounts.get(playerId) || 0;
+        playerHintCounts.set(playerId, currentHintCount + 1);
+
+        // Track realm assistance for purist badge
+        const question = questions.getById(questionId);
+        if (question) {
+          const realmKey = `${playerId}_${question.realm}`;
+          const assistance = playerRealmAssistance.get(realmKey) || { hints: 0, powerups: 0 };
+          assistance.hints++;
+          playerRealmAssistance.set(realmKey, assistance);
+        }
+
+        // Check for hint-hunter badge
+        const player = players.getById(playerId);
+        if (player) {
+          const newBadges = checkAndAwardBadges(playerId, player, null, null, null, null);
+          if (newBadges.length > 0) {
+            socket.emit('player:badges', { badges: newBadges });
+          }
+        }
+
         console.log(`[Socket] Hint used: player=${playerId}, question=${questionId}, penalty=${hintPenalty}%`);
         callback?.({ success: true, hintPenalty: hintPenalty || 25 });
       } catch (error) {
@@ -748,6 +835,28 @@ function initializeGameSocket(io) {
           }
           // Deduct XP (negative value to subtract)
           players.addXp(playerId, -xpCost);
+        }
+
+        // Track power-up usage counts for badges
+        const counts = playerPowerupCounts.get(playerId) || { timeFreeze: 0, fiftyFifty: 0, skip: 0 };
+        counts[powerupType]++;
+        playerPowerupCounts.set(playerId, counts);
+
+        // Track realm assistance for purist badge
+        const question = questions.getById(questionId);
+        if (question) {
+          const realmKey = `${playerId}_${question.realm}`;
+          const assistance = playerRealmAssistance.get(realmKey) || { hints: 0, powerups: 0 };
+          assistance.powerups++;
+          playerRealmAssistance.set(realmKey, assistance);
+        }
+
+        // Check for power-up badges
+        if (player) {
+          const newBadges = checkAndAwardBadges(playerId, player, null, null, null, null);
+          if (newBadges.length > 0) {
+            socket.emit('player:badges', { badges: newBadges });
+          }
         }
 
         console.log(`[Socket] Power-up used: player=${playerId}, type=${powerupType}, cost=${xpCost} XP`);
@@ -1274,6 +1383,13 @@ function shutdownGameSocket() {
   playerStreaks.clear();
   playerHintUsage.clear();
   leaderboardCache.clear();
+
+  // Clear gamification tracking maps (Step 4d)
+  playerPowerupCounts.clear();
+  playerHintCounts.clear();
+  playerNoHintsStreak.clear();
+  playerRealmAssistance.clear();
+  playerQuickAnswers.clear();
 
   console.log('[Socket] Game socket shutdown complete');
 }

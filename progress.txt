@@ -596,3 +596,57 @@ Step 4c: Power-ups (Time Freeze, 50/50, Skip)
 
 ### Next Step:
 Step 4d: New achievement badges
+
+---
+
+## 2026-01-22 - Step 4d: New Achievement Badges Complete
+
+### Completed Tasks:
+
+1. **Database Schema** (`server/database/init.js`)
+   - Added 8 new gamification badges to preset badges array:
+     - `combo_master` - Reach maximum combo multiplier (2.5x) 🔥
+     - `quick_draw` - Answer a question in under 3 seconds ⚡
+     - `sharp_shooter` - Get 5 correct answers without using hints 🎯
+     - `ice_cold` - Use Time Freeze power-up 3 times ❄️
+     - `fifty_fifty_fan` - Use 50/50 power-up 3 times ½
+     - `skipper` - Skip 5 questions using power-up ⏭️
+     - `purist` - Complete a realm without using hints or power-ups ✨
+     - `hint_hunter` - Use hints on 10 different questions 💡
+
+2. **Backend Badge Conditions** (`server/sockets/gameSocket.js`)
+   - Added 5 new tracking Maps for gamification statistics:
+     - `playerPowerupCounts` - Tracks power-up usage per type
+     - `playerHintCounts` - Tracks total hint usage
+     - `playerNoHintsStreak` - Tracks consecutive correct answers without hints
+     - `playerRealmAssistance` - Tracks hints/power-ups used per realm
+     - `playerQuickAnswers` - Tracks fastest answer times
+   - Added 8 new badge condition functions in `BADGE_CONDITIONS` object
+   - Updated `player:hint` handler to track hint counts and realm assistance
+   - Updated `player:powerup` handler to track power-up counts and realm assistance
+   - Updated `player:answer` handler to track no-hints streak for correct answers
+   - Added cleanup for all new Maps in `shutdownGameSocket()` function
+
+3. **Badge Condition Triggers**
+   - `combo-master`: Triggers when streak >= 6 (max multiplier)
+   - `quick-draw`: Triggers on correct answer with timeTaken < 3 seconds
+   - `sharp-shooter`: Triggers when no-hints streak reaches 5
+   - `ice-cold`: Triggers when Time Freeze usage count reaches 3
+   - `fifty-fifty-fan`: Triggers when 50/50 usage count reaches 3
+   - `skipper`: Triggers when skip usage count reaches 5
+   - `purist`: Triggers at realm completion if 0 hints and 0 power-ups used
+   - `hint-hunter`: Triggers when hint count reaches 10
+
+### Technical Details:
+- Power-up and hint handlers emit `player:badges` event when badges are earned
+- Answer data now includes `timeTaken` for quick-draw badge checking
+- No-hints streak resets on wrong answer OR when hint is used
+- Purist badge checks assistance map at realm completion
+- All tracking data cleaned up properly on shutdown
+
+### Verification:
+- `gameSocket.js` passes Node.js syntax check
+- `init.js` passes Node.js syntax check
+
+### Next Step:
+Step 5: Accessibility & Polish - Keyboard navigation, ARIA labels, screen reader support

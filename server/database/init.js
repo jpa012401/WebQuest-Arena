@@ -151,7 +151,16 @@ function initializeDatabase() {
     ['ux_sage', 'UX Sage', 'Master Experience Peak', 'ux_sage.png', '{"type": "realm_master", "realm": 7, "min_percent": 80}'],
     ['full_stack_knight', 'Full Stack Knight', 'Complete all realms with 80%+', 'full_stack.png', '{"type": "all_realms", "min_percent": 80}'],
     ['speedrunner', 'Speedrunner', 'Finish entire quest under 15 minutes', 'speedrunner.png', '{"type": "total_time", "max_seconds": 900}'],
-    ['streak_master', 'Streak Master', 'Get 10 correct answers in a row', 'streak_master.png', '{"type": "streak", "count": 10}']
+    ['streak_master', 'Streak Master', 'Get 10 correct answers in a row', 'streak_master.png', '{"type": "streak", "count": 10}'],
+    // Gamification badges (Step 4d)
+    ['combo_master', 'Combo Master', 'Reach maximum combo multiplier (2.5x)', '🔥', '{"type": "max_combo"}'],
+    ['quick_draw', 'Quick Draw', 'Answer a question in under 3 seconds', '⚡', '{"type": "quick_answer", "max_seconds": 3}'],
+    ['sharp_shooter', 'Sharp Shooter', 'Get 5 correct answers without using hints', '🎯', '{"type": "no_hints_streak", "count": 5}'],
+    ['ice_cold', 'Ice Cold', 'Use Time Freeze power-up 3 times', '❄️', '{"type": "powerup_count", "powerup": "timeFreeze", "count": 3}'],
+    ['fifty_fifty_fan', '50/50 Fan', 'Use 50/50 power-up 3 times', '½', '{"type": "powerup_count", "powerup": "fiftyFifty", "count": 3}'],
+    ['skipper', 'Skipper', 'Skip 5 questions using power-up', '⏭️', '{"type": "powerup_count", "powerup": "skip", "count": 5}'],
+    ['purist', 'Purist', 'Complete a realm without using hints or power-ups', '✨', '{"type": "no_assistance_realm"}'],
+    ['hint_hunter', 'Hint Hunter', 'Use hints on 10 different questions', '💡', '{"type": "hint_count", "count": 10}']
   ];
 
   const insertBadges = db.transaction(() => {
