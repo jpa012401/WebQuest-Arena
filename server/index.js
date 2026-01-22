@@ -17,7 +17,7 @@ const analyticsRoutes = require('./routes/analytics');
 const { closeDb } = require('./database/queries');
 
 // Import socket handler
-const { initializeGameSocket } = require('./sockets/gameSocket');
+const { initializeGameSocket, shutdownGameSocket } = require('./sockets/gameSocket');
 
 // Initialize Express app
 const app = express();
@@ -102,6 +102,7 @@ process.on('SIGTERM', () => {
   console.log('SIGTERM received, shutting down gracefully...');
   server.close(() => {
     console.log('HTTP server closed');
+    shutdownGameSocket();
     closeDb();
     process.exit(0);
   });
@@ -111,6 +112,7 @@ process.on('SIGINT', () => {
   console.log('SIGINT received, shutting down gracefully...');
   server.close(() => {
     console.log('HTTP server closed');
+    shutdownGameSocket();
     closeDb();
     process.exit(0);
   });
