@@ -1210,6 +1210,21 @@ function checkAnswer(question, givenAnswer) {
     return correctPairs.every((correct, index) => playerPairs[index] === correct);
   }
 
+  // For multi-blanks, check each blank answer
+  // Answer format: comma-separated values for each blank
+  if (question.type === 'multiblanks') {
+    const correctParts = correctAnswer.split(',').map(p => p.trim());
+    const playerParts = playerAnswer.split(',').map(p => p.trim());
+
+    // Must have same number of answers as blanks
+    if (correctParts.length !== playerParts.length) {
+      return false;
+    }
+
+    // Check if all parts match
+    return correctParts.every((correct, index) => playerParts[index] === correct);
+  }
+
   // Standard comparison (MCQ, true/false)
   return correctAnswer === playerAnswer;
 }

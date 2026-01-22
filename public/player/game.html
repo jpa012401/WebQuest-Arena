@@ -745,6 +745,17 @@
                                 <!-- Match status display -->
                             </div>
                         </div>
+
+                        <!-- Multi-Blanks -->
+                        <div id="multiBlanksOptions" class="hidden">
+                            <p class="text-sm text-gray-400 mb-3">Fill in all the blanks (use Tab to move between inputs):</p>
+                            <div id="multiBlanksContainer" class="space-y-3">
+                                <!-- Input fields populated by JS -->
+                            </div>
+                            <div id="multiBlanksStatus" class="mt-4 text-sm text-gray-400">
+                                <!-- Status display -->
+                            </div>
+                        </div>
                     </div>
 
                     <!-- Feedback Area -->
@@ -808,7 +819,8 @@
             'dragdrop': 'Ordering',
             'spoterror': 'Spot the Error',
             'outputpredict': 'Output Prediction',
-            'matching': 'Matching Pairs'
+            'matching': 'Matching Pairs',
+            'multiblanks': 'Multi-Blanks'
         };
 
         // =============================================
@@ -1441,6 +1453,7 @@
             document.getElementById('dragDropOptions').classList.add('hidden');
             document.getElementById('outputPredictOptions').classList.add('hidden');
             document.getElementById('matchingPairsOptions').classList.add('hidden');
+            document.getElementById('multiBlanksOptions').classList.add('hidden');
 
             switch (question.type) {
                 case 'mcq':
@@ -1463,6 +1476,9 @@
                     break;
                 case 'matching':
                     renderMatchingPairsOptions(question);
+                    break;
+                case 'multiblanks':
+                    renderMultiBlanksOptions(question);
                     break;
                 default:
                     renderMcqOptions(question);
@@ -1790,6 +1806,109 @@
             }
         }
 
+        // State for multi-blanks
+        let multiBlanksState = {
+            blankCount: 0,
+            answers: []  // Current values of each blank input
+        };
+
+        function renderMultiBlanksOptions(question) {
+            const container = document.getElementById('multiBlanksOptions');
+            container.classList.remove('hidden');
+
+            const blanksContainer = document.getElementById('multiBlanksContainer');
+            const statusContainer = document.getElementById('multiBlanksStatus');
+
+            // Count blanks in the code snippet (marked with ______)
+            const codeSnippet = question.code_snippet || '';
+            const blankPattern = /______/g;
+            const blanks = codeSnippet.match(blankPattern) || [];
+            const blankCount = blanks.length;
+
+            // Reset state
+            multiBlanksState = {
+                blankCount: blankCount,
+                answers: new Array(blankCount).fill('')
+            };
+
+            // Parse code snippet and replace blanks with input indicators
+            // Show the code with numbered blank indicators
+            let displayCode = codeSnippet;
+            let blankIndex = 0;
+            displayCode = displayCode.replace(blankPattern, () => {
+                blankIndex++;
+                return `<span class="code-blank">[Blank ${blankIndex}]</span>`;
+            });
+
+            // Render the code preview with blank indicators
+            blanksContainer.innerHTML = `
+                <div class="code-editor rounded-lg p-4 text-sm overflow-x-auto mb-4">
+                    <pre class="whitespace-pre-wrap"><code>${displayCode}</code></pre>
+                </div>
+                <div class="space-y-3" id="multiBlanksInputs">
+                    ${Array.from({ length: blankCount }, (_, i) => `
+                        <div class="flex items-center gap-3">
+                            <span class="w-20 text-sm text-gray-400">Blank ${i + 1}:</span>
+                            <input type="text"
+                                   class="flex-1 code-editor rounded-lg p-3 text-lg text-green-400"
+                                   placeholder="Enter answer for blank ${i + 1}"
+                                   data-blank-index="${i}"
+                                   id="multiBlankInput${i}">
+                        </div>
+                    `).join('')}
+                </div>
+            `;
+
+            // Add event listeners for inputs
+            const inputs = blanksContainer.querySelectorAll('input[data-blank-index]');
+            inputs.forEach((input, index) => {
+                // Update state on input change
+                input.addEventListener('input', (e) => {
+                    multiBlanksState.answers[index] = e.target.value.trim();
+                    updateMultiBlanksStatus();
+                });
+
+                // Tab to next input on Enter
+                input.addEventListener('keypress', (e) => {
+                    if (e.key === 'Enter') {
+                        e.preventDefault();
+                        if (index < inputs.length - 1) {
+                            // Move to next blank
+                            inputs[index + 1].focus();
+                        } else if (!answered) {
+                            // Last blank - check if all filled, then submit
+                            const allFilled = multiBlanksState.answers.every(a => a.length > 0);
+                            if (allFilled) {
+                                submitAnswer();
+                            }
+                        }
+                    }
+                });
+            });
+
+            // Focus first input
+            if (inputs.length > 0) {
+                inputs[0].focus();
+            }
+
+            // Update status display
+            updateMultiBlanksStatus();
+        }
+
+        function updateMultiBlanksStatus() {
+            const statusContainer = document.getElementById('multiBlanksStatus');
+            const totalBlanks = multiBlanksState.blankCount;
+            const filledBlanks = multiBlanksState.answers.filter(a => a.length > 0).length;
+
+            if (filledBlanks === 0) {
+                statusContainer.innerHTML = `<span class="text-gray-500">Fill in all ${totalBlanks} blanks</span>`;
+            } else if (filledBlanks < totalBlanks) {
+                statusContainer.innerHTML = `<span class="text-yellow-400">${filledBlanks}/${totalBlanks} blanks filled</span>`;
+            } else {
+                statusContainer.innerHTML = `<span class="text-green-400">All blanks filled! Click Submit to check your answer.</span>`;
+            }
+        }
+
         function selectAnswer(answer, element) {
             selectedAnswer = answer;
 
@@ -1836,6 +1955,10 @@
                         }
                     }
                     answer = matchedValues.join(',');
+                    break;
+                case 'multiblanks':
+                    // Build answer from all blank inputs
+                    answer = multiBlanksState.answers.join(',');
                     break;
             }
 
@@ -1980,6 +2103,38 @@
                         rightOpt.classList.add('correct');
                     } else if (rightOpt.classList.contains('selected')) {
                         rightOpt.classList.add('wrong');
+                    }
+                });
+            }
+
+            // Mark multi-blanks correct/wrong visually
+            if (question.type === 'multiblanks') {
+                const correctParts = String(question.correct_answer || '').split(',').map(p => p.trim().toLowerCase());
+                const inputs = document.querySelectorAll('#multiBlanksInputs input[data-blank-index]');
+
+                inputs.forEach((input, index) => {
+                    const playerAnswer = (multiBlanksState.answers[index] || '').toLowerCase();
+                    const correctAnswer = correctParts[index] || '';
+
+                    // Disable input
+                    input.disabled = true;
+
+                    if (playerAnswer === correctAnswer) {
+                        // Correct answer - green border and background
+                        input.classList.remove('border-slate-700');
+                        input.style.borderColor = '#22c55e';
+                        input.style.backgroundColor = 'rgba(34, 197, 94, 0.1)';
+                    } else {
+                        // Wrong answer - red border and show correct
+                        input.classList.remove('border-slate-700');
+                        input.style.borderColor = '#ef4444';
+                        input.style.backgroundColor = 'rgba(239, 68, 68, 0.1)';
+
+                        // Add correct answer display next to input
+                        const correctDisplay = document.createElement('span');
+                        correctDisplay.className = 'ml-2 text-green-400 text-sm';
+                        correctDisplay.textContent = `→ ${correctParts[index]}`;
+                        input.parentElement.appendChild(correctDisplay);
                     }
                 });
             }

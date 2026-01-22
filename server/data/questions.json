@@ -798,5 +798,49 @@
     "explanation": "Array methods have different return types: map() transforms each element into a new array, filter() creates a new array with elements that pass a test, find() returns the first match, and reduce() accumulates values into a single result.",
     "xp_value": 25,
     "time_limit": 50
+  },
+  {
+    "realm": 2,
+    "type": "multiblanks",
+    "difficulty": 2,
+    "question": "Complete the CSS to set font size and line height:",
+    "code_snippet": "body {\n  ______: 16px;\n  ______: 1.5;\n}",
+    "correct_answer": "font-size,line-height",
+    "explanation": "font-size sets the size of the text, and line-height sets the spacing between lines of text. A line-height of 1.5 means 1.5 times the font size.",
+    "xp_value": 20,
+    "time_limit": 40
+  },
+  {
+    "realm": 3,
+    "type": "multiblanks",
+    "difficulty": 2,
+    "question": "Complete the CSS flexbox properties to center items both horizontally and vertically:",
+    "code_snippet": ".container {\n  display: flex;\n  ______: center;\n  ______: center;\n}",
+    "correct_answer": "justify-content,align-items",
+    "explanation": "In a flex container, justify-content aligns items along the main axis (horizontal by default), while align-items aligns items along the cross axis (vertical by default).",
+    "xp_value": 25,
+    "time_limit": 45
+  },
+  {
+    "realm": 4,
+    "type": "multiblanks",
+    "difficulty": 2,
+    "question": "Complete the Tailwind classes for a responsive flex container with gap:",
+    "code_snippet": "<div class=\"______ ______ gap-4\">",
+    "correct_answer": "flex,flex-col",
+    "explanation": "In Tailwind, 'flex' creates a flexbox container and 'flex-col' sets the flex-direction to column. The gap-4 utility adds a 1rem gap between flex items.",
+    "xp_value": 20,
+    "time_limit": 40
+  },
+  {
+    "realm": 6,
+    "type": "multiblanks",
+    "difficulty": 3,
+    "question": "Complete the JavaScript to select an element and change its text:",
+    "code_snippet": "const element = document.______('myId');\nelement.______ = 'Hello World';",
+    "correct_answer": "getElementById,textContent",
+    "explanation": "getElementById() selects a single element by its ID attribute. The textContent property gets or sets the text content of an element.",
+    "xp_value": 30,
+    "time_limit": 45
   }
 ]
