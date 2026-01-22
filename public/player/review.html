@@ -6,6 +6,7 @@
     <title>Quest Review - WebQuest Arena</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=VT323&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="/css/theme.css">
     <style>
         :root {
             --pixel-font: 'Press Start 2P', cursive;
@@ -436,6 +437,99 @@
             background-clip: text;
             animation: highlight-pulse 3s ease infinite;
         }
+
+        /* Topic Breakdown Styles */
+        .topic-breakdown-container {
+            background: rgba(30, 41, 59, 0.95);
+            border: 4px solid #8b5cf6;
+            box-shadow: 0 0 30px rgba(139, 92, 246, 0.3);
+        }
+        .topic-card {
+            background: rgba(15, 23, 42, 0.6);
+            border: 2px solid rgba(148, 163, 184, 0.2);
+            border-radius: 12px;
+            transition: all 0.3s ease;
+        }
+        .topic-card:hover {
+            border-color: rgba(148, 163, 184, 0.4);
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
+        }
+        .topic-card.strength {
+            border-color: rgba(34, 197, 94, 0.5);
+            box-shadow: 0 0 15px rgba(34, 197, 94, 0.1);
+        }
+        .topic-card.weakness {
+            border-color: rgba(239, 68, 68, 0.5);
+            box-shadow: 0 0 15px rgba(239, 68, 68, 0.1);
+        }
+        .progress-ring {
+            transform: rotate(-90deg);
+        }
+        .progress-ring-circle {
+            transition: stroke-dashoffset 0.5s ease;
+        }
+        .type-bar {
+            height: 8px;
+            border-radius: 4px;
+            background: rgba(100, 116, 139, 0.3);
+            overflow: hidden;
+        }
+        .type-bar-fill {
+            height: 100%;
+            border-radius: 4px;
+            transition: width 0.5s ease;
+        }
+        .stat-pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            padding: 4px 10px;
+            border-radius: 20px;
+            font-size: 12px;
+            background: rgba(100, 116, 139, 0.2);
+            border: 1px solid rgba(148, 163, 184, 0.2);
+        }
+        .breakdown-toggle {
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        .breakdown-toggle:hover {
+            background: rgba(139, 92, 246, 0.2);
+        }
+        .breakdown-content {
+            max-height: 0;
+            overflow: hidden;
+            transition: max-height 0.3s ease-out;
+        }
+        .breakdown-content.expanded {
+            max-height: 2000px;
+        }
+        .time-indicator {
+            position: relative;
+            height: 4px;
+            background: rgba(100, 116, 139, 0.3);
+            border-radius: 2px;
+        }
+        .time-indicator-fill {
+            height: 100%;
+            border-radius: 2px;
+            transition: width 0.3s ease;
+        }
+        .time-indicator-marker {
+            position: absolute;
+            top: -3px;
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            transform: translateX(-50%);
+        }
+        @keyframes bar-fill {
+            from { width: 0; }
+        }
+        .animate-bar {
+            animation: bar-fill 0.8s ease-out;
+        }
     </style>
 </head>
 <body class="text-gray-100">
@@ -524,6 +618,68 @@
             <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
                 <div id="realmSummaryCards">
                     <!-- Filled dynamically -->
+                </div>
+            </div>
+
+            <!-- Topic-wise Breakdown Section -->
+            <div class="topic-breakdown-container rounded-lg p-6 mb-6">
+                <!-- Header with Toggle -->
+                <div class="breakdown-toggle flex items-center justify-between p-3 rounded-lg -m-3 mb-3" onclick="toggleTopicBreakdown()">
+                    <div class="flex items-center gap-3">
+                        <span class="text-2xl">📊</span>
+                        <h3 class="pixel-text text-sm text-purple-400">DETAILED TOPIC BREAKDOWN</h3>
+                    </div>
+                    <div class="flex items-center gap-4">
+                        <div class="flex gap-2">
+                            <span class="stat-pill text-green-400">
+                                <span>💪</span>
+                                <span id="strengthCount">0</span> Strengths
+                            </span>
+                            <span class="stat-pill text-red-400">
+                                <span>⚠️</span>
+                                <span id="weaknessCount">0</span> Weak Areas
+                            </span>
+                        </div>
+                        <span id="breakdownToggleIcon" class="text-purple-400 text-xl transition-transform">▼</span>
+                    </div>
+                </div>
+
+                <!-- Breakdown Content (Collapsible) -->
+                <div id="topicBreakdownContent" class="breakdown-content expanded">
+                    <!-- Overall Stats Row -->
+                    <div class="grid grid-cols-2 md:grid-cols-4 gap-4 mb-6 pt-4 border-t border-slate-700">
+                        <div class="text-center">
+                            <div class="text-3xl font-bold text-purple-400" id="totalTopicsCount">0</div>
+                            <div class="text-xs text-gray-500">Topics Covered</div>
+                        </div>
+                        <div class="text-center">
+                            <div class="text-3xl font-bold text-cyan-400" id="avgTimePerQuestion">0s</div>
+                            <div class="text-xs text-gray-500">Avg Time/Question</div>
+                        </div>
+                        <div class="text-center">
+                            <div class="text-3xl font-bold text-yellow-400" id="totalXpEarned">0</div>
+                            <div class="text-xs text-gray-500">Total XP Earned</div>
+                        </div>
+                        <div class="text-center">
+                            <div class="text-3xl font-bold text-green-400" id="bestTopicAccuracy">0%</div>
+                            <div class="text-xs text-gray-500">Best Topic Accuracy</div>
+                        </div>
+                    </div>
+
+                    <!-- Question Type Performance -->
+                    <div class="mb-6">
+                        <h4 class="text-sm text-gray-400 mb-3 flex items-center gap-2">
+                            <span>🎯</span> Performance by Question Type
+                        </h4>
+                        <div id="questionTypeStats" class="grid grid-cols-1 md:grid-cols-5 gap-3">
+                            <!-- Filled dynamically -->
+                        </div>
+                    </div>
+
+                    <!-- Topic Cards Grid -->
+                    <div id="topicCardsGrid" class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <!-- Filled dynamically -->
+                    </div>
                 </div>
             </div>
 
@@ -855,8 +1011,321 @@
             // Render weak areas
             renderWeakAreas();
 
+            // Render topic-wise breakdown
+            renderTopicBreakdown();
+
             // Show first question
             showQuestion(0);
+        }
+
+        // Toggle topic breakdown section visibility
+        function toggleTopicBreakdown() {
+            const content = document.getElementById('topicBreakdownContent');
+            const icon = document.getElementById('breakdownToggleIcon');
+            content.classList.toggle('expanded');
+            icon.style.transform = content.classList.contains('expanded') ? 'rotate(0deg)' : 'rotate(-90deg)';
+        }
+
+        // Main function to render the topic-wise breakdown
+        function renderTopicBreakdown() {
+            const { realmSummary, answers, summary } = reviewData;
+
+            // Calculate detailed statistics
+            const topicStats = calculateTopicStats(answers, realmSummary);
+            const typeStats = calculateTypeStats(answers);
+
+            // Update overall stats
+            updateOverallBreakdownStats(topicStats, answers);
+
+            // Render question type stats
+            renderQuestionTypeStats(typeStats);
+
+            // Render topic cards
+            renderTopicCards(topicStats);
+
+            // Update strength/weakness counts
+            const strengths = topicStats.filter(t => t.accuracy >= 70).length;
+            const weaknesses = topicStats.filter(t => t.accuracy < 70).length;
+            document.getElementById('strengthCount').textContent = strengths;
+            document.getElementById('weaknessCount').textContent = weaknesses;
+        }
+
+        // Calculate detailed statistics per topic
+        function calculateTopicStats(answers, realmSummary) {
+            const realms = [...new Set(answers.map(a => a.realm))].sort((a, b) => a - b);
+
+            return realms.map(realm => {
+                const realmAnswers = answers.filter(a => a.realm === realm);
+                const stats = realmSummary[realm] || { total: 0, correct: 0, xpEarned: 0 };
+                const accuracy = stats.total > 0 ? (stats.correct / stats.total) * 100 : 0;
+
+                // Calculate average time
+                const timeTaken = realmAnswers
+                    .filter(a => a.time_taken != null)
+                    .map(a => a.time_taken);
+                const avgTime = timeTaken.length > 0
+                    ? Math.round(timeTaken.reduce((a, b) => a + b, 0) / timeTaken.length)
+                    : 0;
+
+                // Group by question type within this realm
+                const typeBreakdown = {};
+                realmAnswers.forEach(answer => {
+                    if (!typeBreakdown[answer.type]) {
+                        typeBreakdown[answer.type] = { total: 0, correct: 0 };
+                    }
+                    typeBreakdown[answer.type].total++;
+                    if (answer.is_correct) {
+                        typeBreakdown[answer.type].correct++;
+                    }
+                });
+
+                // Calculate difficulty breakdown
+                const difficultyBreakdown = { 1: { total: 0, correct: 0 }, 2: { total: 0, correct: 0 }, 3: { total: 0, correct: 0 } };
+                realmAnswers.forEach(answer => {
+                    const diff = answer.difficulty || 1;
+                    if (difficultyBreakdown[diff]) {
+                        difficultyBreakdown[diff].total++;
+                        if (answer.is_correct) difficultyBreakdown[diff].correct++;
+                    }
+                });
+
+                // Find fastest and slowest answers
+                const sortedByTime = [...realmAnswers].filter(a => a.time_taken != null).sort((a, b) => a.time_taken - b.time_taken);
+                const fastestAnswer = sortedByTime[0];
+                const slowestAnswer = sortedByTime[sortedByTime.length - 1];
+
+                return {
+                    realm,
+                    name: REALM_NAMES[realm],
+                    topic: REALM_TOPICS[realm],
+                    icon: REALM_ICONS[realm],
+                    color: REALM_COLORS[realm],
+                    total: stats.total,
+                    correct: stats.correct,
+                    accuracy: Math.round(accuracy),
+                    xpEarned: stats.xpEarned,
+                    avgTime,
+                    typeBreakdown,
+                    difficultyBreakdown,
+                    fastestAnswer,
+                    slowestAnswer
+                };
+            });
+        }
+
+        // Calculate statistics by question type
+        function calculateTypeStats(answers) {
+            const typeStats = {};
+
+            answers.forEach(answer => {
+                const type = answer.type;
+                if (!typeStats[type]) {
+                    typeStats[type] = { total: 0, correct: 0, totalTime: 0, timeCount: 0 };
+                }
+                typeStats[type].total++;
+                if (answer.is_correct) typeStats[type].correct++;
+                if (answer.time_taken != null) {
+                    typeStats[type].totalTime += answer.time_taken;
+                    typeStats[type].timeCount++;
+                }
+            });
+
+            // Calculate accuracy and average time for each type
+            Object.keys(typeStats).forEach(type => {
+                const stat = typeStats[type];
+                stat.accuracy = stat.total > 0 ? Math.round((stat.correct / stat.total) * 100) : 0;
+                stat.avgTime = stat.timeCount > 0 ? Math.round(stat.totalTime / stat.timeCount) : 0;
+            });
+
+            return typeStats;
+        }
+
+        // Update overall breakdown statistics
+        function updateOverallBreakdownStats(topicStats, answers) {
+            // Topics count
+            document.getElementById('totalTopicsCount').textContent = topicStats.length;
+
+            // Average time per question
+            const timeTaken = answers.filter(a => a.time_taken != null).map(a => a.time_taken);
+            const avgTime = timeTaken.length > 0
+                ? Math.round(timeTaken.reduce((a, b) => a + b, 0) / timeTaken.length)
+                : 0;
+            document.getElementById('avgTimePerQuestion').textContent = avgTime + 's';
+
+            // Total XP earned
+            const totalXp = answers.reduce((sum, a) => sum + (a.xp_earned || 0), 0);
+            document.getElementById('totalXpEarned').textContent = totalXp;
+
+            // Best topic accuracy
+            const bestAccuracy = topicStats.length > 0
+                ? Math.max(...topicStats.map(t => t.accuracy))
+                : 0;
+            document.getElementById('bestTopicAccuracy').textContent = bestAccuracy + '%';
+        }
+
+        // Render question type statistics
+        function renderQuestionTypeStats(typeStats) {
+            const container = document.getElementById('questionTypeStats');
+            const typeOrder = ['mcq', 'truefalse', 'code', 'dragdrop', 'spoterror'];
+            const typeIcons = {
+                mcq: '📝',
+                truefalse: '✓✗',
+                code: '💻',
+                dragdrop: '🔀',
+                spoterror: '🔍'
+            };
+            const typeColors = {
+                mcq: '#3b82f6',
+                truefalse: '#22c55e',
+                code: '#f59e0b',
+                dragdrop: '#a855f7',
+                spoterror: '#ef4444'
+            };
+
+            container.innerHTML = typeOrder.map(type => {
+                const stat = typeStats[type] || { total: 0, correct: 0, accuracy: 0, avgTime: 0 };
+                if (stat.total === 0) return '';
+
+                const color = typeColors[type];
+                const icon = typeIcons[type];
+                const label = TYPE_LABELS[type];
+
+                return `
+                    <div class="bg-slate-800/50 rounded-lg p-3 text-center">
+                        <div class="text-xl mb-1">${icon}</div>
+                        <div class="text-xs text-gray-400 mb-2">${label}</div>
+                        <div class="text-2xl font-bold mb-1" style="color: ${color}">${stat.accuracy}%</div>
+                        <div class="type-bar mt-2">
+                            <div class="type-bar-fill animate-bar" style="width: ${stat.accuracy}%; background: ${color}"></div>
+                        </div>
+                        <div class="text-xs text-gray-500 mt-2">${stat.correct}/${stat.total} • ${stat.avgTime}s avg</div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        // Render individual topic cards
+        function renderTopicCards(topicStats) {
+            const container = document.getElementById('topicCardsGrid');
+
+            // Sort by accuracy (show weakest first to encourage improvement)
+            const sorted = [...topicStats].sort((a, b) => a.accuracy - b.accuracy);
+
+            container.innerHTML = sorted.map(topic => {
+                const isStrength = topic.accuracy >= 70;
+                const cardClass = isStrength ? 'strength' : 'weakness';
+                const statusBadge = isStrength
+                    ? '<span class="text-xs bg-green-500/20 text-green-400 px-2 py-1 rounded">💪 Strong</span>'
+                    : '<span class="text-xs bg-red-500/20 text-red-400 px-2 py-1 rounded">⚠️ Needs Work</span>';
+
+                // Create SVG progress ring
+                const circumference = 2 * Math.PI * 36;
+                const dashoffset = circumference - (topic.accuracy / 100) * circumference;
+
+                // Generate type breakdown bars
+                const typeBreakdownHtml = Object.entries(topic.typeBreakdown).map(([type, stat]) => {
+                    const typeAccuracy = stat.total > 0 ? Math.round((stat.correct / stat.total) * 100) : 0;
+                    const typeColor = type === 'mcq' ? '#3b82f6' : type === 'truefalse' ? '#22c55e' :
+                                     type === 'code' ? '#f59e0b' : type === 'dragdrop' ? '#a855f7' : '#ef4444';
+                    return `
+                        <div class="flex items-center gap-2 text-xs">
+                            <span class="w-16 text-gray-400">${TYPE_LABELS[type]?.split(' ')[0] || type}</span>
+                            <div class="flex-1 type-bar">
+                                <div class="type-bar-fill" style="width: ${typeAccuracy}%; background: ${typeColor}"></div>
+                            </div>
+                            <span class="w-8 text-right" style="color: ${typeColor}">${typeAccuracy}%</span>
+                        </div>
+                    `;
+                }).join('');
+
+                // Generate difficulty breakdown
+                const difficultyHtml = [1, 2, 3].map(diff => {
+                    const stat = topic.difficultyBreakdown[diff];
+                    if (stat.total === 0) return '';
+                    const diffAccuracy = Math.round((stat.correct / stat.total) * 100);
+                    const diffLabel = diff === 1 ? 'Easy' : diff === 2 ? 'Medium' : 'Hard';
+                    const diffColor = diff === 1 ? '#22c55e' : diff === 2 ? '#facc15' : '#ef4444';
+                    return `
+                        <div class="text-center">
+                            <div class="text-lg font-bold" style="color: ${diffColor}">${diffAccuracy}%</div>
+                            <div class="text-xs text-gray-500">${diffLabel} (${stat.correct}/${stat.total})</div>
+                        </div>
+                    `;
+                }).join('');
+
+                return `
+                    <div class="topic-card ${cardClass} p-4">
+                        <div class="flex items-start gap-4">
+                            <!-- Progress Ring -->
+                            <div class="relative">
+                                <svg class="progress-ring w-20 h-20" viewBox="0 0 80 80">
+                                    <circle cx="40" cy="40" r="36" fill="none" stroke="rgba(100, 116, 139, 0.3)" stroke-width="6"/>
+                                    <circle class="progress-ring-circle" cx="40" cy="40" r="36" fill="none"
+                                            stroke="${topic.color}" stroke-width="6" stroke-linecap="round"
+                                            stroke-dasharray="${circumference}" stroke-dashoffset="${dashoffset}"/>
+                                </svg>
+                                <div class="absolute inset-0 flex items-center justify-center">
+                                    <span class="text-2xl">${topic.icon}</span>
+                                </div>
+                            </div>
+
+                            <!-- Topic Info -->
+                            <div class="flex-1">
+                                <div class="flex items-center justify-between mb-1">
+                                    <h4 class="font-bold text-white">${topic.name}</h4>
+                                    ${statusBadge}
+                                </div>
+                                <div class="text-sm text-gray-400 mb-2">${topic.topic}</div>
+                                <div class="flex flex-wrap gap-2 text-xs">
+                                    <span class="stat-pill">
+                                        <span style="color: ${topic.color}">${topic.accuracy}%</span> accuracy
+                                    </span>
+                                    <span class="stat-pill">
+                                        <span class="text-cyan-400">${topic.avgTime}s</span> avg time
+                                    </span>
+                                    <span class="stat-pill">
+                                        <span class="text-yellow-400">${topic.xpEarned}</span> XP
+                                    </span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Detailed Stats (Expandable) -->
+                        <div class="mt-4 pt-4 border-t border-slate-700/50">
+                            <div class="grid grid-cols-2 gap-4">
+                                <!-- Question Type Performance -->
+                                <div>
+                                    <div class="text-xs text-gray-500 mb-2">By Question Type</div>
+                                    <div class="space-y-1">
+                                        ${typeBreakdownHtml}
+                                    </div>
+                                </div>
+
+                                <!-- Difficulty Performance -->
+                                <div>
+                                    <div class="text-xs text-gray-500 mb-2">By Difficulty</div>
+                                    <div class="flex justify-around">
+                                        ${difficultyHtml}
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Time Stats -->
+                            <div class="mt-3 pt-3 border-t border-slate-700/50">
+                                <div class="flex justify-between text-xs">
+                                    <span class="text-gray-500">Questions: <span class="text-white">${topic.correct}/${topic.total} correct</span></span>
+                                    ${topic.fastestAnswer && topic.slowestAnswer ? `
+                                        <span class="text-gray-500">Time range:
+                                            <span class="text-green-400">${topic.fastestAnswer.time_taken}s</span> -
+                                            <span class="text-red-400">${topic.slowestAnswer.time_taken}s</span>
+                                        </span>
+                                    ` : ''}
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            }).join('');
         }
 
         function renderRealmSummary() {
