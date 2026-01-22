@@ -720,6 +720,48 @@ function initializeGameSocket(io) {
     });
 
     /**
+     * Player uses a power-up
+     * Power-ups: timeFreeze, fiftyFifty, skip
+     * XP is deducted client-side, this just logs the usage
+     */
+    socket.on('player:powerup', (data, callback) => {
+      try {
+        const { playerId, sessionId, questionId, powerupType, xpCost } = data;
+
+        // Validate required fields
+        if (!playerId || !sessionId || !powerupType) {
+          return callback?.({ error: 'Missing required fields' });
+        }
+
+        // Validate power-up type
+        const validPowerups = ['timeFreeze', 'fiftyFifty', 'skip'];
+        if (!validPowerups.includes(powerupType)) {
+          return callback?.({ error: 'Invalid power-up type' });
+        }
+
+        // Deduct XP from player (server-side verification)
+        const player = players.getById(playerId);
+        if (player && xpCost > 0) {
+          // Verify player has enough XP
+          if (player.total_xp < xpCost) {
+            return callback?.({ error: 'Not enough XP for this power-up' });
+          }
+          // Deduct XP (negative value to subtract)
+          players.addXp(playerId, -xpCost);
+        }
+
+        console.log(`[Socket] Power-up used: player=${playerId}, type=${powerupType}, cost=${xpCost} XP`);
+        callback?.({ success: true, powerupType, xpCost });
+
+        // Broadcast updated leaderboard after XP deduction
+        broadcastLeaderboard(io, sessionId);
+      } catch (error) {
+        console.error('[Socket] player:powerup error:', error);
+        callback?.({ error: error.message });
+      }
+    });
+
+    /**
      * Player completes a realm
      * Emits: player:realm:complete to host, checks for realm badges
      */

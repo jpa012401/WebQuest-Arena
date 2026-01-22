@@ -527,6 +527,76 @@
             color: #f59e0b;
             font-size: 0.75rem;
         }
+
+        /* Power-ups Styles */
+        .powerup-btn {
+            transition: all 0.2s;
+            position: relative;
+        }
+        .powerup-btn:hover:not(:disabled) {
+            transform: scale(1.05);
+        }
+        .powerup-btn:disabled {
+            opacity: 0.4;
+            cursor: not-allowed;
+            filter: grayscale(0.5);
+        }
+        .powerup-btn .powerup-cost {
+            font-size: 0.6rem;
+            position: absolute;
+            bottom: 2px;
+            right: 2px;
+            background: rgba(0,0,0,0.6);
+            padding: 1px 3px;
+            border-radius: 3px;
+        }
+        .powerup-btn.time-freeze {
+            background: linear-gradient(135deg, #06b6d4, #0891b2);
+            border-color: #22d3ee;
+        }
+        .powerup-btn.time-freeze:hover:not(:disabled) {
+            box-shadow: 0 0 15px rgba(6, 182, 212, 0.5);
+        }
+        .powerup-btn.fifty-fifty {
+            background: linear-gradient(135deg, #f59e0b, #d97706);
+            border-color: #fbbf24;
+        }
+        .powerup-btn.fifty-fifty:hover:not(:disabled) {
+            box-shadow: 0 0 15px rgba(245, 158, 11, 0.5);
+        }
+        .powerup-btn.skip-question {
+            background: linear-gradient(135deg, #8b5cf6, #7c3aed);
+            border-color: #a78bfa;
+        }
+        .powerup-btn.skip-question:hover:not(:disabled) {
+            box-shadow: 0 0 15px rgba(139, 92, 246, 0.5);
+        }
+        .powerup-btn.used {
+            background: #374151 !important;
+            border-color: #6b7280 !important;
+        }
+        .powerup-container {
+            display: flex;
+            gap: 0.5rem;
+            align-items: center;
+        }
+        @keyframes freeze-pulse {
+            0%, 100% { box-shadow: 0 0 10px rgba(6, 182, 212, 0.3); }
+            50% { box-shadow: 0 0 25px rgba(6, 182, 212, 0.7), 0 0 40px rgba(6, 182, 212, 0.4); }
+        }
+        .timer-frozen {
+            animation: freeze-pulse 1s ease-in-out infinite;
+        }
+        .timer-frozen .timer-bar {
+            background: linear-gradient(90deg, #06b6d4, #22d3ee) !important;
+        }
+        .option-eliminated {
+            opacity: 0.3;
+            text-decoration: line-through;
+            pointer-events: none;
+            background: rgba(100, 100, 100, 0.2) !important;
+            border-color: #4b5563 !important;
+        }
     </style>
 </head>
 <body class="text-gray-100 relative overflow-x-hidden">
@@ -867,12 +937,31 @@
                         </div>
                     </div>
 
-                    <!-- Submit / Next Button -->
-                    <div class="flex justify-between items-center gap-4">
-                        <button id="btnHint" class="hint-btn retro-btn px-4 py-2 text-white text-sm rounded-lg border-purple-400 hidden" title="Use a hint">
-                            💡 HINT <span id="hintPenaltyText" class="hint-penalty-warning ml-1">(-25% XP)</span>
-                        </button>
-                        <div class="flex gap-4 ml-auto">
+                    <!-- Power-ups & Controls Area -->
+                    <div class="flex flex-wrap justify-between items-center gap-4">
+                        <!-- Left: Hint & Power-ups -->
+                        <div class="flex flex-wrap items-center gap-2">
+                            <button id="btnHint" class="hint-btn retro-btn px-4 py-2 text-white text-sm rounded-lg border-purple-400 hidden" title="Use a hint">
+                                💡 HINT <span id="hintPenaltyText" class="hint-penalty-warning ml-1">(-25% XP)</span>
+                            </button>
+                            <!-- Power-ups -->
+                            <div id="powerupsContainer" class="powerup-container">
+                                <button id="btnTimeFreeze" class="powerup-btn time-freeze retro-btn px-3 py-2 text-white text-xs rounded-lg border-2" title="Freeze timer for 10 seconds">
+                                    ❄️ FREEZE
+                                    <span class="powerup-cost text-cyan-200">-15 XP</span>
+                                </button>
+                                <button id="btnFiftyFifty" class="powerup-btn fifty-fifty retro-btn px-3 py-2 text-white text-xs rounded-lg border-2" title="Remove 2 wrong options">
+                                    ½ 50/50
+                                    <span class="powerup-cost text-yellow-200">-20 XP</span>
+                                </button>
+                                <button id="btnSkip" class="powerup-btn skip-question retro-btn px-3 py-2 text-white text-xs rounded-lg border-2" title="Skip this question">
+                                    ⏭️ SKIP
+                                    <span class="powerup-cost text-purple-200">-10 XP</span>
+                                </button>
+                            </div>
+                        </div>
+                        <!-- Right: Submit / Next -->
+                        <div class="flex gap-4">
                             <button id="btnSubmit" class="retro-btn px-8 py-3 bg-green-600 hover:bg-green-500 text-white text-lg rounded-lg border-green-400">
                                 SUBMIT
                             </button>
@@ -959,6 +1048,21 @@
         // Hint system state
         let hintUsed = false;          // Whether hint was used for current question
         let currentHintPenalty = 25;   // XP penalty percentage for current question
+
+        // Power-ups state
+        const POWERUP_COSTS = {
+            timeFreeze: 15,    // XP cost for Time Freeze
+            fiftyFifty: 20,    // XP cost for 50/50
+            skip: 10           // XP cost for Skip
+        };
+        const TIME_FREEZE_DURATION = 10; // Seconds to freeze timer
+        let powerupsUsedThisQuestion = {
+            timeFreeze: false,
+            fiftyFifty: false,
+            skip: false
+        };
+        let isTimerFrozen = false;      // Whether timer is currently frozen
+        let frozenTimeRemaining = 0;    // Time left when frozen
 
         // Level thresholds - XP required to reach each level
         const LEVEL_THRESHOLDS = [
@@ -1088,6 +1192,11 @@
 
             // Hint button
             document.getElementById('btnHint').addEventListener('click', useHint);
+
+            // Power-up buttons
+            document.getElementById('btnTimeFreeze').addEventListener('click', usePowerupTimeFreeze);
+            document.getElementById('btnFiftyFifty').addEventListener('click', usePowerupFiftyFifty);
+            document.getElementById('btnSkip').addEventListener('click', usePowerupSkip);
         }
 
         // =============================================
@@ -1548,6 +1657,9 @@
 
             // Initialize hint system for this question
             initializeHint(question);
+
+            // Initialize power-ups for this question
+            initializePowerups(question);
 
             // Start timer if enabled
             if (gameSettings.questionTimeLimit && question.time_limit) {
@@ -2629,6 +2741,213 @@
         }
 
         // =============================================
+        // POWER-UPS SYSTEM
+        // =============================================
+        function initializePowerups(question) {
+            // Reset power-up state for new question
+            powerupsUsedThisQuestion = {
+                timeFreeze: false,
+                fiftyFifty: false,
+                skip: false
+            };
+            isTimerFrozen = false;
+
+            const timeFreezeBtn = document.getElementById('btnTimeFreeze');
+            const fiftyFiftyBtn = document.getElementById('btnFiftyFifty');
+            const skipBtn = document.getElementById('btnSkip');
+            const timerContainer = document.getElementById('timerContainer');
+
+            // Reset button states
+            timeFreezeBtn.classList.remove('used');
+            fiftyFiftyBtn.classList.remove('used');
+            skipBtn.classList.remove('used');
+
+            // Time Freeze: Only available if timer is enabled
+            if (gameSettings.questionTimeLimit && question.time_limit) {
+                timeFreezeBtn.disabled = totalXp < POWERUP_COSTS.timeFreeze;
+                timeFreezeBtn.style.display = '';
+            } else {
+                timeFreezeBtn.style.display = 'none';
+            }
+
+            // 50/50: Only available for MCQ, outputpredict, visualmatch
+            const supportsFiftyFifty = ['mcq', 'outputpredict', 'visualmatch'].includes(question.type);
+            if (supportsFiftyFifty) {
+                fiftyFiftyBtn.disabled = totalXp < POWERUP_COSTS.fiftyFifty;
+                fiftyFiftyBtn.style.display = '';
+            } else {
+                fiftyFiftyBtn.style.display = 'none';
+            }
+
+            // Skip: Always available if player has enough XP
+            skipBtn.disabled = totalXp < POWERUP_COSTS.skip;
+
+            // Remove frozen state from timer
+            timerContainer.classList.remove('timer-frozen');
+        }
+
+        function usePowerupTimeFreeze() {
+            if (answered || powerupsUsedThisQuestion.timeFreeze || isTimerFrozen) return;
+            if (totalXp < POWERUP_COSTS.timeFreeze) {
+                showToast(`Not enough XP! Need ${POWERUP_COSTS.timeFreeze} XP`, 'error');
+                return;
+            }
+
+            // Deduct XP cost
+            totalXp -= POWERUP_COSTS.timeFreeze;
+            updateXpDisplay(true);
+
+            // Notify server about power-up usage
+            socket.emit('player:powerup', {
+                playerId: playerData.playerId,
+                sessionId: playerData.sessionId,
+                questionId: questions[currentQuestionIndex]?.id,
+                powerupType: 'timeFreeze',
+                xpCost: POWERUP_COSTS.timeFreeze
+            });
+
+            // Mark as used
+            powerupsUsedThisQuestion.timeFreeze = true;
+            const btn = document.getElementById('btnTimeFreeze');
+            btn.disabled = true;
+            btn.classList.add('used');
+
+            // Freeze the timer
+            isTimerFrozen = true;
+            frozenTimeRemaining = timeRemaining;
+            const timerContainer = document.getElementById('timerContainer');
+            timerContainer.classList.add('timer-frozen');
+
+            showToast(`⏸️ Timer frozen for ${TIME_FREEZE_DURATION} seconds!`, 'info');
+            soundManager.playCorrect();
+
+            // Unfreeze after duration
+            setTimeout(() => {
+                if (!answered) {
+                    isTimerFrozen = false;
+                    timerContainer.classList.remove('timer-frozen');
+                    showToast('⏱️ Timer resumed!', 'info');
+                }
+            }, TIME_FREEZE_DURATION * 1000);
+        }
+
+        function usePowerupFiftyFifty() {
+            if (answered || powerupsUsedThisQuestion.fiftyFifty) return;
+            if (totalXp < POWERUP_COSTS.fiftyFifty) {
+                showToast(`Not enough XP! Need ${POWERUP_COSTS.fiftyFifty} XP`, 'error');
+                return;
+            }
+
+            const question = questions[currentQuestionIndex];
+            if (!question) return;
+
+            // Check if question type supports 50/50
+            const supportsFiftyFifty = ['mcq', 'outputpredict', 'visualmatch'].includes(question.type);
+            if (!supportsFiftyFifty) {
+                showToast('50/50 not available for this question type', 'error');
+                return;
+            }
+
+            // Deduct XP cost
+            totalXp -= POWERUP_COSTS.fiftyFifty;
+            updateXpDisplay(true);
+
+            // Notify server
+            socket.emit('player:powerup', {
+                playerId: playerData.playerId,
+                sessionId: playerData.sessionId,
+                questionId: question.id,
+                powerupType: 'fiftyFifty',
+                xpCost: POWERUP_COSTS.fiftyFifty
+            });
+
+            // Mark as used
+            powerupsUsedThisQuestion.fiftyFifty = true;
+            const btn = document.getElementById('btnFiftyFifty');
+            btn.disabled = true;
+            btn.classList.add('used');
+
+            // Find and eliminate 2 wrong options
+            const correctAnswer = String(question.correct_answer || '').toLowerCase();
+            let container;
+
+            if (question.type === 'mcq') {
+                container = document.getElementById('mcqOptions');
+            } else if (question.type === 'outputpredict') {
+                container = document.getElementById('outputPredictItems');
+            } else if (question.type === 'visualmatch') {
+                container = document.getElementById('visualMatchItems');
+            }
+
+            if (container) {
+                const options = Array.from(container.querySelectorAll('.answer-option'));
+                const wrongOptions = options.filter(opt => {
+                    const optAnswer = String(opt.dataset.answer || '').toLowerCase();
+                    return optAnswer !== correctAnswer && !opt.classList.contains('selected');
+                });
+
+                // Shuffle and pick 2 wrong options to eliminate
+                const shuffled = wrongOptions.sort(() => Math.random() - 0.5);
+                const toEliminate = shuffled.slice(0, 2);
+
+                toEliminate.forEach(opt => {
+                    opt.classList.add('option-eliminated');
+                });
+            }
+
+            showToast('½ Two wrong options eliminated!', 'info');
+            soundManager.playCorrect();
+        }
+
+        function usePowerupSkip() {
+            if (answered || powerupsUsedThisQuestion.skip) return;
+            if (totalXp < POWERUP_COSTS.skip) {
+                showToast(`Not enough XP! Need ${POWERUP_COSTS.skip} XP`, 'error');
+                return;
+            }
+
+            // Deduct XP cost
+            totalXp -= POWERUP_COSTS.skip;
+            updateXpDisplay(true);
+
+            const question = questions[currentQuestionIndex];
+
+            // Notify server
+            socket.emit('player:powerup', {
+                playerId: playerData.playerId,
+                sessionId: playerData.sessionId,
+                questionId: question?.id,
+                powerupType: 'skip',
+                xpCost: POWERUP_COSTS.skip
+            });
+
+            // Mark as used (though we're moving to next question)
+            powerupsUsedThisQuestion.skip = true;
+            const btn = document.getElementById('btnSkip');
+            btn.disabled = true;
+            btn.classList.add('used');
+
+            showToast('⏭️ Question skipped!', 'info');
+            soundManager.playClick();
+
+            // Mark as answered (skip) and move to next
+            answered = true;
+            pauseTimer();
+
+            // Record skip as wrong answer (no XP earned, but not penalized further)
+            socket.emit('player:answer', {
+                playerId: playerData.playerId,
+                sessionId: playerData.sessionId,
+                questionId: question?.id,
+                answer: '__SKIPPED__',
+                timeTaken: Math.round((Date.now() - questionStartTime) / 1000)
+            }, (response) => {
+                // Move to next question regardless of response
+                setTimeout(() => nextQuestion(), 500);
+            });
+        }
+
+        // =============================================
         // ANSWER SUBMISSION
         // =============================================
         function submitAnswer() {
@@ -3076,6 +3395,12 @@
 
             timerInterval = setInterval(() => {
                 if (isPaused) return;
+
+                // Skip countdown if timer is frozen (power-up active)
+                if (isTimerFrozen) {
+                    timerText.textContent = `❄️ ${timeRemaining}s`;
+                    return;
+                }
 
                 timeRemaining--;
                 timerText.textContent = `${timeRemaining}s`;
@@ -3537,6 +3862,8 @@
                 answered,
                 selectedAnswer,
                 gameInitialized,
+                powerupsUsedThisQuestion,
+                hintUsed,
                 lastSaved: Date.now()
             };
             sessionStorage.setItem('gameState', JSON.stringify(gameState));
@@ -3570,7 +3897,8 @@
             const colors = {
                 success: 'bg-green-600 border-green-400',
                 error: 'bg-red-600 border-red-400',
-                info: 'bg-blue-600 border-blue-400'
+                info: 'bg-blue-600 border-blue-400',
+                warning: 'bg-yellow-600 border-yellow-400'
             };
 
             toast.className = `fixed bottom-6 right-6 px-6 py-3 rounded-lg shadow-lg text-lg z-50 border-2 ${colors[type]} slide-in`;

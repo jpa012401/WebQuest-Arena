@@ -522,3 +522,77 @@ Step 4b: Hint system with auto-generation
 
 ### Next Step:
 Step 4c: Power-ups (Time Freeze, 50/50, Skip)
+
+---
+
+## 2026-01-22 - Step 4c: Power-ups System Complete
+
+### Completed Tasks:
+
+1. **Frontend Power-up UI** (`public/player/game.html`)
+   - Added CSS styles for power-up buttons with gradient backgrounds and hover effects
+   - Added power-up container in question card with three power-up buttons
+   - Added timer frozen animation style
+   - Added eliminated option style for 50/50 power-up
+
+2. **Power-up State Management** (`public/player/game.html`)
+   - Added POWERUP_COSTS constant: timeFreeze (15 XP), fiftyFifty (20 XP), skip (10 XP)
+   - Added TIME_FREEZE_DURATION constant (10 seconds)
+   - Added powerupsUsedThisQuestion state to track per-question usage
+   - Added isTimerFrozen state for timer freeze feature
+   - Added initializePowerups() function to reset state each question
+
+3. **Time Freeze Power-up** (`public/player/game.html`)
+   - Costs 15 XP to use
+   - Freezes the countdown timer for 10 seconds
+   - Timer shows snowflake icon while frozen
+   - Visual pulse animation on timer bar during freeze
+   - Auto-resumes after duration expires
+   - Only available when timer is enabled
+
+4. **50/50 Power-up** (`public/player/game.html`)
+   - Costs 20 XP to use
+   - Removes 2 wrong options from MCQ, outputpredict, and visualmatch questions
+   - Eliminated options are greyed out, strikethrough, and non-clickable
+   - Only available for supported question types
+
+5. **Skip Power-up** (`public/player/game.html`)
+   - Costs 10 XP to use
+   - Skips current question without answering
+   - Records answer as "__SKIPPED__" (treated as wrong)
+   - Moves to next question automatically
+   - Always available if player has enough XP
+
+6. **Backend Support** (`server/sockets/gameSocket.js`)
+   - Added `player:powerup` socket event handler
+   - Server-side XP deduction verification
+   - Validates power-up type (timeFreeze, fiftyFifty, skip)
+   - Broadcasts leaderboard update after XP deduction
+   - Logs power-up usage for analytics
+
+### UI/UX Features:
+- Color-coded power-up buttons:
+  - Time Freeze: Cyan gradient (❄️ FREEZE)
+  - 50/50: Orange gradient (½ 50/50)
+  - Skip: Purple gradient (⏭️ SKIP)
+- XP cost displayed on each button
+- Buttons disabled when player lacks XP or already used
+- Used buttons turn grey with 'used' state
+- Toast notifications on power-up activation
+- Sound effects on power-up use
+
+### Technical Details:
+- Power-ups are per-question (reset on each new question)
+- Timer freeze uses isTimerFrozen flag checked in timer interval
+- 50/50 randomly selects 2 wrong options to eliminate
+- Skip submits "__SKIPPED__" as answer to backend
+- State saved/restored for reconnection support
+- XP deducted both client-side (immediate feedback) and server-side (authoritative)
+
+### Verification:
+- `gameSocket.js` passes Node.js syntax check
+- `game.html` JavaScript passes syntax check
+- `questions.json` is valid JSON (84 questions)
+
+### Next Step:
+Step 4d: New achievement badges
