@@ -47,7 +47,7 @@ function initializeDatabase() {
     CREATE TABLE IF NOT EXISTS questions (
       id INTEGER PRIMARY KEY AUTOINCREMENT,
       realm INTEGER NOT NULL CHECK(realm BETWEEN 1 AND 7),
-      type TEXT NOT NULL CHECK(type IN ('mcq', 'truefalse', 'code', 'dragdrop', 'spoterror')),
+      type TEXT NOT NULL CHECK(type IN ('mcq', 'truefalse', 'code', 'dragdrop', 'spoterror', 'outputpredict', 'matching', 'multiblanks', 'visualmatch')),
       difficulty INTEGER DEFAULT 1 CHECK(difficulty BETWEEN 1 AND 3),
       question TEXT NOT NULL,
       options TEXT,
@@ -57,7 +57,13 @@ function initializeDatabase() {
       xp_value INTEGER DEFAULT 10,
       time_limit INTEGER DEFAULT 30,
       is_preset BOOLEAN DEFAULT 1,
-      created_at DATETIME DEFAULT CURRENT_TIMESTAMP
+      created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+      left_items TEXT,
+      right_items TEXT,
+      partial_credit BOOLEAN DEFAULT 0,
+      hint TEXT,
+      hint_penalty INTEGER DEFAULT 25,
+      multi_select BOOLEAN DEFAULT 0
     )
   `);
 
