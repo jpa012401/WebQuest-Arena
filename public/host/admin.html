@@ -235,6 +235,10 @@
                             <option value="code">Code Completion</option>
                             <option value="dragdrop">Drag & Drop</option>
                             <option value="spoterror">Spot the Error</option>
+                            <option value="matching">Matching Pairs</option>
+                            <option value="outputpredict">Output Prediction</option>
+                            <option value="multiblanks">Multiple Blanks</option>
+                            <option value="visualmatch">Visual Match</option>
                         </select>
                     </div>
                 </div>
@@ -273,9 +277,25 @@
                 </div>
 
                 <div id="optionsSection">
-                    <label class="block text-gray-400 text-sm mb-1">Options (for MCQ/dragdrop, one per line) *</label>
+                    <label class="block text-gray-400 text-sm mb-1">Options (for MCQ/dragdrop/outputpredict/visualmatch, one per line) *</label>
                     <textarea id="inputOptions" class="retro-input w-full text-gray-100 px-3 py-2 rounded h-24"
                               placeholder="Option A&#10;Option B&#10;Option C&#10;Option D"></textarea>
+                </div>
+
+                <div id="matchingSection" class="hidden">
+                    <div class="grid grid-cols-2 gap-4">
+                        <div>
+                            <label class="block text-gray-400 text-sm mb-1">Left Items (one per line) *</label>
+                            <textarea id="inputLeftItems" class="retro-input w-full text-gray-100 px-3 py-2 rounded h-24"
+                                      placeholder="Item 1&#10;Item 2&#10;Item 3&#10;Item 4"></textarea>
+                        </div>
+                        <div>
+                            <label class="block text-gray-400 text-sm mb-1">Right Items (one per line) *</label>
+                            <textarea id="inputRightItems" class="retro-input w-full text-gray-100 px-3 py-2 rounded h-24"
+                                      placeholder="Match 1&#10;Match 2&#10;Match 3&#10;Match 4"></textarea>
+                        </div>
+                    </div>
+                    <p class="text-gray-500 text-xs mt-1">Items on the same line number are matched. Left item 1 matches Right item 1, etc.</p>
                 </div>
 
                 <div>
@@ -613,12 +633,16 @@
                 document.getElementById('inputQuestion').value = question.question;
                 document.getElementById('inputCodeSnippet').value = question.code_snippet || '';
                 document.getElementById('inputOptions').value = question.options ? question.options.join('\n') : '';
+                document.getElementById('inputLeftItems').value = question.left_items ? question.left_items.join('\n') : '';
+                document.getElementById('inputRightItems').value = question.right_items ? question.right_items.join('\n') : '';
                 document.getElementById('inputCorrectAnswer').value = question.correct_answer;
                 document.getElementById('inputExplanation').value = question.explanation || '';
             } else {
                 questionForm.reset();
                 document.getElementById('inputXP').value = 10;
                 document.getElementById('inputTimeLimit').value = 30;
+                document.getElementById('inputLeftItems').value = '';
+                document.getElementById('inputRightItems').value = '';
             }
 
             updateFormFields();
@@ -634,9 +658,10 @@
             const type = document.getElementById('inputType').value;
             const optionsSection = document.getElementById('optionsSection');
             const codeSection = document.getElementById('codeSnippetSection');
+            const matchingSection = document.getElementById('matchingSection');
 
-            // Show/hide options for MCQ and dragdrop
-            if (['mcq', 'dragdrop'].includes(type)) {
+            // Show/hide options for MCQ, dragdrop, outputpredict, visualmatch
+            if (['mcq', 'dragdrop', 'outputpredict', 'visualmatch'].includes(type)) {
                 optionsSection.classList.remove('hidden');
                 document.getElementById('inputOptions').required = true;
             } else {
@@ -644,11 +669,22 @@
                 document.getElementById('inputOptions').required = false;
             }
 
-            // Show/hide code snippet for code and spoterror
-            if (['code', 'spoterror'].includes(type)) {
+            // Show/hide code snippet for code, spoterror, multiblanks, outputpredict, visualmatch
+            if (['code', 'spoterror', 'multiblanks', 'outputpredict', 'visualmatch'].includes(type)) {
                 codeSection.classList.remove('hidden');
             } else {
                 codeSection.classList.add('hidden');
+            }
+
+            // Show/hide matching section for matching type
+            if (type === 'matching') {
+                matchingSection.classList.remove('hidden');
+                document.getElementById('inputLeftItems').required = true;
+                document.getElementById('inputRightItems').required = true;
+            } else {
+                matchingSection.classList.add('hidden');
+                document.getElementById('inputLeftItems').required = false;
+                document.getElementById('inputRightItems').required = false;
             }
         }
 
@@ -658,6 +694,8 @@
             const id = document.getElementById('questionId').value;
             const type = document.getElementById('inputType').value;
             const optionsText = document.getElementById('inputOptions').value.trim();
+            const leftItemsText = document.getElementById('inputLeftItems').value.trim();
+            const rightItemsText = document.getElementById('inputRightItems').value.trim();
 
             const questionData = {
                 realm: parseInt(document.getElementById('inputRealm').value),
@@ -669,7 +707,9 @@
                 correct_answer: document.getElementById('inputCorrectAnswer').value.trim(),
                 explanation: document.getElementById('inputExplanation').value.trim() || null,
                 code_snippet: document.getElementById('inputCodeSnippet').value.trim() || null,
-                options: optionsText ? optionsText.split('\n').filter(o => o.trim()) : null
+                options: optionsText ? optionsText.split('\n').filter(o => o.trim()) : null,
+                left_items: leftItemsText ? leftItemsText.split('\n').filter(o => o.trim()) : null,
+                right_items: rightItemsText ? rightItemsText.split('\n').filter(o => o.trim()) : null
             };
 
             try {

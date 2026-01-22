@@ -186,7 +186,9 @@ router.post('/', (req, res) => {
       explanation,
       code_snippet,
       xp_value,
-      time_limit
+      time_limit,
+      left_items,
+      right_items
     } = req.body;
 
     // Comprehensive validation using validator module
@@ -212,7 +214,9 @@ router.post('/', (req, res) => {
       code_snippet,
       xp_value: xp_value || 10,
       time_limit: time_limit || 30,
-      is_preset: false
+      is_preset: false,
+      left_items,
+      right_items
     });
 
     const response = {
@@ -259,7 +263,9 @@ router.put('/:id', (req, res) => {
       explanation,
       code_snippet,
       xp_value,
-      time_limit
+      time_limit,
+      left_items,
+      right_items
     } = req.body;
 
     // For updates, merge with existing question to validate the final state
@@ -274,7 +280,9 @@ router.put('/:id', (req, res) => {
       ...(explanation !== undefined && { explanation }),
       ...(code_snippet !== undefined && { code_snippet }),
       ...(xp_value !== undefined && { xp_value }),
-      ...(time_limit !== undefined && { time_limit })
+      ...(time_limit !== undefined && { time_limit }),
+      ...(left_items !== undefined && { left_items }),
+      ...(right_items !== undefined && { right_items })
     };
 
     // Validate the merged question (full validation since we have complete data)
@@ -298,7 +306,9 @@ router.put('/:id', (req, res) => {
       explanation,
       code_snippet,
       xp_value,
-      time_limit
+      time_limit,
+      left_items,
+      right_items
     });
 
     const response = {

@@ -1499,15 +1499,17 @@
             if (answer.code_snippet) {
                 codeContainer.classList.remove('hidden');
                 if (answer.type === 'spoterror') {
-                    // Highlight error line
+                    // Highlight error lines (supports multiple)
                     const lines = answer.code_snippet.split('\n');
-                    const errorLine = parseInt(answer.correct_answer);
-                    const givenLine = parseInt(answer.given_answer);
+                    const errorLines = String(answer.correct_answer || '').split(',').map(l => parseInt(l.trim())).filter(n => !isNaN(n));
+                    const givenLines = String(answer.given_answer || '').split(',').map(l => parseInt(l.trim())).filter(n => !isNaN(n));
                     codeSnippet.innerHTML = lines.map((line, i) => {
                         const lineNum = i + 1;
                         let lineClass = '';
-                        if (lineNum === errorLine) lineClass = 'correct-line';
-                        else if (lineNum === givenLine && givenLine !== errorLine) lineClass = 'error-line';
+                        const isErrorLine = errorLines.includes(lineNum);
+                        const isGivenLine = givenLines.includes(lineNum);
+                        if (isErrorLine) lineClass = 'correct-line';
+                        else if (isGivenLine && !isErrorLine) lineClass = 'error-line';
                         return `<div class="code-line ${lineClass}"><span class="code-line-num">${lineNum}</span><span class="code-line-content">${escapeHtml(line)}</span></div>`;
                     }).join('');
                 } else {
@@ -1694,19 +1696,27 @@
         }
 
         function renderSpotErrorReview(answer) {
-            const givenLine = parseInt(answer.given_answer);
-            const correctLine = parseInt(answer.correct_answer);
+            // Handle multi-select spot error (multiple lines can have errors)
+            const givenLines = String(answer.given_answer || '').split(',').map(l => l.trim()).filter(l => l);
+            const correctLines = String(answer.correct_answer || '').split(',').map(l => l.trim()).filter(l => l);
+            const isMultiError = correctLines.length > 1;
+
+            const givenDisplay = givenLines.length > 1 ? givenLines.join(', ') : (givenLines[0] || 'None');
+            const correctDisplay = correctLines.join(', ');
+
+            const youSelectedLabel = givenLines.length > 1 ? 'You selected lines:' : 'You selected line:';
+            const errorWasLabel = isMultiError ? 'Errors were on lines:' : 'Error was on line:';
 
             return `
                 <div class="space-y-4">
                     <div class="${answer.is_correct ? 'answer-correct' : 'answer-wrong'} rounded-lg p-4">
-                        <div class="text-sm text-gray-400 mb-1">You selected line:</div>
-                        <div class="text-2xl font-bold">${givenLine}</div>
+                        <div class="text-sm text-gray-400 mb-1">${youSelectedLabel}</div>
+                        <div class="text-2xl font-bold">${escapeHtml(givenDisplay)}</div>
                     </div>
                     ${!answer.is_correct ? `
                         <div class="answer-correct rounded-lg p-4">
-                            <div class="text-sm text-gray-400 mb-1">Error was on line:</div>
-                            <div class="text-2xl font-bold">${correctLine}</div>
+                            <div class="text-sm text-gray-400 mb-1">${errorWasLabel}</div>
+                            <div class="text-2xl font-bold">${escapeHtml(correctDisplay)}</div>
                         </div>
                     ` : ''}
                 </div>
@@ -2340,13 +2350,17 @@
             } else if (answer.type === 'spoterror' && answer.code_snippet) {
                 codeExampleSection.classList.remove('hidden');
                 const lines = answer.code_snippet.split('\n');
-                const errorLine = parseInt(answer.correct_answer);
+                const errorLines = String(answer.correct_answer).split(',').map(l => parseInt(l.trim())).filter(n => !isNaN(n));
                 // Show corrected code suggestion
                 const correctedHint = getCorrectedCodeHint(answer);
                 if (correctedHint) {
-                    codeExample.innerHTML = `<span class="text-green-400">// Corrected version:</span>\n${escapeHtml(correctedHint)}`;
+                    codeExample.innerHTML = `<span class="text-green-400">// Corrected version:</span><br>${escapeHtml(correctedHint)}`;
                 } else {
-                    codeExample.innerHTML = `<span class="text-yellow-400">// Error on line ${errorLine}:</span>\n${escapeHtml(lines[errorLine - 1] || '')}`;
+                    // Show all error lines on separate lines
+                    const errorDisplay = errorLines.map(lineNum =>
+                        `<div class="mb-2"><span class="text-yellow-400">// Error on line ${lineNum}:</span><br><code class="text-red-300 ml-4">${escapeHtml(lines[lineNum - 1] || '')}</code></div>`
+                    ).join('');
+                    codeExample.innerHTML = errorDisplay;
                 }
             } else {
                 codeExampleSection.classList.add('hidden');
@@ -2481,6 +2495,10 @@
             }
 
             if (answer.type === 'spoterror') {
+                const errorLines = String(correctAnswer).split(',').map(l => l.trim()).filter(l => l);
+                if (errorLines.length > 1) {
+                    return `When spotting errors, carefully read each line looking for syntax issues, missing attributes, or incorrect values. The errors were on lines ${errorLines.join(', ')}.`;
+                }
                 return `When spotting errors, carefully read each line looking for syntax issues, missing attributes, or incorrect values. The error was on line ${correctAnswer}.`;
             }
 

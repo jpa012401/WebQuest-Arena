@@ -188,7 +188,9 @@ const questions = {
     const stmt = db.prepare('SELECT * FROM questions ORDER BY realm, id');
     return stmt.all().map(q => ({
       ...q,
-      options: safeJsonParse(q.options, null)
+      options: safeJsonParse(q.options, null),
+      left_items: safeJsonParse(q.left_items, null),
+      right_items: safeJsonParse(q.right_items, null)
     }));
   },
 
@@ -196,12 +198,10 @@ const questions = {
     const db = getDb();
     const stmt = db.prepare('SELECT * FROM questions WHERE id = ?');
     const q = stmt.get(id);
-    if (q && q.options) {
-      try {
-        q.options = JSON.parse(q.options);
-      } catch (e) {
-        q.options = null;
-      }
+    if (q) {
+      q.options = safeJsonParse(q.options, null);
+      q.left_items = safeJsonParse(q.left_items, null);
+      q.right_items = safeJsonParse(q.right_items, null);
     }
     return q;
   },
@@ -211,7 +211,9 @@ const questions = {
     const stmt = db.prepare('SELECT * FROM questions WHERE realm = ? ORDER BY difficulty, id');
     return stmt.all(realm).map(q => ({
       ...q,
-      options: safeJsonParse(q.options, null)
+      options: safeJsonParse(q.options, null),
+      left_items: safeJsonParse(q.left_items, null),
+      right_items: safeJsonParse(q.right_items, null)
     }));
   },
 
@@ -220,20 +222,23 @@ const questions = {
     const {
       realm, type, difficulty = 1, question, options,
       correct_answer, explanation, code_snippet,
-      xp_value = 10, time_limit = 30, is_preset = false
+      xp_value = 10, time_limit = 30, is_preset = false,
+      left_items, right_items
     } = questionData;
 
     const stmt = db.prepare(`
       INSERT INTO questions
-      (realm, type, difficulty, question, options, correct_answer, explanation, code_snippet, xp_value, time_limit, is_preset)
-      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+      (realm, type, difficulty, question, options, correct_answer, explanation, code_snippet, xp_value, time_limit, is_preset, left_items, right_items)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
     `);
 
     const result = stmt.run(
       realm, type, difficulty, question,
       options ? JSON.stringify(options) : null,
       correct_answer, explanation, code_snippet,
-      xp_value, time_limit, is_preset ? 1 : 0
+      xp_value, time_limit, is_preset ? 1 : 0,
+      left_items ? JSON.stringify(left_items) : null,
+      right_items ? JSON.stringify(right_items) : null
     );
 
     return questions.getById(result.lastInsertRowid);
@@ -243,13 +248,16 @@ const questions = {
     const db = getDb();
     const allowedFields = [
       'realm', 'type', 'difficulty', 'question', 'options',
-      'correct_answer', 'explanation', 'code_snippet', 'xp_value', 'time_limit'
+      'correct_answer', 'explanation', 'code_snippet', 'xp_value', 'time_limit',
+      'left_items', 'right_items'
     ];
+
+    const jsonFields = ['options', 'left_items', 'right_items'];
 
     const updates = {};
     for (const field of allowedFields) {
       if (questionData[field] !== undefined) {
-        updates[field] = field === 'options'
+        updates[field] = jsonFields.includes(field)
           ? JSON.stringify(questionData[field])
           : questionData[field];
       }
@@ -290,7 +298,9 @@ const questions = {
     `);
     return stmt.all(...enabledRealms).map(q => ({
       ...q,
-      options: safeJsonParse(q.options, null)
+      options: safeJsonParse(q.options, null),
+      left_items: safeJsonParse(q.left_items, null),
+      right_items: safeJsonParse(q.right_items, null)
     }));
   }
 };
