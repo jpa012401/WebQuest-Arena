@@ -451,3 +451,74 @@ Step 4: Gamification - Combo system with streak multipliers
 
 ### Next Step:
 Step 4b: Hint system with auto-generation
+
+---
+
+## 2026-01-22 - Step 4b: Hint System with Auto-Generation Complete
+
+### Completed Tasks:
+
+1. **Backend Hint Handler** (`server/sockets/gameSocket.js`)
+   - Added `playerHintUsage` Map to track hint usage per player per question
+   - Added `player:hint` socket event handler to record hint usage
+   - Modified XP calculation to apply hint penalty (reduces XP by configured percentage)
+   - Hint penalty is applied after speed bonus and streak multiplier
+   - Returns `hintPenalty` in answer response for client display
+   - Added cleanup in shutdown function
+
+2. **Frontend Hint UI** (`public/player/game.html`)
+   - Added CSS styles for hint button (.hint-btn) with purple gradient theme
+   - Added hint display area with reveal animation
+   - Added hint button to question card (left side of submit button)
+   - Shows penalty warning (e.g., "-25% XP") on button
+
+3. **Frontend State Management** (`public/player/game.html`)
+   - Added `hintUsed` and `currentHintPenalty` state variables
+   - Added `initializeHint()` function to reset state for each question
+   - Added `canAutoGenerateHint()` to check if auto-generation is supported
+   - Added `generateAutoHint()` function with type-specific hint generation
+   - Added `useHint()` function to handle hint button click
+
+4. **Auto-Generated Hints by Question Type**
+   - MCQ/OutputPredict/VisualMatch: First letter hint (e.g., "The answer starts with 'N'")
+   - TrueFalse: Reasoning prompt about definitions/rules
+   - Code: Answer length or operator type hint
+   - SpotError: Number of errors to find and common issue types
+   - Matching: Reveals one correct pair randomly
+   - MultiBlanks: First blank's first letter and length
+   - DragDrop: First letter of first item in correct order
+
+5. **XP Breakdown Display**
+   - Updated `showXpBreakdown()` to show hint penalty in purple
+   - Shows "-25%" or custom penalty percentage when hint was used
+   - Also added partial credit percentage display
+
+6. **Sample Questions with Hints** (`server/data/questions.json`)
+   - Added explicit hints to 2 questions:
+     - Realm 1 MCQ: Navigation tag hint (25% penalty)
+     - Realm 1 Code: Target attribute hint (20% penalty)
+
+### UI/UX Features:
+- Hint button visible only when hint is available (explicit or auto-generatable)
+- Purple-themed button with gradient background
+- Penalty warning displayed on button (e.g., "-25% XP")
+- Hint display with lightbulb icon and reveal animation
+- Button disabled and greyed after hint is used
+- Toast notification confirms hint usage and penalty
+- XP breakdown shows hint penalty in purple color
+
+### Technical Details:
+- Hint penalty default: 25% (configurable per question via `hint_penalty` field)
+- Hint usage tracked server-side to prevent client manipulation
+- Penalty applied as: `xpEarned = Math.floor(xpEarned * (1 - hintPenalty/100))`
+- Auto-generation covers all 9 question types
+- Hint key format: `${playerId}_${questionId}` for tracking
+
+### Verification:
+- `gameSocket.js` passes Node.js syntax check
+- `questions.json` is valid JSON (84 questions)
+- All 84 questions pass validation through questionValidator.js
+- 2 questions have explicit hints configured
+
+### Next Step:
+Step 4c: Power-ups (Time Freeze, 50/50, Skip)
