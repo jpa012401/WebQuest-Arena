@@ -5,7 +5,13 @@ type Props = { label: string; children: ReactNode };
 /** Covers the page and takes the focus, so keys don't reach what is behind it. */
 export function Overlay({ label, children }: Props) {
   const box = useRef<HTMLDivElement>(null);
-  useEffect(() => box.current?.focus(), []);
+  useEffect(() => {
+    const before = document.activeElement;
+    box.current?.focus();
+    return () => {
+      if (before instanceof HTMLElement) before.focus();
+    };
+  }, []);
   return (
     <div ref={box} role="dialog" aria-modal="true" aria-label={label} tabIndex={-1} className="overlay p-4 outline-none">
       <div className="text-center">{children}</div>

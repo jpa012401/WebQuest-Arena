@@ -949,10 +949,7 @@ inset 0 2px 0 rgba(255, 255, 255, 0.2),
   filter: grayscale(0.5);
 }
 .powerup-btn .powerup-cost {
-  font-size: 0.6rem;
-  position: absolute;
-  bottom: 2px;
-  right: 2px;
+  font-size: 0.7rem;
   background: rgba(0,0,0,0.6);
   padding: 1px 3px;
   border-radius: 3px;
@@ -1034,9 +1031,10 @@ input:focus, textarea:focus {
   font-family: var(--retro-font);
 }
 .skip-link {
-  position: absolute;
-  top: -40px;
+  position: fixed;
+  top: 0;
   left: 0;
+  transform: translateY(-110%);
   background: #1e293b;
   color: #facc15;
   padding: 8px 16px;
@@ -1045,7 +1043,7 @@ input:focus, textarea:focus {
   border: 2px solid #facc15;
 }
 .skip-link:focus {
-  top: 0;
+  transform: none;
 }
 /* join */
 .retro-input {

@@ -38,6 +38,8 @@ export const QUESTION_TYPE_LABELS: Readonly<Record<QuestionType, string>> = {
   visualmatch: 'Visual Match',
 };
 
+/** The types with wrong options to remove. */
+export const FIFTY_FIFTY_TYPES: readonly QuestionType[] = ['mcq', 'outputpredict', 'visualmatch'];
 export const POWERUP_COSTS: Readonly<Record<PowerupType, number>> = { timeFreeze: 15, fiftyFifty: 20, skip: 10 };
 export const TIME_FREEZE_MS = 10_000;
 
