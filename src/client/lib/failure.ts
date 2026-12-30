@@ -13,6 +13,9 @@ export class Failure extends Error {
   }
 }
 
+/** Fires on `window` when the server no longer accepts this browser as the host. */
+export const HOST_SIGNED_OUT = 'host-signed-out';
+
 export const offline = () => new Failure('OFFLINE', 'Connection error. Please try again.');
 
 export const messageOf = (error: unknown): string =>

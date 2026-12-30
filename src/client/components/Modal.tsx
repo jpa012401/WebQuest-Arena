@@ -43,7 +43,7 @@ export function Modal({ title, onClose, children, className = 'max-w-lg' }: Prop
         aria-modal="true"
         aria-labelledby={titleId}
         tabIndex={-1}
-        className={`retro-card max-h-full w-full overflow-y-auto rounded-lg p-6 outline-none ${className}`}
+        className={`retro-card max-h-full w-full overflow-y-auto rounded-lg p-6 text-left outline-none ${className}`}
       >
         <div className="mb-4 flex items-start justify-between gap-4">
           <h2 id={titleId} className="pixel-text text-lg text-green-400">
