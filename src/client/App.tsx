@@ -9,6 +9,7 @@ import { JoinPage } from './pages/JoinPage.tsx';
 import { LobbyPage } from './pages/LobbyPage.tsx';
 import { PlayPage } from './pages/PlayPage.tsx';
 import { PlayerLayout } from './pages/PlayerLayout.tsx';
+import { ReviewPage } from './pages/ReviewPage.tsx';
 
 function useSoundUnlock() {
   useEffect(() => {
@@ -43,6 +44,7 @@ export function App() {
             <Route path="/lobby" element={<LobbyPage />} />
             <Route path="/play" element={<PlayPage />} />
           </Route>
+          <Route path="/review" element={<ReviewPage />} />
           <Route path="*" element={<NotFound />} />
         </Routes>
       </BrowserRouter>
