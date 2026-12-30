@@ -8,5 +8,7 @@ function cell(value: unknown): string {
   return `"${(FORMULA_START.test(text) ? `'${text}` : text).replaceAll('"', '""')}"`;
 }
 
+/** The first character tells Excel that the file is UTF-8. Without it, "Niña" is garbled. */
 export const toCsv = (headers: string[], rows: unknown[][]): string =>
+  '\uFEFF' +
   [headers, ...rows].map((row) => row.map(cell).join(',')).join('\r\n');
