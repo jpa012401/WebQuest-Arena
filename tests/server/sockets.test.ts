@@ -169,7 +169,7 @@ test('a kicked student is told, and their token stops working', async () => {
   await host.ask('host:kick', { code, playerId });
   await vi.waitFor(() => expect(ann.isClosed()).toBe(true));
   expect(ann.names().at(-1)).toBe('player:removed');
-  expect(bob.last('room:players')).toMatchObject({ players: [{ nickname: 'Bob' }] });
+  await vi.waitFor(() => expect(bob.last('room:players')).toMatchObject({ players: [{ nickname: 'Bob' }] }));
   await expect(s.connect({ token })).rejects.toMatchObject({ data: { code: 'INVALID_TOKEN' } });
 });
 
@@ -189,7 +189,7 @@ test('a late connection gets the current players, leaderboard and race', async (
   s.game.changeStatus(code, 'start');
   const late = await s.connect({ token: (await s.join(code, 'Late')).token });
   await vi.waitFor(() => expect(late.names()).toEqual(expect.arrayContaining(['room:players', 'leaderboard', 'race'])));
-  expect(late.last('race')).toMatchObject({ entries: [{ nickname: 'Ann' }, { nickname: 'Late' }] });
+  await vi.waitFor(() => expect(late.last('race')).toMatchObject({ entries: [{ nickname: 'Ann' }, { nickname: 'Late' }] }));
   expect((await late.ask('play:state')).phase).toBe('ready');
 });
 
@@ -203,7 +203,7 @@ test('starting over as a new player tells the tab of the old one', async () => {
   await s.join(other, 'Ann 2', { replaceToken: token });
   await vi.waitFor(() => expect(old.isClosed()).toBe(true));
   expect(old.names().at(-1)).toBe('player:replaced');
-  expect(bob.last('room:players')).toMatchObject({ players: [{ nickname: 'Bob' }] });
+  await vi.waitFor(() => expect(bob.last('room:players')).toMatchObject({ players: [{ nickname: 'Bob' }] }));
 });
 
 test('deleting sessions sends their students away', async () => {

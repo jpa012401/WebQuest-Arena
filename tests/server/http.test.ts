@@ -83,6 +83,8 @@ test('the PIN has six digits, survives a restart, and can be set by the maintain
   const again = createHostAuth(openDb(path), { now: Date.now });
   expect(again.pin).toBe(first.pin);
   expect(again.isHost(first.cookieValue)).toBe(true);
+  // `HOST_PIN= npm start` must not open the host pages to an empty PIN.
+  expect(createHostAuth(openDb(path), { pin: '', now: Date.now }).pin).toBe(first.pin);
   const changed = createHostAuth(openDb(path), { pin: 'my-pin', now: Date.now });
   expect(changed.pin).toBe('my-pin');
   expect(changed.isHost(first.cookieValue)).toBe(false);

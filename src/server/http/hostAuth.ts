@@ -23,7 +23,7 @@ export function createHostAuth(db: Database, opts: { pin?: string; now: () => nu
     return value;
   };
 
-  const pin = opts.pin ?? saved('host_pin', () => String(randomInt(1_000_000)).padStart(6, '0'));
+  const pin = opts.pin || saved('host_pin', () => String(randomInt(1_000_000)).padStart(6, '0'));
   // Depends on the PIN, so changing the PIN logs every host out.
   const secret = saved('host_secret', () => randomBytes(32).toString('hex'));
   const cookieValue = `${COOKIE}=${createHmac('sha256', secret).update(pin).digest('hex')}`;
