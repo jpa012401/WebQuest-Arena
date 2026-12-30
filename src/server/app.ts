@@ -6,6 +6,7 @@ import type { ErrorCode } from '../shared/contracts/game.ts';
 import { GameError } from './game/errors.ts';
 import type { GameService } from './game/GameService.ts';
 import type { HostAuth } from './http/hostAuth.ts';
+import { analyticsRoutes } from './http/analyticsRoutes.ts';
 import { hostRoutes } from './http/hostRoutes.ts';
 import { playerRoutes } from './http/playerRoutes.ts';
 import { questionRoutes } from './http/questionRoutes.ts';
@@ -58,6 +59,7 @@ export function createApp(deps: AppDeps): express.Express {
   app.use('/api/questions', questionRoutes(deps));
   app.use('/api', express.json());
   app.use('/api/host', hostRoutes(deps));
+  app.use('/api/analytics', analyticsRoutes(deps));
   app.use('/api', playerRoutes(deps));
   app.use('/api', () => {
     throw new GameError('NOT_FOUND', 'There is nothing at this address.');

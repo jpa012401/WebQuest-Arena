@@ -1,5 +1,7 @@
 import { z } from 'zod';
-import type { ErrorCode } from './game.ts';
+import type { Badge } from '../rules/badges.ts';
+import type { QuestionType, RealmId } from '../rules/constants.ts';
+import type { ErrorCode, HostPlayer, LeaderboardEntry, Session } from './game.ts';
 import { MAX_IMPORT, type Question } from './question.ts';
 
 export type ApiError = { error: { code: ErrorCode; message: string } };
@@ -28,3 +30,43 @@ export const importSchema = z.object({
 export type InvalidQuestion = { index: number; errors: string[] };
 export type ImportResult = { imported: number; skipped: number; invalid: InvalidQuestion[] };
 export type ImportRefused = ApiError & { invalid: InvalidQuestion[] };
+
+export type AnswerStats = { totalAnswers: number; correctAnswers: number; accuracyPct: number; avgTimeMs: number };
+export type SessionStats = AnswerStats & {
+  totalPlayers: number;
+  finishedPlayers: number;
+  avgXp: number;
+  maxXp: number;
+  minXp: number;
+};
+export type RealmStats = AnswerStats & { realm: RealmId };
+export type SessionOverview = {
+  session: Session;
+  stats: SessionStats;
+  realms: RealmStats[];
+  topPlayers: LeaderboardEntry[];
+};
+export type QuestionStats = {
+  questionId: number;
+  realm: RealmId;
+  question: string;
+  type: QuestionType;
+  attempts: number;
+  correct: number;
+  accuracyPct: number;
+  avgTimeMs: number;
+};
+export type PlayerStats = Omit<HostPlayer, 'connected'> & {
+  rank: number;
+  accuracyPct: number;
+  avgTimeMs: number;
+  badges: Badge[];
+};
+export type CommonError = {
+  questionId: number;
+  realm: RealmId;
+  question: string;
+  correctAnswer: string;
+  given: string;
+  count: number;
+};
