@@ -697,13 +697,13 @@ inset 0 2px 0 rgba(255, 255, 255, 0.2),
 .multi-select-indicator {
   transition: all 0.2s ease;
 }
-#spotErrorLines .answer-option.selected .multi-select-indicator {
+.answer-option.selected .multi-select-indicator {
   background-color: #facc15;
   border-color: #facc15;
   color: #1e293b;
   font-weight: bold;
 }
-#spotErrorLines .answer-option.missed-error {
+.answer-option.missed-error {
   border-color: #f59e0b;
   background: rgba(245, 158, 11, 0.1);
 }
@@ -2254,4 +2254,13 @@ textarea {
 .has-focus-ring:focus-within {
   outline: 3px solid #facc15;
   outline-offset: 2px;
+}
+
+.input-correct {
+  border-color: #22c55e;
+  background-color: rgba(34, 197, 94, 0.1);
+}
+.input-wrong {
+  border-color: #ef4444;
+  background-color: rgba(239, 68, 68, 0.1);
 }
