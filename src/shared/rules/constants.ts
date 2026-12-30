@@ -38,6 +38,13 @@ export const QUESTION_TYPE_LABELS: Readonly<Record<QuestionType, string>> = {
   visualmatch: 'Visual Match',
 };
 
+export const DIFFICULTIES = [
+  { level: 1, label: 'Easy', color: '#22c55e' },
+  { level: 2, label: 'Medium', color: '#facc15' },
+  { level: 3, label: 'Hard', color: '#ef4444' },
+  { level: 4, label: 'Expert', color: '#a855f7' },
+] as const;
+
 /** The types with wrong options to remove. */
 export const FIFTY_FIFTY_TYPES: readonly QuestionType[] = ['mcq', 'outputpredict', 'visualmatch'];
 export const POWERUP_COSTS: Readonly<Record<PowerupType, number>> = { timeFreeze: 15, fiftyFifty: 20, skip: 10 };
