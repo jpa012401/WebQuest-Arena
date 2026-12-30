@@ -1,8 +1,8 @@
 import { useState, type SubmitEvent, type ReactNode } from 'react';
 import { Link, useNavigate } from 'react-router';
 import type { JoinRequest } from '../../shared/contracts/api.ts';
-import { MAX_NICKNAME, type JoinResult, type PublicRoom } from '../../shared/contracts/game.ts';
-import { REALMS } from '../../shared/rules/constants.ts';
+import type { JoinResult, PublicRoom } from '../../shared/contracts/game.ts';
+import { MAX_NICKNAME, REALMS } from '../../shared/rules/constants.ts';
 import { Button } from '../components/Button.tsx';
 import { Confirm } from '../components/Confirm.tsx';
 import { api } from '../lib/api.ts';

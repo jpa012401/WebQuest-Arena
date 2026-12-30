@@ -1,19 +1,18 @@
 import type { Database } from 'better-sqlite3';
 import { randomBytes, randomUUID } from 'node:crypto';
-import {
-  MAX_NICKNAME,
-  type HostView,
-  type JoinResult,
-  type LeaderboardEntry,
-  type LobbyPlayer,
-  type NewSession,
-  type PlayerStatus,
-  type PublicRoom,
-  type RaceEntry,
-  type Session,
-  type SessionSummary,
+import type {
+  HostView,
+  JoinResult,
+  LeaderboardEntry,
+  LobbyPlayer,
+  NewSession,
+  PlayerStatus,
+  PublicRoom,
+  RaceEntry,
+  Session,
+  SessionSummary,
 } from '../../shared/contracts/game.ts';
-import type { RealmId } from '../../shared/rules/constants.ts';
+import { MAX_NICKNAME, type RealmId } from '../../shared/rules/constants.ts';
 import { nextStatus, type SessionAction } from '../../shared/rules/session.ts';
 import { pauseClock, restartClock, resumeClock } from '../../shared/rules/timing.ts';
 import { questionsRepo } from '../db/questionsRepo.ts';

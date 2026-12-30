@@ -1,19 +1,18 @@
 import type { Database } from 'better-sqlite3';
-import {
-  MAX_ANSWER,
-  type AnswerResult,
-  type HintReply,
-  type LobbyPlayer,
-  type PlayerStatus,
-  type PlayState,
-  type PowerupReply,
-  type Review,
-  type SessionSettings,
+import type {
+  AnswerResult,
+  HintReply,
+  LobbyPlayer,
+  PlayerStatus,
+  PlayState,
+  PowerupReply,
+  Review,
+  SessionSettings,
 } from '../../shared/contracts/game.ts';
 import type { NewQuestion, Question } from '../../shared/contracts/question.ts';
 import { BADGES, earnedBadges, type AttemptSummary, type Badge, type BadgeId, type Outcome } from '../../shared/rules/badges.ts';
 import { checkAnswer } from '../../shared/rules/checkAnswer.ts';
-import { POWERUP_COSTS, REALM_BONUS_XP, TIME_FREEZE_MS, type PowerupType, type RealmId } from '../../shared/rules/constants.ts';
+import { MAX_ANSWER, POWERUP_COSTS, REALM_BONUS_XP, TIME_FREEZE_MS, type PowerupType, type RealmId } from '../../shared/rules/constants.ts';
 import { hintFor } from '../../shared/rules/hints.ts';
 import { makeOrder, toPublicQuestion, wrongOptionsToRemove, type OptionOrder } from '../../shared/rules/publicQuestion.ts';
 import { scoreAnswer, type Score } from '../../shared/rules/scoring.ts';
