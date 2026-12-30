@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest';
-import bank from '../../../server/data/questions.json' with { type: 'json' };
+import bank from '../../server/db/questions.json' with { type: 'json' };
 import { validateQuestion, type Question } from '../contracts/question.ts';
 import { makeOrder, toPublicQuestion, wrongOptionsToRemove } from './publicQuestion.ts';
 

@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest';
-import bank from '../../../server/data/questions.json' with { type: 'json' };
+import bank from '../../server/db/questions.json' with { type: 'json' };
 import { validateQuestion } from './question.ts';
 
 const base = { realm: 1, difficulty: 1, question: 'A long enough question?', xp_value: 10, time_limit: 30 };

@@ -8,7 +8,7 @@ const layers = (...names) => ({
 });
 
 export default defineConfig(
-  { ignores: ['dist/', 'public/', 'server/', 'test/', 'test-results/', 'playwright-report/', '.scratch/'] },
+  { ignores: ['dist/', 'test-results/', 'playwright-report/', '.scratch/'] },
   {
     linterOptions: { reportUnusedDisableDirectives: 'error' },
     plugins: { '@eslint-community/eslint-comments': comments },
