@@ -193,7 +193,7 @@ test('the host view, leaderboard and race start empty-handed', () => {
   const who = { id, nickname: 'Ann', avatar: '🧙' };
   const race = { ...who, realm: 1, overall: 0, total: 2, status: 'playing' };
   expect(game.race(code)).toEqual([race]);
-  expect(game.leaderboard(code, 10)).toEqual([{ ...who, rank: 1, xp: 0 }]);
+  expect(game.leaderboard(code)).toEqual([{ ...who, rank: 1, xp: 0 }]);
   expect(game.hostView(code)).toMatchObject({
     session: { code, status: 'active' },
     players: [{ ...race, xp: 0, correct: 0, answered: 0, connected: false }],
