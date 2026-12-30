@@ -113,7 +113,7 @@ function Controls({ view, isBusy, onAction }: ControlProps) {
         {isEmpty && <p className="text-center text-sm text-yellow-400">Waiting for players to join...</p>}
         {session.status !== 'waiting' && (
           <Link
-            to={`/host/analytics?code=${session.code}`}
+            to={`/host/analytics?session=${session.code}`}
             className="retro-btn block w-full rounded border-purple-400 bg-purple-600 px-4 py-3 text-center text-lg text-white hover:bg-purple-500"
           >
             VIEW ANALYTICS
