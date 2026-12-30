@@ -29,6 +29,18 @@ export type AppDeps = {
   notify: Notifier;
 };
 
+// Loads nothing from outside, and runs no script that is inside a question. Safari 15 needs ws: spelled out.
+const POLICY = [
+  "default-src 'self'",
+  "style-src 'self' 'unsafe-inline'",
+  "img-src 'self' data:",
+  "font-src 'self' data:",
+  "connect-src 'self' ws:",
+  "object-src 'none'",
+  "base-uri 'none'",
+  "frame-ancestors 'none'",
+].join('; ');
+
 const STATUS: Partial<Record<ErrorCode, number>> = {
   INVALID_INPUT: 400,
   INVALID_TOKEN: 401,
@@ -56,6 +68,10 @@ const handleError: ErrorRequestHandler = (error: unknown, _req, res, _next) => {
 export function createApp(deps: AppDeps): express.Express {
   const app = express();
   app.disable('x-powered-by');
+  app.use((_req, res, next) => {
+    res.setHeader('Content-Security-Policy', POLICY);
+    next();
+  });
   app.use('/api/questions', questionRoutes(deps));
   app.use('/api', express.json());
   app.use('/api/host', hostRoutes(deps));

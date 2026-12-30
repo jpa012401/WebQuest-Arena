@@ -234,6 +234,9 @@ test('importing is all or nothing unless bad questions may be skipped', async ()
 test('page addresses give the client page, and unknown API addresses give an error', async () => {
   const { request } = await serve();
   for (const path of ['/', '/lobby', '/host/questions']) expect((await request('GET', path)).text).toContain('client page');
+  const policy = (await request('GET', '/')).headers.get('content-security-policy');
+  expect(policy).toContain("default-src 'self'");
+  expect(policy).not.toMatch(/https?:/);
   expect(await request('GET', '/api/nope')).toMatchObject({ status: 404, body: { error: { code: 'NOT_FOUND' } } });
   const broken = await request('POST', '/api/join', undefined, { 'content-type': 'application/json' });
   expect(broken.status).toBe(400);
