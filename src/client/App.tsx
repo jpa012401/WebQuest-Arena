@@ -20,10 +20,11 @@ const QuestionsPage = lazy(async () => ({ default: (await import('./pages/Questi
 
 function useSoundUnlock() {
   useEffect(() => {
-    document.addEventListener('pointerdown', sound.unlock, { once: true });
-    document.addEventListener('keydown', sound.unlock, { once: true });
+    // Every time, not once: phones stop the sound when they lock.
+    document.addEventListener('click', sound.unlock);
+    document.addEventListener('keydown', sound.unlock);
     return () => {
-      document.removeEventListener('pointerdown', sound.unlock);
+      document.removeEventListener('click', sound.unlock);
       document.removeEventListener('keydown', sound.unlock);
     };
   }, []);
