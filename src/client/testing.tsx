@@ -34,11 +34,11 @@ export const connection = (over: Partial<PlayerConnection> = {}): PlayerConnecti
 });
 
 /** Shows a page at `path`. Every other address shows its own path as text. */
-export function renderAt(path: string, page: ReactElement, player: PlayerConnection = connection()) {
+export function renderAt(path: string, page: ReactElement, player: PlayerConnection = connection(), search = '') {
   const tree = (value: PlayerConnection) => (
     <ToastProvider>
       <div {...announcerProps} />
-      <MemoryRouter initialEntries={[path]}>
+      <MemoryRouter initialEntries={[path + search]}>
         <PlayerContext value={value}>
           <Routes>
             <Route path={path} element={page} />
