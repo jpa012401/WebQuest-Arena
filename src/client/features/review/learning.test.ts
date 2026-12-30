@@ -1,4 +1,5 @@
 import { expect, test } from 'vitest';
+import { ALL_REALMS } from '../../../shared/rules/constants.ts';
 import { commonMistake, filledCode, learningLinks, proTip, topicTags } from './learning.ts';
 import { sampleReview } from './sampleReview.ts';
 
@@ -30,5 +31,5 @@ test('fills the blanks of a code question', () => {
 });
 
 test('every realm has links', () => {
-  for (const realm of [1, 2, 3, 4, 5, 6, 7] as const) expect(learningLinks({ ...first.question, realm })).toHaveLength(3);
+  for (const realm of ALL_REALMS) expect(learningLinks({ ...first.question, realm })).toHaveLength(3);
 });

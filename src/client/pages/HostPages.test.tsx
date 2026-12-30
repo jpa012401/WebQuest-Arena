@@ -121,7 +121,7 @@ test('creates a session with each question on its own time limit by default', as
   await screen.findByText('Room Code:');
   expect(calls.find((c) => c.route === 'POST /api/host/sessions')?.body).toEqual({
     name: 'Week 1',
-    settings: { enabledRealms: [1, 2, 3, 4, 5, 7], timeLimit: 'question', showLeaderboard: true },
+    settings: { enabledRealms: [1, 2, 3, 4, 5, 7, 8], timeLimit: 'question', showLeaderboard: true },
   });
 });
 

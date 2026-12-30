@@ -11,7 +11,8 @@ export const BADGES = [
   { id: 'responsive_ranger', name: 'Responsive Ranger', description: 'Master Responsive Realm', icon: '📱' },
   { id: 'js_warrior', name: 'JS Warrior', description: 'Master Script Citadel', icon: '⚔️' },
   { id: 'ux_sage', name: 'UX Sage', description: 'Master Experience Peak', icon: '🧙' },
-  { id: 'full_stack_knight', name: 'Full Stack Knight', description: 'Complete all seven realms with 80% or more', icon: '🛡️' },
+  { id: 'master_architect', name: 'Master Architect', description: "Master Architect's Keep", icon: '🏰' },
+  { id: 'full_stack_knight', name: 'Full Stack Knight', description: 'Complete realms 1 to 7 with 80% or more', icon: '🛡️' },
   { id: 'speedrunner', name: 'Speedrunner', description: 'Finish the entire quest in under 15 minutes', icon: '🏃' },
   { id: 'streak_master', name: 'Streak Master', description: 'Get 10 correct answers in a row', icon: '🌟' },
   { id: 'combo_master', name: 'Combo Master', description: 'Reach the maximum combo multiplier (2.5x)', icon: '🔥' },
@@ -35,6 +36,7 @@ const REALM_BADGES: Readonly<Record<RealmId, BadgeId>> = {
   5: 'responsive_ranger',
   6: 'js_warrior',
   7: 'ux_sage',
+  8: 'master_architect',
 };
 
 export type Outcome = 'correct' | 'partial' | 'wrong' | 'skipped' | 'timeout';
@@ -95,7 +97,7 @@ export function earnedBadges(i: {
     first_blood: attempts.length > 0 && attempts[0].outcome === 'correct',
     speed_demon: finished.some((r) => r.timeMs < 120_000),
     perfectionist: finished.some((r) => r.share === 1),
-    full_stack_knight: mastered.length === ALL_REALMS.length,
+    full_stack_knight: mastered.filter((r) => r.realm <= 7).length === 7,
     speedrunner: questDone && finished.reduce((sum, r) => sum + r.timeMs, 0) < 900_000,
     streak_master: longestStreak >= 10,
     combo_master: longestStreak >= 6,

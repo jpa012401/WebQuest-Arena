@@ -47,7 +47,7 @@ function connect(options: Parameters<typeof io>[1]) {
 
 await http('/api/host/login', 'POST', { pin });
 const bank = new Map((await http<Question[]>('/api/questions')).map((q) => [q.question + (q.code_snippet ?? ''), q]));
-const settings = { enabledRealms: [1, 2, 3, 4, 5, 6, 7], timeLimit: 'question', showLeaderboard: true };
+const settings = { enabledRealms: [1, 2, 3, 4, 5, 6, 7, 8], timeLimit: 'question', showLeaderboard: true };
 const { code } = await http<Session>('/api/host/sessions', 'POST', { name: 'Load test', settings });
 const host = connect({ auth: { host: true }, extraHeaders: { cookie } });
 await host.ask('host:watch', { code });

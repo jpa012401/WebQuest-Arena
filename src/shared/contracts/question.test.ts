@@ -1,5 +1,6 @@
 import { expect, test } from 'vitest';
 import bank from '../../server/db/questions.json' with { type: 'json' };
+import { ALL_REALMS } from '../rules/constants.ts';
 import { validateQuestion } from './question.ts';
 
 const base = { realm: 1, difficulty: 1, question: 'A long enough question?', xp_value: 10, time_limit: 30 };
@@ -15,7 +16,8 @@ const errorsOf = (q: unknown) => {
 };
 
 test('every question in the bank is valid', () => {
-  expect(bank).toHaveLength(84);
+  expect(bank).toHaveLength(96);
+  expect(new Set(bank.map((q) => q.realm))).toEqual(new Set(ALL_REALMS));
   for (const q of bank) expect(errorsOf(q), q.question).toBe('');
 });
 
@@ -25,6 +27,7 @@ test.each([
   ['a line past the end of the code', { ...spot, correct_answer: '3' }, 'correct_answer'],
   ['a line that is not a number', { ...spot, correct_answer: 'two' }, 'correct_answer'],
   ['matching lists of different lengths', { ...matching, right_items: ['x', 'y', 'z'] }, 'right_items'],
+  ['a realm that does not exist', { ...mcq, realm: 9 }, 'realm: must be a number from 1 to 8'],
   ['too much XP', { ...mcq, xp_value: 101 }, 'xp_value'],
   ['too little time', { ...mcq, time_limit: 4 }, 'time_limit'],
   ['a comma in a matching item', { ...matching, right_items: ['x, z', 'y'], correct_answer: 'x, z,y' }, 'comma'],

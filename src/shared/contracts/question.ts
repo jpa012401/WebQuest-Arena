@@ -25,7 +25,7 @@ const flag = z
   .transform((v) => v === true || v === 1);
 
 const fields = z.object({
-  realm: z.literal(ALL_REALMS, 'must be a number from 1 to 7'),
+  realm: z.literal(ALL_REALMS, `must be a number from 1 to ${ALL_REALMS.length}`),
   type: z.enum(QUESTION_TYPES, `must be one of ${QUESTION_TYPES.join(', ')}`),
   difficulty: whole(1, 4).default(1),
   question: text(1000),

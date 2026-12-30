@@ -24,6 +24,7 @@ const SUB_TOPICS: Record<RealmId, string[]> = {
   5: ['Media Queries', 'Mobile First', 'Viewport'],
   6: ['DOM Methods', 'Events', 'Selectors'],
   7: ['User Experience', 'SEO', 'Best Practices'],
+  8: ['Architecture', 'Pattern', 'Accessibility'],
 };
 
 const TIPS: Record<RealmId, string[]> = {
@@ -76,6 +77,13 @@ const TIPS: Record<RealmId, string[]> = {
     'Structure content with proper heading hierarchy (h1 > h2 > h3).',
     'Use lazy loading for images below the fold to improve initial load time.'
   ],
+  8: [
+    'Never trust a price, a score or a permission that comes from the browser. Check it on the server.',
+    'Keep display, business rules and data access in separate parts, so each can change on its own.',
+    'Choose a design pattern because it solves a problem you have, not because you know it.',
+    'If you need the word "and" to describe a function, it may be doing too much.',
+    'Use a native HTML element before you add ARIA to a <div>.'
+  ],
 };
 
 type LearningLink = { title: string; url: string; icon: string };
@@ -115,6 +123,11 @@ const LINKS: Record<RealmId, LearningLink[]> = {
     { title: 'SEO Guide', url: 'https://developers.google.com/search/docs/fundamentals/seo-starter-guide', icon: '🔍' },
     { title: 'Web Accessibility', url: 'https://www.w3.org/WAI/fundamentals/accessibility-intro/', icon: '♿' }
   ],
+  8: [
+    { title: 'MVC Explained', url: 'https://developer.mozilla.org/en-US/docs/Glossary/MVC', icon: '📖' },
+    { title: 'Design Patterns', url: 'https://refactoring.guru/design-patterns', icon: '🧩' },
+    { title: 'Using ARIA', url: 'https://www.w3.org/TR/using-aria/', icon: '♿' }
+  ],
 };
 
 /** What to study when a whole realm went badly. */
@@ -126,6 +139,7 @@ export const STUDY_TIPS: Record<RealmId, string> = {
   5: 'Review media queries, viewport units, and mobile-first design. Practice making layouts adapt to different screen sizes.',
   6: 'Practice DOM manipulation methods like querySelector, addEventListener, and innerHTML. Study event handling.',
   7: 'Review UX principles like accessibility, usability, and SEO best practices like meta tags and semantic markup.',
+  8: 'Review how an app is split into layers, and what the server must check for itself. Practice naming the problem each design pattern solves.',
 };
 
 export function topicTags(q: Question): string[] {

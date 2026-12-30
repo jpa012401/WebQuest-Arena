@@ -1,7 +1,7 @@
-export type RealmId = 1 | 2 | 3 | 4 | 5 | 6 | 7;
+export type RealmId = 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8;
 export type PowerupType = 'timeFreeze' | 'fiftyFifty' | 'skip';
 
-export const ALL_REALMS: readonly RealmId[] = [1, 2, 3, 4, 5, 6, 7];
+export const ALL_REALMS: readonly RealmId[] = [1, 2, 3, 4, 5, 6, 7, 8];
 
 export const REALMS: Readonly<Record<RealmId, { name: string; icon: string; color: string; topic: string }>> = {
   1: { name: 'Foundation Village', icon: '🏠', color: '#22c55e', topic: 'HTML5 Basics' },
@@ -11,6 +11,7 @@ export const REALMS: Readonly<Record<RealmId, { name: string; icon: string; colo
   5: { name: 'Responsive Realm', icon: '📱', color: '#ef4444', topic: 'Responsiveness' },
   6: { name: 'Script Citadel', icon: '⚡', color: '#06b6d4', topic: 'JavaScript + DOM' },
   7: { name: 'Experience Peak', icon: '✨', color: '#f97316', topic: 'UX & SEO' },
+  8: { name: "Architect's Keep", icon: '🏰', color: '#ec4899', topic: 'Architecture & Patterns' },
 };
 
 export const QUESTION_TYPES = [
