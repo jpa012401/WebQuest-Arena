@@ -15,6 +15,7 @@ import { ReviewPage } from './pages/ReviewPage.tsx';
 const HostLoginPage = lazy(async () => ({ default: (await import('./pages/HostLoginPage.tsx')).HostLoginPage }));
 const RequireHost = lazy(async () => ({ default: (await import('./pages/RequireHost.tsx')).RequireHost }));
 const HostPage = lazy(async () => ({ default: (await import('./pages/HostPage.tsx')).HostPage }));
+const QuestionsPage = lazy(async () => ({ default: (await import('./pages/QuestionsPage.tsx')).QuestionsPage }));
 
 function useSoundUnlock() {
   useEffect(() => {
@@ -54,6 +55,7 @@ export function App() {
             <Route path="/host/login" element={<HostLoginPage />} />
             <Route element={<RequireHost />}>
               <Route path="/host" element={<HostPage />} />
+              <Route path="/host/questions" element={<QuestionsPage />} />
             </Route>
             <Route path="*" element={<NotFound />} />
           </Routes>

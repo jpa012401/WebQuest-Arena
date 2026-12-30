@@ -1,8 +1,8 @@
 // @vitest-environment jsdom
-import { cleanup, render, screen } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { useState } from 'react';
-import { afterEach, expect, test } from 'vitest';
+import { afterEach, expect, test, vi } from 'vitest';
 import { Modal } from './Modal.tsx';
 import { ToastProvider, useToast } from './Toast.tsx';
 
@@ -51,6 +51,17 @@ function Buttons() {
     </>
   );
 }
+
+test('takes the focus back when the focused button is switched off', () => {
+  const onClose = vi.fn();
+  const view = render(<Modal title="T" onClose={onClose}><button>Send</button></Modal>);
+  // A browser drops the focus to the page when a focused button becomes disabled.
+  screen.getByText('Send').focus();
+  screen.getByText('Send').blur();
+  view.rerender(<Modal title="T" onClose={onClose}><button disabled>Send</button></Modal>);
+  fireEvent.keyDown(document.activeElement ?? document.body, { key: 'Escape' });
+  expect(onClose).toHaveBeenCalledOnce();
+});
 
 test('toasts are announced, errors with more force', async () => {
   const user = userEvent.setup();
