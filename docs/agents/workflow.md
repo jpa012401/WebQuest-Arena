@@ -1,7 +1,7 @@
 # Workflow detail
 
-Read this when the task is not a routine ticket, or when you can't tell which row of the
-Workflow table in `AGENTS.md` applies.
+Read this when you change a scoring rule, add a question field or type, when the task is not a routine
+ticket, or when you can't tell which row of the Workflow table in `AGENTS.md` applies.
 
 A **Part** is one self-contained slice of a multi-part feature (for example the domain core,
 then the API, then the UI). It is built and verified before the next Part starts.
