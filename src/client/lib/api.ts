@@ -1,5 +1,5 @@
 import type { ApiError } from '../../shared/contracts/api.ts';
-import { Failure, offline } from './failure.ts';
+import { Failure, HOST_SIGNED_OUT, offline } from './failure.ts';
 
 type Options = { method?: 'GET' | 'POST' | 'PUT' | 'DELETE'; body?: unknown; token?: string };
 
@@ -21,6 +21,7 @@ export async function api<T>(path: string, { method = 'GET', body, token }: Opti
   })) as unknown;
   if (!response.ok) {
     const { error } = reply as ApiError;
+    if (error.code === 'HOST_ONLY') window.dispatchEvent(new Event(HOST_SIGNED_OUT));
     throw new Failure(error.code, error.message, reply);
   }
   return reply as T;

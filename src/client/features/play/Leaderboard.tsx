@@ -29,7 +29,9 @@ const Row = ({ entry, isMe, moved }: RowProps) => (
   </div>
 );
 
-export function Leaderboard({ entries, myId }: { entries: LeaderboardEntry[]; myId: string }) {
+type Props = { entries: LeaderboardEntry[]; myId?: string; title?: string; className?: string };
+
+export function Leaderboard({ entries, myId, title = 'TOP 5', className = 'retro-card p-4 lg:sticky lg:top-4' }: Props) {
   const [last, setLast] = useState({ entries, before: new Map<string, number>() });
   if (entries !== last.entries) {
     setLast({ entries, before: new Map(last.entries.map((e) => [e.id, e.rank])) });
@@ -40,8 +42,8 @@ export function Leaderboard({ entries, myId }: { entries: LeaderboardEntry[]; my
   const me = entries.slice(TOP).find((e) => e.id === myId);
 
   return (
-    <aside className="retro-card rounded-lg p-4 lg:sticky lg:top-4" aria-label="Leaderboard">
-      <h2 className="pixel-text mb-3 text-xs text-green-400">TOP 5</h2>
+    <aside className={`rounded-lg ${className}`} aria-label="Leaderboard">
+      <h2 className="pixel-text mb-3 text-xs text-green-400">{title}</h2>
       {entries.length === 0 && <p className="py-4 text-center text-gray-500">No players yet</p>}
       <ol className="space-y-2">
         {entries.slice(0, TOP).map((entry) => (

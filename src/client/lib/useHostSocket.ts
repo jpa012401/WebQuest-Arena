@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { HostView } from '../../shared/contracts/game.ts';
 import type { SessionAction } from '../../shared/rules/session.ts';
-import { messageOf } from './failure.ts';
-import { openSocket, request, type GameSocket } from './request.ts';
+import { HOST_SIGNED_OUT, messageOf } from './failure.ts';
+import { openSocket, refusalCode, request, type GameSocket } from './request.ts';
 
 /** The live view of one session, or nothing while `code` is null. */
 export function useHostSocket(code: string | null) {
@@ -33,6 +33,9 @@ export function useHostSocket(code: string | null) {
       void watch();
     });
     s.on('disconnect', () => setOnline(false));
+    s.on('connect_error', (refused) => {
+      if (refusalCode(refused) === 'HOST_ONLY') window.dispatchEvent(new Event(HOST_SIGNED_OUT));
+    });
     s.on('host:view', (next) => {
       if (next.session.code === watched.current) setView(next);
     });
