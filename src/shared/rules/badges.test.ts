@@ -25,8 +25,8 @@ const everyRealm = (over: Partial<AttemptSummary> = {}) => ALL_REALMS.map((realm
 const mostly = (realm: RealmId) => [...right(4, { realm }), ...wrong(1, { realm })];
 const barely = (realm: RealmId) => [...right(3, { realm }), ...wrong(1, { realm })];
 
-test('there are 21 badges with different ids', () => {
-  expect(new Set(BADGES.map((b) => b.id)).size).toBe(21);
+test('there are 22 badges with different ids', () => {
+  expect(new Set(BADGES.map((b) => b.id)).size).toBe(22);
 });
 
 test.each<[BadgeId, AttemptSummary[], AttemptSummary[]]>([
@@ -40,8 +40,9 @@ test.each<[BadgeId, AttemptSummary[], AttemptSummary[]]>([
   ['responsive_ranger', mostly(5), barely(5)],
   ['js_warrior', mostly(6), barely(6)],
   ['ux_sage', mostly(7), barely(7)],
-  ['full_stack_knight', everyRealm(), everyRealm().slice(0, 6)],
-  ['speedrunner', everyRealm({ timeTakenMs: 128_000 }), everyRealm({ timeTakenMs: 129_000 })],
+  ['master_architect', mostly(8), barely(8)],
+  ['full_stack_knight', everyRealm(), everyRealm().slice(1)],
+  ['speedrunner', everyRealm({ timeTakenMs: 112_000 }), everyRealm({ timeTakenMs: 113_000 })],
   ['streak_master', right(10), right(9)],
   ['combo_master', right(6), right(5)],
   ['quick_draw', right(1, { timeTakenMs: 2_999 }), [...right(1, { timeTakenMs: 3_000 }), ...wrong(1, { timeTakenMs: 1 })]],
@@ -81,4 +82,10 @@ test('power-ups and hints on an open question already count', () => {
 
 test('one realm is not the full stack', () => {
   expect(badges(right(5))).not.toContain('full_stack_knight');
+});
+
+test('the full stack is the first seven realms, with or without the eighth', () => {
+  const seven = everyRealm().slice(0, 7);
+  expect(badges(seven)).toContain('full_stack_knight');
+  expect(badges([...seven, ...wrong(1, { realm: 8 })])).toContain('full_stack_knight');
 });

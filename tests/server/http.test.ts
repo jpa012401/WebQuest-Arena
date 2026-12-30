@@ -202,7 +202,7 @@ test('an exported file can be imported again with nothing lost', async () => {
   expect(file.headers.get('content-disposition')).toContain('attachment');
   const to = await serve([]);
   const reply = await to.asHost('POST', '/api/questions/import', { questions: file.body });
-  expect(reply.body).toMatchObject({ imported: 84, skipped: 0 });
+  expect(reply.body).toMatchObject({ imported: 96, skipped: 0 });
   const bare = (list: unknown) => (list as Question[]).map((q) => ({ ...q, id: 0 }));
   expect(bare((await to.asHost('GET', '/api/questions')).body)).toEqual(bare(file.body));
 });
