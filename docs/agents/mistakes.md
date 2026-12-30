@@ -7,7 +7,8 @@ happened before.
 | Mistake | Seen | Proposed fix |
 |---|---|---|
 | Checked what one connection received after waiting for a different one | 2026-12-30, two tests in `tests/server/sockets.test.ts` | none yet; the rule is in `docs/agents/testing.md` |
-| Treated an environment variable set to nothing as a real value (`HOST_PIN=` gave an empty PIN) | 2026-12-30, `src/server/http/hostAuth.ts` | none yet |
+| Treated an environment variable set to nothing as a real value (`HOST_PIN=` gave an empty PIN) | 2026-12-30, `src/server/http/hostAuth.ts`; 2026-12-30, `src/server/config.ts` | fixed with `||` and tests in `src/server/config.test.ts`; propose a lint if a new setting repeats it |
+| Accepted a question whose stored answer no student can enter (repeated items, curly quotes, line breaks) | 2026-12-30, final review | tests in `src/shared/contracts/question.test.ts`; a new type or rule needs the same check |
 
 ## Logging a mistake
 

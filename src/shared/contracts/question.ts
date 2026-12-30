@@ -53,10 +53,12 @@ type Report = (field: keyof NewQuestion, message: string) => void;
 
 const sameItems = (a: string[], b: string[]) => [...a].sort().join('\n') === [...b].sort().join('\n');
 
+const allDifferent = (list: string[]) => new Set(list.map((item) => item.toLowerCase())).size === list.length;
+
 function checkOptions(q: NewQuestion, max: number, report: Report) {
   const options = q.options ?? [];
   if (options.length < 2 || options.length > max) report('options', `needs from 2 to ${max} options`);
-  if (new Set(options.map((o) => o.toLowerCase())).size !== options.length) report('options', 'must all be different');
+  if (!allDifferent(options)) report('options', 'must all be different');
 }
 
 function checkChoice(q: NewQuestion, max: number, report: Report) {
@@ -70,13 +72,18 @@ function checkNoCommas(field: 'options' | 'right_items', list: string[] | null, 
   if (list?.some((item) => item.includes(','))) report(field, "can't contain a comma, because commas separate the answers");
 }
 
+// Students type these into a box with one line.
+function checkTyped(q: NewQuestion, report: Report) {
+  if (q.correct_answer.includes('\n')) report('correct_answer', "can't contain a line break");
+}
+
 function checkSpotError(q: NewQuestion, report: Report) {
   const lines = q.code_snippet?.split('\n').length ?? 0;
   const parts = splitAnswer(q.correct_answer);
   if (!q.multi_select && parts.length > 1) report('correct_answer', 'has several lines, so turn on multi-select');
   if (new Set(parts).size !== parts.length) report('correct_answer', 'repeats a line number');
   for (const part of parts) {
-    if (!/^\d+$/.test(part) || Number(part) < 1 || Number(part) > lines) {
+    if (!/^[1-9]\d*$/.test(part) || Number(part) > lines) {
       report('correct_answer', `"${part}" is not a line number from 1 to ${lines}`);
     }
   }
@@ -106,13 +113,15 @@ function checkByType(q: NewQuestion, report: Report) {
       const right = q.right_items ?? [];
       if (left.length < 2 || left.length > 8) report('left_items', 'needs from 2 to 8 items');
       if (right.length !== left.length) report('right_items', 'must have as many items as left_items');
+      if (!allDifferent(right)) report('right_items', 'must all be different');
       checkNoCommas('right_items', q.right_items, report);
       const parts = splitAnswer(q.correct_answer);
       if (parts.length !== left.length) report('correct_answer', `needs ${left.length} parts, one for each left item`);
-      if (parts.some((part) => !right.includes(part))) report('correct_answer', 'has a part that is not in right_items');
+      if (!sameItems(parts, right)) report('correct_answer', 'must use every right item once');
       break;
     }
     case 'multiblanks': {
+      checkTyped(q, report);
       const blanks = countBlanks(q.code_snippet);
       const parts = splitAnswer(q.correct_answer).length;
       if (blanks < 2) report('code_snippet', 'needs at least 2 blanks, written as ______');
@@ -125,6 +134,7 @@ function checkByType(q: NewQuestion, report: Report) {
       checkSpotError(q, report);
       break;
     case 'code':
+      checkTyped(q, report);
       break;
   }
   if (['code', 'spoterror', 'outputpredict', 'multiblanks'].includes(q.type) && !q.code_snippet) {

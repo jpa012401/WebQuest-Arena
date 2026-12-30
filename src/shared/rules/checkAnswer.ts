@@ -9,7 +9,12 @@ export type CheckResult = {
 };
 export type Checkable = Pick<Question, 'type' | 'correct_answer' | 'partial_credit' | 'multi_select'>;
 
-const normalise = (answer: string) => answer.toLowerCase().trim();
+/** Phones and word processors swap typed quotes for curly ones, which are wrong in code. */
+export const straightQuotes = (text: string): string => text.replace(/[‘’‚‛]/g, "'").replace(/[“”„‟]/g, '"');
+
+const normalise = (answer: string) => straightQuotes(answer).toLowerCase().trim();
+export const sameText = (a: string, b: string): boolean => normalise(a) === normalise(b);
+
 const parts = (answer: string) => normalise(answer).split(',').map((part) => part.trim());
 
 function result(right: number, total: number, wrong: number, partialCredit: boolean): CheckResult {
@@ -49,6 +54,6 @@ export function checkAnswer(q: Checkable, given: string): CheckResult {
     case 'truefalse':
     case 'outputpredict':
     case 'visualmatch':
-      return result(normalise(given) === normalise(q.correct_answer) ? 1 : 0, 1, 0, false);
+      return result(sameText(given, q.correct_answer) ? 1 : 0, 1, 0, false);
   }
 }

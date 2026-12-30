@@ -50,3 +50,11 @@ test('the same line twice counts once', () => {
   const answer = checkAnswer(q('spoterror', '2,5', { multi_select: true, ...partial }), '2,2');
   expect(answer).toMatchObject({ isCorrect: false, credit: 0.5 });
 });
+
+test.each([
+  ['“_blank”', '"_blank"'],
+  ['"_blank"', '“_blank”'],
+  ['‘a’', "'a'"],
+])('curly and straight quotes are the same answer: %s and %s', (correct, given) => {
+  expect(checkAnswer(q('code', correct), given).isCorrect).toBe(true);
+});

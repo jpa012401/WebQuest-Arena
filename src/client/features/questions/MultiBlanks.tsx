@@ -1,5 +1,6 @@
 import { useRef, type KeyboardEvent } from 'react';
-import { CODE_INPUT, sameText, splitParts, straightQuotes, type QuestionProps } from './types.ts';
+import { sameText, straightQuotes } from '../../../shared/rules/checkAnswer.ts';
+import { CODE_INPUT, splitParts, type QuestionProps } from './types.ts';
 
 function Status({ filled, total }: { filled: number; total: number }) {
   if (filled === 0) return <span className="text-gray-500">Fill in all {total} blanks</span>;

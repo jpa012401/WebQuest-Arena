@@ -1,4 +1,5 @@
-import { CODE_INPUT, sameText, straightQuotes, type QuestionProps } from './types.ts';
+import { sameText, straightQuotes } from '../../../shared/rules/checkAnswer.ts';
+import { CODE_INPUT, type QuestionProps } from './types.ts';
 
 export function CodeAnswer({ value, onChange, disabled, correct }: QuestionProps) {
   const mark = correct === null ? '' : sameText(value, correct) ? 'input-correct' : 'input-wrong';
