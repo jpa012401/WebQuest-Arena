@@ -1,6 +1,6 @@
 import { spawn } from 'node:child_process';
 import { createServer } from 'node:http';
-import type { AddressInfo } from 'node:net';
+import { connect as connectTcp, type AddressInfo } from 'node:net';
 import { fileURLToPath } from 'node:url';
 import { io, type ManagerOptions, type Socket, type SocketOptions } from 'socket.io-client';
 import { afterEach, expect, test, vi } from 'vitest';
@@ -292,3 +292,23 @@ test('a busy port stops the server with one clear line', async () => {
   expect(exitCode).toBe(1);
   expect(output.trim().split('\n')).toEqual([expect.stringContaining(`Port ${port} is already in use`)]);
 });
+
+test('stopping does not wait for a phone that has gone quiet', async () => {
+  const probe = createServer();
+  await new Promise<void>((resolve) => probe.listen(0, resolve));
+  const { port } = probe.address() as AddressInfo;
+  await new Promise((resolve) => probe.close(resolve));
+  const { path, db } = makeGame();
+  db.close();
+  const child = spawn(process.execPath, [fileURLToPath(new URL('../../src/server/index.ts', import.meta.url))], {
+    env: { ...process.env, PORT: String(port), DB_PATH: path },
+  });
+  closers.push(() => child.kill('SIGKILL'));
+  await new Promise((resolve) => child.stdout.once('data', resolve));
+  const quiet = connectTcp(port);
+  quiet.on('error', () => {});
+  closers.push(() => quiet.destroy());
+  await new Promise((resolve) => quiet.once('connect', resolve));
+  child.kill('SIGINT');
+  expect(await new Promise((resolve) => child.once('exit', resolve))).toBe(0);
+}, 5000);

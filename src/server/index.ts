@@ -44,13 +44,19 @@ server.listen(port, () => {
   console.log(lines.join('\n'));
 });
 
+const STOP_WAIT_MS = 1500;
 let stopping = false;
 async function stop() {
-  if (stopping) return;
+  const finish = () => {
+    db.close();
+    process.exit(0);
+  };
+  if (stopping) finish();
   stopping = true;
+  // A phone that has gone quiet would hold the server open. Everything is already saved.
+  setTimeout(finish, STOP_WAIT_MS);
   await sockets.close();
-  db.close();
-  process.exit(0);
+  finish();
 }
 process.on('SIGINT', () => void stop());
 process.on('SIGTERM', () => void stop());
