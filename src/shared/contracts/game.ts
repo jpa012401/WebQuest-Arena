@@ -23,9 +23,6 @@ export type ErrorCode =
   | 'LOCKED'
   | 'INTERNAL';
 
-export const MAX_NICKNAME = 20;
-export const MAX_ANSWER = 2000;
-
 export const newSessionSchema = z.object({
   name: z.string().trim().min(1, 'Give the session a name.').max(60, 'The name is over 60 characters.'),
   settings: z.object({

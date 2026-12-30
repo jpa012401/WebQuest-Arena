@@ -63,3 +63,6 @@ export const LEVEL_TITLES: readonly string[] = [
 
 /** Extra time for the network after a question's deadline. */
 export const SUBMIT_GRACE_MS = 2_000;
+
+export const MAX_NICKNAME = 20;
+export const MAX_ANSWER = 2000;
