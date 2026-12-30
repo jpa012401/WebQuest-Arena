@@ -110,6 +110,9 @@ export function createPlay(db: Database, deps: Deps) {
   const questionList = db.prepare<[string], { id: number; realm: RealmId }>(
     'SELECT id, realm FROM session_questions WHERE session_id = ? ORDER BY position',
   );
+  const countInBank = db
+    .prepare<[string], number>('SELECT count(*) FROM questions WHERE realm IN (SELECT value FROM json_each(?))')
+    .pluck();
   const questionData = db.prepare<[number], string>('SELECT data FROM session_questions WHERE id = ?').pluck();
 
   const attemptRows = db.prepare<[string], AttemptRow>(`
@@ -259,8 +262,11 @@ export function createPlay(db: Database, deps: Deps) {
     const paused = player.sessionStatus === 'paused';
     const index = last?.position ?? 0;
     const realm = questions.at(index)?.realm ?? settings.enabledRealms[0];
+    // The questions are copied at the start, so a lobby counts the bank.
+    const waiting = player.sessionStatus === 'waiting';
+    const total = waiting ? (countInBank.get(JSON.stringify(settings.enabledRealms)) ?? 0) : questions.length;
     const phase = (): PlayState['phase'] => {
-      if (player.sessionStatus === 'waiting') return 'lobby';
+      if (waiting) return 'lobby';
       if (player.sessionStatus === 'completed') return 'ended';
       if (player.status === 'finished') return 'finished';
       if (open) return 'question';
@@ -288,7 +294,7 @@ export function createPlay(db: Database, deps: Deps) {
         inRealm: questions.slice(0, index + 1).filter((q) => q.realm === realm).length,
         realmTotal: questions.filter((q) => q.realm === realm).length,
         overall: attempts.filter((a) => a.outcome !== null).length,
-        total: questions.length,
+        total,
       },
       question:
         open && !paused

@@ -245,11 +245,11 @@ test('a student who joins during a pause starts when the host resumes', () => {
   expect(game.openNext(playerId).phase).toBe('question');
 });
 
-test('before the start there is only the lobby', () => {
-  const { game } = makeGame();
+test('before the start there is only the lobby, which knows how many questions are coming', () => {
+  const { game } = makeGame({ questions: [question(), question({ realm: 2 }), question({ realm: 3 })] });
   const { code } = game.createSession({ name: 'A', settings: settings() });
   const { playerId } = game.join({ code, nickname: 'Ann', avatar: 'x' });
-  expect(game.playState(playerId)).toMatchObject({ phase: 'lobby', question: null, progress: { realm: 1, overall: 0 } });
+  expect(game.playState(playerId)).toMatchObject({ phase: 'lobby', question: null, progress: { realm: 1, overall: 0, total: 2 } });
   expect(() => game.openNext(playerId)).toThrow(withCode('NOT_ACTIVE'));
 });
 

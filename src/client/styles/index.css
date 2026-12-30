@@ -1,0 +1,14 @@
+@import '@fontsource/press-start-2p/latin-400.css';
+@import '@fontsource/vt323/latin-400.css';
+@import 'tailwindcss/base';
+@import 'tailwindcss/components';
+@import './theme.css';
+@import 'tailwindcss/utilities';
+
+body {
+  @apply text-gray-100;
+  font-family: var(--retro-font);
+  background: linear-gradient(135deg, #1a1a2e 0%, #16213e 50%, #0f3460 100%) fixed;
+  min-height: 100vh;
+  overflow-x: hidden;
+}
