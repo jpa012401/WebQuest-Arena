@@ -1,0 +1,56 @@
+import { existsSync } from 'node:fs';
+import { createServer } from 'node:http';
+import { networkInterfaces } from 'node:os';
+import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { createApp } from './app.ts';
+import { config } from './config.ts';
+import { openDb } from './db/open.ts';
+import { createGameService } from './game/GameService.ts';
+import { createHostAuth } from './http/hostAuth.ts';
+import { lanAddresses } from './lanAddresses.ts';
+import { createSockets } from './sockets/sockets.ts';
+
+const { port, dbPath, hostPin } = config;
+const now = () => Date.now();
+const db = openDb(dbPath);
+const game = createGameService(db, { now, random: Math.random });
+const hostAuth = createHostAuth(db, { pin: hostPin, now });
+const sockets = createSockets({ game, hostAuth });
+const clientDir = fileURLToPath(new URL('../../dist/client', import.meta.url));
+const addresses = lanAddresses(networkInterfaces()).map((ip) => `http://${ip}:${port}`);
+const server = createServer(createApp({ db, game, hostAuth, clientDir, addresses, notify: sockets.notify }));
+sockets.attach(server);
+
+server.on('error', (error: NodeJS.ErrnoException) => {
+  const busy = error.code === 'EADDRINUSE';
+  console.error(busy ? `Port ${port} is already in use. Close the other program, or set PORT to another number.` : error);
+  process.exit(1);
+});
+
+server.listen(port, () => {
+  // Only once the port is ours: another server on it could still be running a game from the same file.
+  const paused = game.recoverAfterRestart();
+  const student = addresses.length ? addresses : [`http://localhost:${port} (no network found)`];
+  const lines = [
+    'WebQuest Arena is running.',
+    '',
+    `Students open:  ${student.join('\n                ')}`,
+    `Host opens:     http://localhost:${port}/host`,
+    `Host PIN:       ${hostAuth.pin}`,
+  ];
+  if (paused > 0) lines.push('', `${paused} unfinished game(s) are paused. Resume them from the host page.`);
+  if (!existsSync(join(clientDir, 'index.html'))) lines.push('', 'The pages are not built yet. Run: npm run build');
+  console.log(lines.join('\n'));
+});
+
+let stopping = false;
+async function stop() {
+  if (stopping) return;
+  stopping = true;
+  await sockets.close();
+  db.close();
+  process.exit(0);
+}
+process.on('SIGINT', () => void stop());
+process.on('SIGTERM', () => void stop());

@@ -138,6 +138,8 @@ export function createGameService(db: Database, deps: Deps) {
       return getSession(code);
     }),
 
+    session: getSession,
+
     publicRoom(code: string): PublicRoom {
       const s = getSession(code);
       return { code: s.code, name: s.name, status: s.status, realms: s.settings.enabledRealms };
@@ -229,7 +231,7 @@ export function createGameService(db: Database, deps: Deps) {
 
     lobbyPlayers: (code: string): LobbyPlayer[] => playersIn.all(code),
 
-    leaderboard: (code: string, limit: number): LeaderboardEntry[] => ranked(standings.all(code)).slice(0, limit),
+    leaderboard: (code: string): LeaderboardEntry[] => ranked(standings.all(code)),
 
     race: (code: string): RaceEntry[] =>
       raceEntries(getSession(code), standings.all(code)).map(
