@@ -34,6 +34,13 @@ export default defineConfig(
     },
   },
   {
+    files: ['src/shared/**/*.ts', 'src/client/**/*.{ts,tsx}'],
+    ignores: ['**/*.test.{ts,tsx}'],
+    rules: {
+      'no-restricted-properties': ['error', { property: 'at', message: 'Chrome 90 and Safari 15 have no .at().' }],
+    },
+  },
+  {
     files: ['src/shared/**/*.ts'],
     ignores: ['**/*.test.ts'],
     rules: {
@@ -58,7 +65,11 @@ export default defineConfig(
         ...['Date', 'crypto', 'fetch', 'global', 'globalThis', 'performance', 'process'],
         ...['setInterval', 'setTimeout', 'WebSocket', 'window', 'localStorage', 'document'],
       ],
-      'no-restricted-properties': ['error', { object: 'Math', property: 'random' }],
+      'no-restricted-properties': [
+        'error',
+        { object: 'Math', property: 'random' },
+        { property: 'at', message: 'Chrome 90 and Safari 15 have no .at().' },
+      ],
       'no-restricted-syntax': [
         'error',
         { selector: 'ImportExpression', message: 'Rules have no dynamic imports.' },
