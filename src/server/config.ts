@@ -1,0 +1,5 @@
+export const config = {
+  port: Number(process.env.PORT ?? 3000),
+  dbPath: process.env.DB_PATH ?? 'data/webquest.db',
+  hostPin: process.env.HOST_PIN,
+};
