@@ -7,6 +7,7 @@ import { announcerProps } from './lib/announce.ts';
 import { sound } from './lib/sound.ts';
 import { JoinPage } from './pages/JoinPage.tsx';
 import { LobbyPage } from './pages/LobbyPage.tsx';
+import { PlayPage } from './pages/PlayPage.tsx';
 import { PlayerLayout } from './pages/PlayerLayout.tsx';
 
 function useSoundUnlock() {
@@ -40,6 +41,7 @@ export function App() {
           <Route path="/" element={<JoinPage />} />
           <Route element={<PlayerLayout />}>
             <Route path="/lobby" element={<LobbyPage />} />
+            <Route path="/play" element={<PlayPage />} />
           </Route>
           <Route path="*" element={<NotFound />} />
         </Routes>
