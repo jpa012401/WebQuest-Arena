@@ -1,7 +1,7 @@
-node_modules
-bck/
-server/database/webquest.db
-PRD.md
-progress.txt
-PLAN.md
+node_modules/
+dist/
+/data/
+.scratch/
+test-results/
+playwright-report/
 .DS_Store
