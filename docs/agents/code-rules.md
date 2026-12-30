@@ -36,8 +36,8 @@ test, and nobody can forget to handle it.
 - **Rules never read the outside world.** `now` and `random` come in as arguments. The server gets them
   from `Deps`, which only `src/server/index.ts` fills with the real ones. New IDs, tokens and room codes
   are made in `src/server/game/GameService.ts`.
-- **Times are whole milliseconds since 1970**, in the database and in messages. Only the question's
-  `time_limit` is in seconds, as in the import files.
+- **Times are whole milliseconds since 1970**, in the database and in messages. The limits a
+  person sets are in seconds: a question's `time_limit` and a session's `timeLimit`.
 - **State the order.** Every query whose order matters has an `ORDER BY`.
 - **A repeated request is safe.** A second submit of the same question returns the saved result. Phones
   resend after a dropped connection, so a new action needs the same care.

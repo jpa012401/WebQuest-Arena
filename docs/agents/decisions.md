@@ -42,6 +42,11 @@ Do not answer these by guessing in code. If your task depends on one, stop and a
 - How long are results kept, and who may see them? They hold students' nicknames and scores.
 - Should the results of a finished session stay open to students for ever? They do now.
 - Is a class ever bigger than 40? That is the size the load test covers.
+- **A lost reply to "join" leaves a ghost player**, and the student has to pick another nickname. Fixing it
+  adds a join ID to the message in `src/shared/contracts/`. Worth it?
+- **Extra text after a right answer to a code question still counts** (`flex,block` for `flex`), as in the
+  first version. Should it?
+- **Students are sent race data that no page shows.** Remove the message, or show them the race?
 
 ## Amending a spec
 
