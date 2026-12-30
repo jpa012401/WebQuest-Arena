@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
+import { sameText } from '../../../shared/rules/checkAnswer.ts';
 import { letter } from '../../lib/format.ts';
-import { sameText, type QuestionProps } from './types.ts';
+import type { QuestionProps } from './types.ts';
 
 type ChoiceProps = QuestionProps & {
   option: string;

@@ -1,7 +1,8 @@
 import { useState } from 'react';
+import { sameText } from '../../../shared/rules/checkAnswer.ts';
 import { useToast } from '../../components/Toast.tsx';
 import { letter } from '../../lib/format.ts';
-import { sameText, splitParts, type QuestionProps } from './types.ts';
+import { splitParts, type QuestionProps } from './types.ts';
 
 function Status({ matched, total }: { matched: number; total: number }) {
   if (matched === 0) {

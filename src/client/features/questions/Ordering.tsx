@@ -1,6 +1,7 @@
 import { useLayoutEffect, useRef, useState, type KeyboardEvent, type PointerEvent } from 'react';
+import { sameText } from '../../../shared/rules/checkAnswer.ts';
 import { announce } from '../../lib/announce.ts';
-import { sameText, splitParts, type QuestionProps } from './types.ts';
+import { splitParts, type QuestionProps } from './types.ts';
 
 export function Ordering({ value, onChange, disabled, correct }: QuestionProps) {
   const items = value.split(',');

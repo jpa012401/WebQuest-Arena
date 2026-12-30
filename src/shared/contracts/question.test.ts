@@ -31,6 +31,10 @@ test.each([
   ['a comma in an ordering item', { ...dragdrop, options: ['a,c', 'b'], correct_answer: 'b,a,c' }, 'comma'],
   ['a comma in a blank', { ...blanks, correct_answer: 'a,b,c' }, 'comma'],
   ['an ordering answer that leaves an item out', { ...dragdrop, correct_answer: 'a' }, 'correct_answer'],
+  ['two matching items that look the same', { ...matching, right_items: ['x', 'X'], correct_answer: 'x,X' }, 'different'],
+  ['a matching answer that uses an item twice', { ...matching, correct_answer: 'x,x' }, 'correct_answer'],
+  ['a line number with a zero in front', { ...spot, correct_answer: '02' }, 'correct_answer'],
+  ['a typed answer over two lines', { ...base, type: 'code', code_snippet: '______', correct_answer: 'a\nb' }, 'line break'],
   ['no code for a code question', { ...base, type: 'code', correct_answer: 'x' }, 'code_snippet'],
 ])('refuses %s', (_name, question, expected) => {
   expect(errorsOf(question)).toContain(expected);
