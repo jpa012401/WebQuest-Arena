@@ -17,6 +17,11 @@ export function Modal({ title, onClose, children, className = 'max-w-lg' }: Prop
     };
   }, []);
 
+  // A focused button that becomes disabled drops the focus to the page, where Escape would do nothing.
+  useEffect(() => {
+    if (document.activeElement === document.body) box.current?.focus();
+  });
+
   function onKeyDown(event: KeyboardEvent) {
     // The page's own shortcuts stay off while this is open.
     event.stopPropagation();

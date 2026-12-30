@@ -3,10 +3,17 @@ import { ALL_REALMS, QUESTION_TYPES } from '../rules/constants.ts';
 
 export const MAX_IMPORT = 500;
 
-const text = (max: number) => z.string().trim().min(1, 'cannot be empty').max(max, `is over ${max} characters`);
+const needText = {
+  error: (issue: { input?: unknown }) => (issue.input === undefined ? 'is missing' : 'must be text'),
+};
+const whole = (min: number, max: number, unit = '') => {
+  const message = `must be from ${min} to ${max}${unit}`;
+  return z.int('must be a whole number').min(min, message).max(max, message);
+};
+const text = (max: number) => z.string(needText).trim().min(1, 'cannot be empty').max(max, `is over ${max} characters`);
 const optionalText = (max: number) =>
   z
-    .string()
+    .string(needText)
     .max(max, `is over ${max} characters`)
     .nullish()
     .transform((v) => (v?.trim() ? v : null));
@@ -19,20 +26,20 @@ const flag = z
 
 const fields = z.object({
   realm: z.literal(ALL_REALMS, 'must be a number from 1 to 7'),
-  type: z.enum(QUESTION_TYPES),
-  difficulty: z.int().min(1).max(4).default(1),
+  type: z.enum(QUESTION_TYPES, `must be one of ${QUESTION_TYPES.join(', ')}`),
+  difficulty: whole(1, 4).default(1),
   question: text(1000),
   options: items,
   correct_answer: text(2000),
   explanation: optionalText(2000),
   code_snippet: optionalText(5000),
-  xp_value: z.int().min(1, 'must be from 1 to 100').max(100, 'must be from 1 to 100').default(10),
-  time_limit: z.int().min(5, 'must be from 5 to 300 seconds').max(300, 'must be from 5 to 300 seconds').default(30),
+  xp_value: whole(1, 100).default(10),
+  time_limit: whole(5, 300, ' seconds').default(30),
   left_items: items,
   right_items: items,
   partial_credit: flag,
   hint: optionalText(500),
-  hint_penalty: z.int().min(0, 'must be from 0 to 100').max(100, 'must be from 0 to 100').default(25),
+  hint_penalty: whole(0, 100).default(25),
   multi_select: flag,
 });
 

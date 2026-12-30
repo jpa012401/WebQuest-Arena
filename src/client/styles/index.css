@@ -8,7 +8,7 @@
 body {
   @apply text-gray-100;
   font-family: var(--retro-font);
-  background: linear-gradient(135deg, #1a1a2e 0%, #16213e 50%, #0f3460 100%) fixed;
+  background: linear-gradient(135deg, #1a1a2e 0%, #16213e 50%, #0f3460 100%) fixed #16213e;
   min-height: 100vh;
   overflow-x: hidden;
 }

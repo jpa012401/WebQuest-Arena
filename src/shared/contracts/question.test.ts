@@ -44,3 +44,17 @@ test('fills in defaults and drops unknown fields', () => {
   });
   expect(r.ok && 'nonsense' in r.question).toBe(false);
 });
+
+test('says what is wrong in plain words', () => {
+  const result = validateQuestion({ realm: 1, type: 'essay', difficulty: 9, question: 5, xp_value: 'many' });
+  expect(result).toEqual({
+    ok: false,
+    errors: [
+      'type: must be one of mcq, truefalse, code, dragdrop, spoterror, outputpredict, matching, multiblanks, visualmatch',
+      'difficulty: must be from 1 to 4',
+      'question: must be text',
+      'correct_answer: is missing',
+      'xp_value: must be a whole number',
+    ],
+  });
+});
