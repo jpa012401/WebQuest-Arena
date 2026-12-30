@@ -17,7 +17,11 @@ export type ErrorCode =
   | 'NO_PLAYERS'
   | 'NOT_ENOUGH_XP'
   | 'UNAVAILABLE'
-  | 'INVALID_TOKEN';
+  | 'INVALID_TOKEN'
+  | 'HOST_ONLY'
+  | 'WRONG_PIN'
+  | 'LOCKED'
+  | 'INTERNAL';
 
 export const MAX_NICKNAME = 20;
 export const MAX_ANSWER = 2000;
