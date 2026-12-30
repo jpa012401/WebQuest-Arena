@@ -45,7 +45,7 @@ const REFUSED: Record<SessionAction, string> = {
 /** Every game action goes through here, each in one transaction. */
 export function createGameService(db: Database, deps: Deps) {
   const bank = questionsRepo(db);
-  const { changeClocks, ...play } = createPlay(db);
+  const { changeClocks, closeAll, ...play } = createPlay(db, deps);
 
   const sessionByCode = db.prepare<[string], SessionRow>(`SELECT ${SESSION_COLUMNS} FROM sessions s WHERE s.id = ?`);
   const allSessions = db.prepare<[], SessionRow & { playerCount: number }>(`
@@ -197,6 +197,7 @@ export function createGameService(db: Database, deps: Deps) {
       }
       if (action === 'pause') changeClocks(s.code, (c) => pauseClock(c, now));
       if (action === 'resume') changeClocks(s.code, (c) => resumeClock(c, now));
+      if (action === 'end') closeAll(s.code);
       saveStatus.run({
         code: s.code,
         status,
