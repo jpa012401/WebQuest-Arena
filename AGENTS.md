@@ -28,7 +28,7 @@ The project exists to fix **P1–P7** ("Problems this fixes" in
 | Open this | When |
 |---|---|
 | `GLOSSARY.md` | Before you name anything (identifier, UI text, commit scope), or when a domain word is unclear. |
-| `docs/agents/workflow.md` | The task is not a routine ticket, or you can't tell which row of "Workflow" applies. |
+| `docs/agents/workflow.md` | You change a scoring rule, or add a question field or type. Also when the task is not a routine ticket, or you can't tell which row of "Workflow" applies. |
 | `docs/agents/statechart.md` | Before you write or run a TLA+ model. |
 | `docs/agents/testing.md` | Before you write or change a test, an E2E model or a fixture. |
 | `docs/agents/code-rules.md` | Before you add or change a type or a state, or write code that needs the time, a random value, a new ID or the network. Also when a lint fails. |
