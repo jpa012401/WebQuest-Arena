@@ -52,6 +52,9 @@ section for the area you change, and no other.
 | Timing, pause, restart, tokens, PIN | "Server authority" | `src/server/game/play.ts`, `src/server/sockets/sockets.ts` |
 | What is saved | "Data" | `src/server/db/schema.sql` |
 
+`docs/specs/` and `docs/plans/` are gitignored: they exist only on the maintainer's computer. If a spec you
+need is missing, ask for it. Don't guess, and never commit one.
+
 **Sources of truth, in rank order:** code and `schema.sql` → `specs/tla/` models that pass (none
 yet) → `GLOSSARY.md` and ADRs → other docs. Where code and a document disagree, the code wins. Fix
 the document in the same change, unless the code breaks an invariant below. Then ask.
@@ -236,7 +239,7 @@ saved, applies the pure rules, and saves the result in one transaction.
 ├── AGENTS.md            # this file; CLAUDE.md is one line that imports it
 ├── GLOSSARY.md          # domain words only
 ├── .claude/settings.json  # disables Superpowers for this repo
-├── docs/                # agents/ and guides/ (read as needed), adr/, specs/, plans/ (history)
+├── docs/                # agents/ and guides/ (read as needed), adr/; specs/ and plans/ are gitignored
 ├── scripts/             # repo checks
 ├── src/shared/          # rules/ and contracts/, used by both sides
 ├── src/server/          # index.ts starts it; db/questions.json is the original question bank

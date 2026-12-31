@@ -49,7 +49,7 @@ clock) and `src/server/game/play.ts` (a player's question).
    hard decision goes to `docs/adr/`.
 2. **Write the spec before the session ends.** The grilling skills keep nothing else, so every
    other decision is lost when the conversation closes. In the same conversation, run `/to-spec`
-   if it is installed. Otherwise write `docs/specs/<feature>.md` by hand. Then read the spec
+   if it is installed. Otherwise write `docs/specs/<feature>.md` by hand (gitignored, so it stays local). Then read the spec
    against the answers given: exact orderings, numeric defaults and "must never" rules are what
    gets softened.
 3. Run `/statechart` on each stateful flow in the spec. Fix the spec until no rule breaks.
