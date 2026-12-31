@@ -75,4 +75,6 @@ export const LEVEL_TITLES: readonly string[] = [
 export const SUBMIT_GRACE_MS = 2_000;
 
 export const MAX_NICKNAME = 20;
+/** Stops one person with the room code from filling the host's view with made-up players. */
+export const MAX_PLAYERS = 60;
 export const MAX_ANSWER = 2000;

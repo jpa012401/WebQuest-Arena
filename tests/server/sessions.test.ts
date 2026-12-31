@@ -76,6 +76,18 @@ test('starting over before the game begins leaves no ghost, so the nickname can 
   expect(game.lobbyPlayers(code).map((p) => p.id)).toEqual([fresh.playerId]);
 });
 
+test('a room holds 60 players, and a full one still lets a waiting player start over', () => {
+  const { game, code, join } = room();
+  const first = join('Player 1');
+  for (let i = 2; i <= 60; i++) join(`Player ${i}`);
+  expect(() => join('One too many')).toThrow(withCode('NOT_ALLOWED'));
+  expect(game.playerByToken(first.token)).not.toBeNull();
+  const again = join('Player 1 again', first.token);
+  expect(() => join('One too many')).toThrow(withCode('NOT_ALLOWED'));
+  game.kick(code, again.playerId);
+  expect(join('Next in line').code).toBe(code);
+});
+
 test('a refused join leaves the old player working', () => {
   const { game, join } = room();
   const old = join('Ann');

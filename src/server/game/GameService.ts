@@ -12,7 +12,7 @@ import type {
   Session,
   SessionSummary,
 } from '../../shared/contracts/game.ts';
-import { MAX_NICKNAME, type RealmId } from '../../shared/rules/constants.ts';
+import { MAX_NICKNAME, MAX_PLAYERS, type RealmId } from '../../shared/rules/constants.ts';
 import { nextStatus, type SessionAction } from '../../shared/rules/session.ts';
 import { pauseClock, restartClock, resumeClock } from '../../shared/rules/timing.ts';
 import { questionsRepo } from '../db/questionsRepo.ts';
@@ -157,8 +157,10 @@ export function createGameService(db: Database, deps: Deps) {
         // A player who is still in a lobby has no results to keep.
         if (replaced) (replaced.status === 'waiting' ? removePlayer : dropToken).run(replaced.id);
 
+        const others = playersIn.all(s.code);
+        if (others.length >= MAX_PLAYERS) throw new GameError('NOT_ALLOWED', 'This room is full. Ask your host.');
         // SQLite only ignores case for A to Z, so names like Niña are compared here.
-        if (playersIn.all(s.code).some((p) => p.nickname.toLowerCase() === nickname.toLowerCase())) {
+        if (others.some((p) => p.nickname.toLowerCase() === nickname.toLowerCase())) {
           throw new GameError('NICKNAME_TAKEN', 'Someone in this room already has that nickname.');
         }
         const playerId = randomUUID();
