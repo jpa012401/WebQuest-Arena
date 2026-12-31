@@ -14,7 +14,7 @@ afterEach(() => {
   for (const close of closers.splice(0)) close();
 });
 
-async function serve(questions?: NewQuestion[]) {
+async function serve(questions?: NewQuestion[], publicUrl?: string) {
   const made = makeGame({ questions });
   const { db, game, clock } = made;
   const hostAuth = createHostAuth(db, { now: clock.now });
@@ -27,6 +27,7 @@ async function serve(questions?: NewQuestion[]) {
     hostAuth,
     clientDir,
     addresses: ['http://192.168.1.5:3000'],
+    publicUrl,
     notify: {
       playerJoined: (code) => calls.push(['joined', code]),
       playerReplaced: (id) => calls.push(['replaced', id]),
@@ -125,6 +126,36 @@ test('a locked device gets 429', async () => {
     status: 429,
     body: { error: { code: 'LOCKED' } },
   });
+});
+
+test('behind the tunnel, wrong PINs lock only the visitor who typed them', async () => {
+  const { request, hostAuth } = await serve(undefined, 'https://quiz.example.com');
+  const login = (ip: string, pin: string) => request('POST', '/api/host/login', { pin }, { 'cf-connecting-ip': ip });
+  for (let i = 0; i < 5; i++) await login('203.0.113.1', 'nope');
+  expect((await login('203.0.113.1', hostAuth.pin)).status).toBe(429);
+  expect((await login('203.0.113.2', hostAuth.pin)).status).toBe(200);
+});
+
+test('on the classroom Wi-Fi, a made-up visitor address does not get around the lock', async () => {
+  const { request, hostAuth } = await serve();
+  const login = (ip: string, pin: string) => request('POST', '/api/host/login', { pin }, { 'cf-connecting-ip': ip });
+  for (let i = 0; i < 5; i++) await login(`203.0.113.${i}`, 'nope');
+  expect((await login('203.0.113.9', hostAuth.pin)).status).toBe(429);
+});
+
+test('a public server shows its public address and sends the host cookie over HTTPS only', async () => {
+  const open = await serve(undefined, 'https://quiz.example.com');
+  const reply = await open.request('POST', '/api/host/login', { pin: open.hostAuth.pin });
+  expect(reply.headers.get('set-cookie')).toMatch(/; Secure/);
+  expect(reply.body).toEqual({ isHost: true, addresses: ['https://quiz.example.com'] });
+  expect((await open.asHost('GET', '/api/host/me')).body).toEqual(reply.body);
+  // Safari 15 doesn't count wss: as 'self'.
+  expect(reply.headers.get('content-security-policy')).toContain('wss:');
+
+  // The classroom laptop has no HTTPS, so a Secure cookie would never come back.
+  const lan = await serve();
+  const local = await lan.request('POST', '/api/host/login', { pin: lan.hostAuth.pin });
+  expect(local.headers.get('set-cookie')).not.toMatch(/Secure/);
 });
 
 test('a host creates, lists, views and deletes sessions', async () => {

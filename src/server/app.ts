@@ -26,16 +26,18 @@ export type AppDeps = {
   clientDir: string;
   /** Full addresses students can type. */
   addresses: string[];
+  /** The https address when the server sits behind a Cloudflare Tunnel. Not set on a classroom laptop. */
+  publicUrl?: string;
   notify: Notifier;
 };
 
-// Loads nothing from outside, and runs no script that is inside a question. Safari 15 needs ws: spelled out.
+// Loads nothing from outside, and runs no script that is inside a question. Safari 15 needs ws: and wss: spelled out.
 const POLICY = [
   "default-src 'self'",
   "style-src 'self' 'unsafe-inline'",
   "img-src 'self' data:",
   "font-src 'self' data:",
-  "connect-src 'self' ws:",
+  "connect-src 'self' ws: wss:",
   "object-src 'none'",
   "base-uri 'none'",
   "frame-ancestors 'none'",

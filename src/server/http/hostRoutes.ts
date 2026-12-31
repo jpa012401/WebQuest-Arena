@@ -4,20 +4,24 @@ import { newSessionSchema } from '../../shared/contracts/game.ts';
 import type { AppDeps } from '../app.ts';
 import { GameError } from '../game/errors.ts';
 
-export function hostRoutes({ game, hostAuth, addresses, notify }: AppDeps): Router {
+export function hostRoutes({ game, hostAuth, addresses: lan, publicUrl, notify }: AppDeps): Router {
   const router = Router();
+  const addresses = publicUrl ? [publicUrl] : lan;
+  const cookieRules = `HttpOnly; SameSite=Strict; Path=/${publicUrl ? '; Secure' : ''}`;
 
   router.post('/login', (req, res) => {
     const { pin } = loginSchema.parse(req.body);
-    const outcome = hostAuth.login(req.ip ?? '', pin);
+    // Behind the tunnel every visitor has the tunnel's IP. Anywhere else, a visitor could make this header up.
+    const visitor = publicUrl ? req.get('cf-connecting-ip') : undefined;
+    const outcome = hostAuth.login(visitor ?? req.ip ?? '', pin);
     if (outcome === 'locked') throw new GameError('LOCKED', 'Too many wrong tries. Wait a minute, then try again.');
     if (outcome === 'wrong') throw new GameError('WRONG_PIN', "That PIN isn't right.");
-    res.setHeader('Set-Cookie', `${hostAuth.cookieValue}; HttpOnly; SameSite=Strict; Path=/; Max-Age=31536000`);
+    res.setHeader('Set-Cookie', `${hostAuth.cookieValue}; ${cookieRules}; Max-Age=31536000`);
     res.json({ isHost: true, addresses } satisfies HostMe);
   });
 
   router.post('/logout', (_req, res) => {
-    res.setHeader('Set-Cookie', `${hostAuth.cookieName}=; HttpOnly; SameSite=Strict; Path=/; Max-Age=0`);
+    res.setHeader('Set-Cookie', `${hostAuth.cookieName}=; ${cookieRules}; Max-Age=0`);
     res.json({ isHost: false } satisfies HostMe);
   });
 

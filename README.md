@@ -39,6 +39,9 @@ Set these before `npm start`, for example `PORT=8080 npm start`.
 | `PORT` | `3000` | The port in the address |
 | `HOST_PIN` | made on the first start, then kept | Your PIN. Setting another one logs every host out |
 | `DB_PATH` | `data/webquest.db` | Where everything is saved |
+| `PUBLIC_URL` | not set | The `https://` address, only when the game is hosted behind a Cloudflare Tunnel |
+
+To host it online instead of on a laptop, follow [docs/guides/deploy.md](docs/guides/deploy.md).
 
 ## Back up
 

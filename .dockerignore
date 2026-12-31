@@ -1,0 +1,12 @@
+# data/ holds real classes and must never be in an image.
+data/
+.git/
+.claude/
+.scratch/
+.superpowers/
+node_modules/
+dist/
+test-results/
+playwright-report/
+.env*
+**/.DS_Store

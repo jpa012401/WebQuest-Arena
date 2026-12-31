@@ -11,6 +11,8 @@ Do not reopen these in code or in review. If you think one is wrong, say so and 
 
 - **The server decides everything.** ADR 0001.
 - **React and Vite, with one Node server.** Not Next.js and not a game engine. Spec, "Approaches".
+- **It can be hosted online, with Dokploy behind a Cloudflare Tunnel** (2026-12-31). The classroom laptop
+  still works the same, without internet. `docs/guides/deploy.md`.
 - **Host pages need a PIN.** Students need none. Spec, "Server authority".
 - **Works offline, and progress survives a refresh or restart.** Spec, "Goals".
 - **Realm 8, Architect's Keep, has its own badge.** Full Stack Knight still needs only realms 1 to 7.

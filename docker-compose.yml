@@ -1,0 +1,25 @@
+# Hosting online with Dokploy: docs/guides/deploy.md
+services:
+  # No ports: the tunnel is the only way in, which is why the server can trust Cloudflare's visitor address.
+  # One copy only: live games and the database belong to a single process.
+  app:
+    build: .
+    restart: unless-stopped
+    environment:
+      PORT: 3000
+      HOST_PIN: ${HOST_PIN:?Set HOST_PIN to a long PIN}
+      PUBLIC_URL: ${PUBLIC_URL:?Set PUBLIC_URL to the https address}
+    volumes:
+      - webquest-data:/app/data
+
+  tunnel:
+    image: cloudflare/cloudflared:2026.7.3
+    restart: unless-stopped
+    command: tunnel --no-autoupdate run
+    environment:
+      TUNNEL_TOKEN: ${TUNNEL_TOKEN:?Set TUNNEL_TOKEN from the Cloudflare dashboard}
+    depends_on:
+      - app
+
+volumes:
+  webquest-data:

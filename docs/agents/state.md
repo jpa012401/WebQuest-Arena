@@ -15,5 +15,6 @@ work. Keep it under 40 lines; older entries move to `docs/HISTORY.md`.
 - **Never exercised for real** (do not claim these work):
   - A real classroom, real phones, or a class on real Wi-Fi. The load test (40 players) ran on one laptop.
   - Safari 15 and Chrome 90. The E2E tests use current Chromium and WebKit.
-  - A Windows or Linux host.
+  - Hosting online: a real Dokploy server, a real Cloudflare Tunnel, or a class playing through it.
+  - A Windows or Linux laptop as host.
   - A real screen reader. The announcements are tested as text only.

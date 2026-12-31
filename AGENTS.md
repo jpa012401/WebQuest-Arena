@@ -5,7 +5,7 @@ opens a room, students join with a six-character code from their own phones and 
 plays through up to eight **realms** of questions at their own pace.
 
 It runs on one classroom laptop (macOS, Windows or Linux with Node 22.18 or later), over the local
-Wi-Fi and without internet. A mistake here shows up in front of a class: lost progress, a leaked
+Wi-Fi and without internet. It can also be hosted online with Dokploy. A mistake here shows up in front of a class: lost progress, a leaked
 answer or a wrong score can't be taken back mid-lesson.
 
 The project exists to fix **P1–P7** ("Problems this fixes" in
@@ -40,6 +40,7 @@ The project exists to fix **P1–P7** ("Problems this fixes" in
 | `docs/guides/lint-setup.md` | Before you change the lint config. |
 | `docs/guides/evidence.md` | The maintainer asks for evidence. |
 | `docs/guides/pr-attachments.md` | Before you add images or video to a PR. |
+| `docs/guides/deploy.md` | Before you change the Docker files, `PUBLIC_URL`, or anything about hosting online. |
 | `docs/adr/` | Before you change something that looks odd on purpose. |
 
 Area documents. All three are sections of `docs/specs/2026-12-30-rebuild-design.md`. Read the
@@ -90,7 +91,7 @@ This is for real students in a real classroom, run from my own laptop. I would r
 small that never falls over in front of a class than something clever. Keep it in a clear structure, so
 the next change is easy to make in the right place.
 
-Keep the retro look. It is a game first, and the students notice. Don't add accounts, cloud hosting or
+Keep the retro look. It is a game first, and the students notice. Don't add accounts or
 anything else that needs looking after.
 
 ## The ways to hurt yourself

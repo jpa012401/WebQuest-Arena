@@ -11,7 +11,7 @@ import { createHostAuth } from './http/hostAuth.ts';
 import { lanAddresses } from './lanAddresses.ts';
 import { createSockets } from './sockets/sockets.ts';
 
-const { port, dbPath, hostPin } = config;
+const { port, dbPath, hostPin, publicUrl } = config;
 const now = () => Date.now();
 const db = openDb(dbPath);
 const game = createGameService(db, { now, random: Math.random });
@@ -19,7 +19,7 @@ const hostAuth = createHostAuth(db, { pin: hostPin, now });
 const sockets = createSockets({ game, hostAuth });
 const clientDir = fileURLToPath(new URL('../../dist/client', import.meta.url));
 const addresses = lanAddresses(networkInterfaces()).map((ip) => `http://${ip}:${port}`);
-const server = createServer(createApp({ db, game, hostAuth, clientDir, addresses, notify: sockets.notify }));
+const server = createServer(createApp({ db, game, hostAuth, clientDir, addresses, publicUrl, notify: sockets.notify }));
 sockets.attach(server);
 
 server.on('error', (error: NodeJS.ErrnoException) => {
@@ -31,12 +31,13 @@ server.on('error', (error: NodeJS.ErrnoException) => {
 server.listen(port, () => {
   // Only once the port is ours: another server on it could still be running a game from the same file.
   const paused = game.recoverAfterRestart();
-  const student = addresses.length ? addresses : [`http://localhost:${port} (no network found)`];
+  const local = addresses.length ? addresses : [`http://localhost:${port} (no network found)`];
+  const student = publicUrl ? [publicUrl] : local;
   const lines = [
     'WebQuest Arena is running.',
     '',
     `Students open:  ${student.join('\n                ')}`,
-    `Host opens:     http://localhost:${port}/host`,
+    `Host opens:     ${publicUrl ?? `http://localhost:${port}`}/host`,
     `Host PIN:       ${hostAuth.pin}`,
   ];
   if (paused > 0) lines.push('', `${paused} unfinished game(s) are paused. Resume them from the host page.`);
