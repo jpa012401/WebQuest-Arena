@@ -1120,5 +1120,201 @@
     "hint": "ARIA changes what is announced, but it adds no behaviour.",
     "xp_value": 25,
     "time_limit": 45
+  },
+  {
+    "realm": 9,
+    "type": "mcq",
+    "difficulty": 1,
+    "question": "Someone types ' OR '1'='1 into a login form and gets in without a password. Which attack is this?",
+    "options": [
+      "Cross-site scripting (XSS)",
+      "SQL injection",
+      "Cross-site request forgery (CSRF)",
+      "Race condition"
+    ],
+    "correct_answer": "SQL injection",
+    "explanation": "The server pasted the input straight into its SQL query, so the quote ended the text and the rest ran as SQL. '1'='1' is always true, so the query matched a user without the right password.",
+    "hint": "Which language does the OR condition belong to?",
+    "xp_value": 10,
+    "time_limit": 30
+  },
+  {
+    "realm": 9,
+    "type": "code",
+    "difficulty": 2,
+    "question": "Complete this SQLite query with the placeholder character that keeps the email separate from the SQL:",
+    "code_snippet": "const user = db\n  .prepare('SELECT * FROM users WHERE email = ______')\n  .get(email);",
+    "correct_answer": "?",
+    "explanation": "The ? is a placeholder in a parameterized query. The database receives the SQL and the email separately, so it always treats the email as data and never as SQL.",
+    "hint": "It is a single punctuation mark, the one that ends a question.",
+    "xp_value": 15,
+    "time_limit": 40
+  },
+  {
+    "realm": 9,
+    "type": "mcq",
+    "difficulty": 2,
+    "question": "A student posts a comment containing a <script> tag, and the script runs for everyone who opens the page. What is the best fix?",
+    "options": [
+      "Limit comments to 100 characters",
+      "Ask users to turn off JavaScript",
+      "Escape comments when the page displays them",
+      "Send comments with POST instead of GET"
+    ],
+    "correct_answer": "Escape comments when the page displays them",
+    "explanation": "This is stored cross-site scripting (XSS). Escaping turns < into &lt;, so the browser shows the comment as text and does not run it. Frameworks such as React escape text by default.",
+    "hint": "The browser should show the tag as plain text.",
+    "xp_value": 15,
+    "time_limit": 45
+  },
+  {
+    "realm": 9,
+    "type": "spoterror",
+    "difficulty": 2,
+    "question": "Find the line that lets an attacker run their own code on this page (XSS):",
+    "code_snippet": "const params = new URLSearchParams(location.search);\nconst name = params.get('name');\nconst box = document.querySelector('#welcome');\nbox.innerHTML = 'Hello, ' + name;\nbox.classList.add('visible');",
+    "correct_answer": "4",
+    "explanation": "Line 4: innerHTML treats the name from the URL as HTML, so a link can carry code that runs on the page. Correct: box.textContent = 'Hello, ' + name;",
+    "hint": "Reading the name is harmless. Look for where it becomes part of the page.",
+    "xp_value": 15,
+    "time_limit": 45
+  },
+  {
+    "realm": 9,
+    "type": "mcq",
+    "difficulty": 2,
+    "question": "You are logged in and open /invoices/1041. You change the address to /invoices/1042 and see another customer's invoice. What should the server have done?",
+    "options": [
+      "Checked that the invoice belongs to you",
+      "Hidden the invoice number on the page",
+      "Checked that you are logged in",
+      "Used HTTPS for the invoice page"
+    ],
+    "correct_answer": "Checked that the invoice belongs to you",
+    "explanation": "This is an insecure direct object reference (IDOR). Being logged in says who you are, not what you may see. The server has to check permission for each record, every time one is requested.",
+    "hint": "You were already logged in, and that was not enough.",
+    "xp_value": 15,
+    "time_limit": 45
+  },
+  {
+    "realm": 9,
+    "type": "outputpredict",
+    "difficulty": 3,
+    "question": "Two people buy the last ticket at the same moment. What will this code output to the console?",
+    "code_snippet": "let tickets = 1;\nconst pay = () => Promise.resolve();\n\nasync function buy(name) {\n  if (tickets > 0) {\n    await pay();\n    tickets--;\n    console.log(name, tickets);\n  }\n}\n\nbuy('Ana');\nbuy('Ben');",
+    "options": [
+      "Ana 0",
+      "Ana 0, then Ben 0",
+      "Ben 0, then Ana -1",
+      "Ana 0, then Ben -1"
+    ],
+    "correct_answer": "Ana 0, then Ben -1",
+    "explanation": "This is a race condition. Ana's purchase pauses at await before the ticket count goes down, so Ben's check still sees 1 ticket. Both purchases continue, and one ticket is sold twice.",
+    "hint": "How many tickets are left when Ben's check runs?",
+    "xp_value": 25,
+    "time_limit": 75
+  },
+  {
+    "realm": 9,
+    "type": "mcq",
+    "difficulty": 3,
+    "question": "A server reads the stock, checks that it is above 0, then saves the new stock. Two orders at once can both buy the last item. Which change best prevents this?",
+    "options": [
+      "Check the stock in the browser as well",
+      "Check and reduce the stock in one atomic database update",
+      "Read the stock twice before saving",
+      "Add a short delay before saving"
+    ],
+    "correct_answer": "Check and reduce the stock in one atomic database update",
+    "explanation": "The gap between the check and the save causes the race condition. UPDATE items SET stock = stock - 1 WHERE id = ? AND stock > 0 does both in one step, so only one order can take the last item. The other changes only make the gap harder to hit.",
+    "hint": "The problem is the gap between the check and the save.",
+    "xp_value": 25,
+    "time_limit": 60
+  },
+  {
+    "realm": 9,
+    "type": "mcq",
+    "difficulty": 3,
+    "question": "You are logged in to your bank. Another website secretly submits a form to the bank, and your browser sends your login cookie with it. Which defence is made for this attack?",
+    "options": [
+      "A longer password",
+      "Hashing the account number",
+      "A parameterized query",
+      "A secret token in each of the bank's forms"
+    ],
+    "correct_answer": "A secret token in each of the bank's forms",
+    "explanation": "This is cross-site request forgery (CSRF). The other site can make your browser send the cookie, but it can't read the secret token in the bank's own page, so the bank refuses the request. SameSite cookies also help.",
+    "hint": "The bank needs proof that the request came from its own page.",
+    "xp_value": 25,
+    "time_limit": 60
+  },
+  {
+    "realm": 9,
+    "type": "matching",
+    "difficulty": 2,
+    "question": "Match each weakness with its main defence:",
+    "left_items": [
+      "SQL injection",
+      "XSS",
+      "IDOR",
+      "Race condition"
+    ],
+    "right_items": [
+      "Escape text before showing it",
+      "Do the check and the change in one step",
+      "Use parameterized queries",
+      "Check who owns the record"
+    ],
+    "correct_answer": "Use parameterized queries,Escape text before showing it,Check who owns the record,Do the check and the change in one step",
+    "explanation": "Parameterized queries keep input out of the SQL. Escaping stops input from running as code in the page. Ownership checks stop users opening other people's records. One atomic step leaves no gap for a second request.",
+    "hint": "Start with the defence that mentions queries.",
+    "xp_value": 20,
+    "time_limit": 60,
+    "partial_credit": true
+  },
+  {
+    "realm": 9,
+    "type": "mcq",
+    "difficulty": 2,
+    "question": "How should a website store its users' passwords?",
+    "options": [
+      "Encrypted, with the key in the same database",
+      "As Base64 text",
+      "Hashed with a slow, salted algorithm such as bcrypt",
+      "Hashed once with MD5"
+    ],
+    "correct_answer": "Hashed with a slow, salted algorithm such as bcrypt",
+    "explanation": "A hash can't be turned back into the password, a salt makes equal passwords look different, and a slow algorithm makes guessing expensive. MD5 is too fast, and Base64 is not protection at all.",
+    "hint": "If the database leaks, guessing each password should take a long time.",
+    "xp_value": 15,
+    "time_limit": 45
+  },
+  {
+    "realm": 9,
+    "type": "truefalse",
+    "difficulty": 1,
+    "question": "If a form checks its input with JavaScript in the browser, the server does not need to check it again.",
+    "correct_answer": "False",
+    "explanation": "Anyone can turn off JavaScript or send a request without using the form. Checks in the browser help honest users fix mistakes, but only checks on the server protect the data.",
+    "hint": "Can someone send data to the server without using the form?",
+    "xp_value": 10,
+    "time_limit": 20
+  },
+  {
+    "realm": 9,
+    "type": "mcq",
+    "difficulty": 2,
+    "question": "You accidentally push a secret API key to a public GitHub repository. What should you do first?",
+    "options": [
+      "Delete the file in a new commit",
+      "Revoke the key and create a new one",
+      "Rename the repository",
+      "Add the file to .gitignore"
+    ],
+    "correct_answer": "Revoke the key and create a new one",
+    "explanation": "Treat the key as stolen: bots scan public repositories for keys within minutes. Deleting the file leaves the key in the Git history, and .gitignore does not affect files that are already committed.",
+    "hint": "Assume that someone has already copied the key.",
+    "xp_value": 15,
+    "time_limit": 40
   }
 ]

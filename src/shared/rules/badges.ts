@@ -12,6 +12,7 @@ export const BADGES = [
   { id: 'js_warrior', name: 'JS Warrior', description: 'Master Script Citadel', icon: '⚔️' },
   { id: 'ux_sage', name: 'UX Sage', description: 'Master Experience Peak', icon: '🧙' },
   { id: 'master_architect', name: 'Master Architect', description: "Master Architect's Keep", icon: '🏰' },
+  { id: 'security_sentinel', name: 'Security Sentinel', description: 'Master Shadow Vault', icon: '🔐' },
   { id: 'full_stack_knight', name: 'Full Stack Knight', description: 'Complete realms 1 to 7 with 80% or more', icon: '🛡️' },
   { id: 'speedrunner', name: 'Speedrunner', description: 'Finish the entire quest in under 15 minutes', icon: '🏃' },
   { id: 'streak_master', name: 'Streak Master', description: 'Get 10 correct answers in a row', icon: '🌟' },
@@ -37,6 +38,7 @@ const REALM_BADGES: Readonly<Record<RealmId, BadgeId>> = {
   6: 'js_warrior',
   7: 'ux_sage',
   8: 'master_architect',
+  9: 'security_sentinel',
 };
 
 export type Outcome = 'correct' | 'partial' | 'wrong' | 'skipped' | 'timeout';

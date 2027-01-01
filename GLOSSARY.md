@@ -29,7 +29,7 @@ The secret that opens the host pages. Students never see it.
 _Avoid_: password, room code
 
 **Realm**:
-One of the eight topics, played in order as a stage of the quest.
+One of the nine topics, played in order as a stage of the quest.
 _Avoid_: level, category, topic
 
 **Quest**:
@@ -45,7 +45,7 @@ The questions the host can edit, which new sessions copy from.
 _Avoid_: quiz, database
 
 **Preset question**:
-One of the 96 questions that come with the app. Loading the bank again puts them back.
+One of the 108 questions that come with the app. Loading the bank again puts them back.
 _Avoid_: default, sample
 
 **Attempt**:

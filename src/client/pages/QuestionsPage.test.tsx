@@ -141,7 +141,7 @@ test('deleting asks first', async () => {
 });
 
 test('import shows the bad rows, then can skip them', async () => {
-  const invalid = [{ index: 1, errors: ['realm: must be a number from 1 to 8'] }];
+  const invalid = [{ index: 1, errors: ['realm: must be a number from 1 to 9'] }];
   const { calls } = await show([], {
     'POST /api/questions/import': (body) =>
       (body as { skipInvalid: boolean }).skipInvalid
@@ -155,7 +155,7 @@ test('import shows the bad rows, then can skip them', async () => {
   expect(screen.getByRole('alert').textContent).toContain('not valid JSON');
   fireEvent.change(text, { target: { value: '{"questions":[{"a":1},{"b":2}]}' } });
   click('Import Questions');
-  expect(await screen.findByText('Question 2: realm: must be a number from 1 to 8')).toBeTruthy();
+  expect(await screen.findByText('Question 2: realm: must be a number from 1 to 9')).toBeTruthy();
   click('Skip invalid and import the rest');
   expect(await screen.findByText('Imported 1 question, skipped 1.')).toBeTruthy();
   expect(calls.at(-2)?.body).toEqual({ questions: [{ a: 1 }, { b: 2 }], skipInvalid: true });

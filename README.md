@@ -3,7 +3,7 @@
 A live web-development quiz for the classroom, played as a retro quest. One laptop runs the game, and
 students join from their own phones or laptops on the same Wi-Fi. No internet is needed during class.
 
-- Eight realms, from HTML basics to architecture and design patterns, with 96 questions of nine types
+- Nine realms, from HTML basics to design patterns and web security, with 108 questions of nine types
 - XP, streaks, badges, hints and power-ups, plus a review with explanations at the end
 - A host page to run the game live, edit the questions, and see what the class got wrong
 
@@ -54,7 +54,7 @@ Questions, sessions and results are all in the `data` folder. Stop the server, t
 | `npm start` | Run the built game |
 | `npm run build` | Build the pages. Needed after any change to them |
 | `npm run dev` | Development: pages on http://localhost:5173, reloading as you edit |
-| `npm run db:seed` | Put the original 96 questions back, undoing any edits to them. Questions you added and all results stay |
+| `npm run db:seed` | Put the original 108 questions back, undoing any edits to them. Questions you added and all results stay |
 | `npm run typecheck`, `npm run lint`, `npm test` | Checks |
 | `npm run test:e2e` | Full games in Chromium and WebKit. Run `npx playwright install chromium webkit` once |
 | `HOST_PIN=... npm run test:load` | 40 students against a running server |

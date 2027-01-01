@@ -16,7 +16,7 @@ const errorsOf = (q: unknown) => {
 };
 
 test('every question in the bank is valid', () => {
-  expect(bank).toHaveLength(96);
+  expect(bank).toHaveLength(108);
   expect(new Set(bank.map((q) => q.realm))).toEqual(new Set(ALL_REALMS));
   for (const q of bank) expect(errorsOf(q), q.question).toBe('');
 });
@@ -27,7 +27,7 @@ test.each([
   ['a line past the end of the code', { ...spot, correct_answer: '3' }, 'correct_answer'],
   ['a line that is not a number', { ...spot, correct_answer: 'two' }, 'correct_answer'],
   ['matching lists of different lengths', { ...matching, right_items: ['x', 'y', 'z'] }, 'right_items'],
-  ['a realm that does not exist', { ...mcq, realm: 9 }, 'realm: must be a number from 1 to 8'],
+  ['a realm that does not exist', { ...mcq, realm: 10 }, 'realm: must be a number from 1 to 9'],
   ['too much XP', { ...mcq, xp_value: 101 }, 'xp_value'],
   ['too little time', { ...mcq, time_limit: 4 }, 'time_limit'],
   ['a comma in a matching item', { ...matching, right_items: ['x, z', 'y'], correct_answer: 'x, z,y' }, 'comma'],

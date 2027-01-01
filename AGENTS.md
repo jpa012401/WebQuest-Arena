@@ -2,7 +2,7 @@
 
 WebQuest Arena is a live web-development quiz played as a retro quest. A teacher (the **host**)
 opens a room, students join with a six-character code from their own phones and laptops, and everyone
-plays through up to eight **realms** of questions at their own pace.
+plays through up to nine **realms** of questions at their own pace.
 
 It runs on one classroom laptop (macOS, Windows or Linux with Node 22.18 or later), over the local
 Wi-Fi and without internet. It can also be hosted online with Dokploy. A mistake here shows up in front of a class: lost progress, a leaked

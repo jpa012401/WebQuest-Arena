@@ -33,9 +33,9 @@ const custom: NewQuestion = {
 
 test('a new database has the question bank, and opening it again adds nothing', () => {
   const db = openDb(path);
-  expect(questionsRepo(db).list()).toHaveLength(96);
+  expect(questionsRepo(db).list()).toHaveLength(108);
   db.close();
-  expect(questionsRepo(openDb(path)).list()).toHaveLength(96);
+  expect(questionsRepo(openDb(path)).list()).toHaveLength(108);
 });
 
 test('an emptied question bank stays empty', () => {
@@ -50,7 +50,7 @@ test('seeding again keeps custom questions', () => {
   const repo = questionsRepo(db);
   const { id } = repo.create(custom);
   seedQuestions(db);
-  expect(repo.list()).toHaveLength(97);
+  expect(repo.list()).toHaveLength(109);
   expect(repo.get(id)).toEqual({ ...custom, id });
 });
 

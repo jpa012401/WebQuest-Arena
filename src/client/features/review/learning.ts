@@ -25,6 +25,7 @@ const SUB_TOPICS: Record<RealmId, string[]> = {
   6: ['DOM Methods', 'Events', 'Selectors'],
   7: ['User Experience', 'SEO', 'Best Practices'],
   8: ['Architecture', 'Pattern', 'Accessibility'],
+  9: ['SQL Injection', 'XSS', 'Passwords'],
 };
 
 const TIPS: Record<RealmId, string[]> = {
@@ -84,6 +85,13 @@ const TIPS: Record<RealmId, string[]> = {
     'If you need the word "and" to describe a function, it may be doing too much.',
     'Use a native HTML element before you add ARIA to a <div>.'
   ],
+  9: [
+    'Treat everything that comes from the browser as untrusted, including hidden fields and cookies.',
+    'Put values into SQL with placeholders, never by joining strings.',
+    'Use textContent for text from users. innerHTML can run code hidden inside it.',
+    'Being logged in is not permission. Check who owns a record each time it is requested.',
+    'When two requests can arrive together, do the check and the change in one step.'
+  ],
 };
 
 type LearningLink = { title: string; url: string; icon: string };
@@ -128,6 +136,11 @@ const LINKS: Record<RealmId, LearningLink[]> = {
     { title: 'Design Patterns', url: 'https://refactoring.guru/design-patterns', icon: '🧩' },
     { title: 'Using ARIA', url: 'https://www.w3.org/TR/using-aria/', icon: '♿' }
   ],
+  9: [
+    { title: 'MDN Web Security', url: 'https://developer.mozilla.org/en-US/docs/Web/Security', icon: '📖' },
+    { title: 'OWASP Top 10', url: 'https://owasp.org/www-project-top-ten/', icon: '🔟' },
+    { title: 'Web Security Academy', url: 'https://portswigger.net/web-security', icon: '🎓' }
+  ],
 };
 
 /** What to study when a whole realm went badly. */
@@ -140,6 +153,7 @@ export const STUDY_TIPS: Record<RealmId, string> = {
   6: 'Practice DOM manipulation methods like querySelector, addEventListener, and innerHTML. Study event handling.',
   7: 'Review UX principles like accessibility, usability, and SEO best practices like meta tags and semantic markup.',
   8: 'Review how an app is split into layers, and what the server must check for itself. Practice naming the problem each design pattern solves.',
+  9: 'Review how SQL injection, XSS, CSRF, IDOR and race conditions work. Practice naming the main defence for each one.',
 };
 
 export function topicTags(q: Question): string[] {

@@ -18,6 +18,7 @@ Do not reopen these in code or in review. If you think one is wrong, say so and 
 - **Host pages need a PIN.** Students need none. Spec, "Server authority".
 - **Works offline, and progress survives a refresh or restart.** Spec, "Goals".
 - **Realm 8, Architect's Keep, has its own badge.** Full Stack Knight still needs only realms 1 to 7.
+- **Realm 9, Shadow Vault, covers web security and has its own badge.** Full Stack Knight does not need it either.
 - **Requirements are settled with the grill skills, so Superpowers is disabled in this repo.**
   Grilling runs when called, and is required on a large or vague task. A routine ticket carries
   no ceremony.
